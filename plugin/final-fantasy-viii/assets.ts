@@ -6,8 +6,8 @@ import type { Ff8Build } from './addresses.js';
 import { Ff8Archive, type Ff8Disc, type Ff8FieldFiles } from './archive.js';
 import { ff8FrameOf, ff8Laid, ff8OpeningShades, ff8OpeningStates, ff8Slides, ff8TilesShown, paintFf8Field, readFf8Pixels, readFf8Tiles, type Ff8Frame, type Ff8Tile } from './background.js';
 import { readFf8Field, type Ff8Field } from './field-file.js';
-import { ff8Finds } from './finds.js';
-import { FF8_FOES_ASSET, ff8FoeNotes, ff8FoePicture, ff8ScriptedFights, type Ff8FieldFights } from './foe-notes.js';
+import { ff8Finds, ff8ScriptedFights } from './finds.js';
+import { FF8_FOES_ASSET, ff8FoeBook, ff8FoePicture, type Ff8FieldFights, type Ff8FoeBook, type Ff8FoePage } from './foe-notes.js';
 import { ff8FightsOn } from './foes.js';
 import { ff8CardPictures, FF8_ICONS_ASSET, ff8Icons } from './icons.js';
 import { ff8Floor } from './map.js';
@@ -62,6 +62,7 @@ export class Ff8Discs {
     readonly fields: ReadonlyMap<number, FieldOnDisc>;
     private inShort: ReadonlyMap<number, FieldInShort> | null = null;
     private words: Ff8Words | null = null;
+    private foes: Ff8FoeBook | null = null;
     private stems: ReadonlyMap<string, string> | null = null;
 
     constructor(
@@ -142,8 +143,21 @@ export class Ff8Discs {
         return FF8_SPELLS[(this.boot()[DRAW_POINTS.at + drawPoint] ?? 0) & DRAW_POINTS.spell] || null;
     };
 
+    /** Everybody one fights, once: the list, and the page of each. */
+    private foeBook(): Ff8FoeBook {
+        const first = this.firstDisc();
+        this.foes ??= ff8FoeBook({ fights: ff8FightsOn(first), fields: this.fieldFights(), world: new Ff8WorldFiles(first).fights() });
+        return this.foes;
+    }
+
+    everyEnemy(): readonly number[] {
+        return this.foeBook().enemies;
+    }
+
+    private readonly foeOf = (enemy: number): Ff8FoePage | undefined => this.foeBook().pageOf(enemy);
+
     private floorOf(field: number, { data, things, frame }: ReadField): PaintedFloor {
-        return ff8Floor(field, { name: this.nameOf(field), field: data, frame, finds: ff8Finds(data, things) }, { nameOf: this.nameOf, spellOf: this.spellOf });
+        return ff8Floor(field, { name: this.nameOf(field), field: data, frame, finds: ff8Finds(data, things) }, { nameOf: this.nameOf, spellOf: this.spellOf, foeOf: this.foeOf });
     }
 
     /** For each way out onto the World Map, the first field that has it. */
@@ -183,8 +197,7 @@ export class Ff8Discs {
     /** Every enemy of these discs, each with its card's picture where it has a card. */
     enemies(): AssetOutput[] {
         const first = this.firstDisc();
-        const fields = this.fieldFights();
-        const notes = ff8FoeNotes({ fights: ff8FightsOn(first), fields, world: new Ff8WorldFiles(first).fights() });
+        const { notes } = this.foeBook();
         const cards = ff8CardPictures(first.menuPictures());
         const shown = [...new Set(Object.values(notes.actors).flatMap(a => (a.picture === undefined ? [] : [a.picture])))];
         const pictures = cards.flatMap((card, i): AssetOutput[] => (shown.includes(ff8FoePicture(i)) ? [{ kind: 'image', id: ff8FoePicture(i), purpose: 'actor', encoding: { format: 'webp', lossless: true }, ...card }] : []));

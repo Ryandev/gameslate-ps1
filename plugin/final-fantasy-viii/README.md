@@ -60,6 +60,9 @@ file, compared here; it was not built here.
 - **Pins:** ways out, by the lines on the ground and by scripts that lead away; draw points, each with its spell from the boot
   program's list, kept back; places where the script allows saving; and what a script gives once, with a bit to remember it.
   One past the picture's edge is put on the nearest ground that shows.
+- **Bosses:** 48 marks, each in the field whose script begins the fight. Where nobody stands there as the field opens, it is in the
+  middle of the ground. The eight on the red ship each name the place of the other one of their colour, by the pairs the scripts keep. The castle's guardians
+  tick by a bit each: two of them have one that the win takes away.
 - **World Map:** 32 by 24 pieces of the game's own ground and pictures from above, 96 pixels a piece. Outline is land and
   mountains. There are four, by the story's count: the scripts change its ground beside 483, 570 and 1750.
 - **Ways in on the World Map** are pins at the disc's own spots, from when the story opens each to when it shuts it. A place
@@ -68,7 +71,7 @@ file, compared here; it was not built here.
 ## Vitals, Inventory, Missions & Reference
 
 - **The story** is 116 steps. Each is over at a count one of the discs' scripts sets
-  (`guide.disc.test.ts` looks for each), but for the last, which nothing ends. Twenty-one are over in
+  (`guide.disc.test.ts` looks for each), but for the last, which nothing ends. A test walks every way through every script that sets it: none puts it back over the end of a step. Twenty-one are over in
   another field than the one the step sends the player to, mostly the next room.
 - **Side quests** tick by a bit that a script of the field named beside it sets, found in that field by the same test; by a
   Guardian Force that has joined; or by a thing held, a rare card too. A magazine that is held
@@ -80,7 +83,9 @@ file, compared here; it was not built here.
 - Faces, Guardian Forces and cards are the menu's own pictures. Items have none in the game but a sign for their kind, and are named.
 - An enemy's HP goes by its level, which follows the party's: two levels are given as examples. What it drops, and what can be
   mugged and drawn, is all it has at any level.
-- An enemy of a set fight is named once the story's count is past that fight, one met by chance once its place was first left behind. Those who come into
+- **How to beat each enemy** is in our words, by the disc's own number for it. A test holds what a line says of an element, an ill, a spell
+  or a Guardian Force to that enemy's own table: it showed that Edea can't be silenced, as an earlier version said.
+- An enemy of a set fight is named once the story's count is past that fight, a boss from the step it is met in, one met by chance once its place was first left behind. Those who come into
   a fight later are in too. The World Map's list has three more in places that no fight there uses: they are left out.
 - An enemy is named by the story's count, not by the game's own record of what was scanned: the order of that record's bits isn't proven.
 - **The party** is in the menu's own order, which isn't the order they joined in. The save has both.
@@ -92,8 +97,8 @@ file, compared here; it was not built here.
 ## Limitations
 
 - **Not tracked:** HP in a fight. It is left out until the fight is over: the game counts it elsewhere then.
-- **Not shown:** the enemies of the last castle, but for the two at its door: nothing in the save says that the last fight is over, so nothing names
-  them. Nor the small visitor of the PuPu Card, who is only ever met on the World Map.
+- **Not shown:** the enemies one meets by chance in the last castle: nothing in the save says that its last fight is over, so nothing names
+  them. Its guardians are named from the hall on. Nor the small visitor of the PuPu Card, who is only ever met on the World Map.
 - **Not shown:** who has a Guardian Force, when it is somebody who isn't in the party.
 - **Not shown:** the draw points already found: the save says only whether each was drawn from lately, not that it was ever seen.
 - **Not shown:** pins for card players and shops, for a dozen things given once by somebody the script puts in place later (three
@@ -104,6 +109,8 @@ file, compared here; it was not built here.
 - **Can be wrong:** a place is as it opens the first time. One that the story changes keeps its first look, unless the game has a place of its
   own for the change, as most do. A pin in a place the story has shut stays open on that place's own Map.
 - **Can be wrong:** the World Map later in the story. Only the first of the four has been seen beside the game.
+- **Can be wrong:** where a boss's mark is within its place: some come in only as the scene begins. The machine that follows the party out of the tower
+  has its mark where it first attacks, and no tick, for the save doesn't say whether it was beaten.
 - **Can be wrong:** a save point is told by what its script allows, not by the mark on the floor.
 - **Can be wrong:** the player's own names aren't used: Squall stays Squall, whatever he was called.
 - **Can be wrong:** the missions' order and marks are the discs', their directions two guides'. Nobody has played them beside Mabel.

@@ -46,13 +46,13 @@ interface Section {
 
 const fromStory = (gte: number): Condition => ({ counter: 'story', gte });
 const mark = (variable: number, bit: number, field: number): Ff8Mark => ({ variable, bit, field });
-const markOf = ({ variable, bit }: Ff8Mark): Condition => ({ bit: { set: FF8_MARKS_SET, index: variable, mask: bit } });
+export const ff8MarkOf = ({ variable, bit }: Pick<Ff8Mark, 'variable' | 'bit'>): Condition => ({ bit: { set: FF8_MARKS_SET, index: variable, mask: bit } });
 const numberOf = (names: readonly string[], name: string): number => {
     const at = names.indexOf(name);
     guard(at >= 0, () => `the game has no ${name}`);
     return at;
 };
-const joined = (name: string): Condition => ({ has: `guardian_${numberOf(FF8_GUARDIANS, name)}` });
+export const ff8Joined = (name: string): Condition => ({ has: `guardian_${numberOf(FF8_GUARDIANS, name)}` });
 const held = (name: string): Condition => ({ has: `item_${numberOf(FF8_ITEMS, name)}` });
 /** The game also keeps a list of the rare ones once won, which no run has shown. */
 const heldCard = (name: string): Condition => ({ has: ff8CardId(numberOf(FF8_CARDS, name)) });
@@ -70,21 +70,21 @@ const PRISON = { from: 420, lostFrom: 450 };
 const AGAIN = 'There is a second chance near the very end.';
 
 const GUARDIANS: readonly Side[] = [
-    { id: 'desk', title: 'Look at your own desk', where: 'Balamb Garden, the classroom', reward: 'Quezacotl and Shiva', from: 0, done: { all: [joined('Quezacotl'), joined('Shiva')] }, detail: 'Use the study panel before you leave for the Fire Cavern.' },
-    { id: 'siren', title: 'Draw from the last enemy on the tower', where: 'Dollet, the top of the tower', reward: 'Siren', from: 95, done: joined('Siren'), detail: `Look for her name in its list when you Draw, before you win. ${AGAIN}` },
-    { id: 'diablos', title: 'Fight what is in the headmaster’s lamp', where: 'Anywhere', needs: 'The lamp he gives you as you leave for your first job', reward: 'Diablos', from: ORDERS, done: joined('Diablos'), detail: 'Save first, then use the lamp from the menu. Wind hurts him, and blinding him stops his plain blows. He takes a share of the HP you have left, so nobody falls to that alone.' },
-    { id: 'brothers', title: 'Go to the end of the tomb', where: 'Tomb of the Unknown King', reward: 'Brothers', from: TOMB, way: 9, done: joined('Brothers'), detail: 'Turn right wherever the way parts, and you come to all three rooms: beat what stands in the first, pull the chain in the second, and look at the wheel in the third. Then go left to the middle. Cast Float on the two of them there, for the ground heals them. Earth heals the big one.' },
-    { id: 'carbuncle', title: 'Draw from the two in the residence', where: 'Deling City, the president’s residence', reward: 'Carbuncle', from: 384, done: joined('Carbuncle'), detail: `Draw it from either before the last one falls. ${AGAIN}` },
-    { id: 'leviathan', title: 'Draw from the Garden’s master', where: 'Balamb Garden, the lowest floor', reward: 'Leviathan', from: 570, done: joined('Leviathan'), detail: `His own list has it once his shell is open. ${AGAIN}` },
-    { id: 'pandemona', title: 'Draw from the second in the hotel', where: 'Balamb, before the hotel', reward: 'Pandemona', from: MOVING, done: joined('Pandemona'), detail: `She has it in the fight against both of them. ${AGAIN}` },
-    { id: 'cerberus', title: 'Fight the great dog', where: 'Galbadia Garden, the main hall', reward: 'Cerberus', from: 892, done: joined('Cerberus'), detail: `It can be walked round, so speak to it. Triple can be drawn from it. ${AGAIN}` },
-    { id: 'alexander', title: 'Draw from the last enemy in the auditorium', where: 'Galbadia Garden, the auditorium', reward: 'Alexander', from: 895, done: joined('Alexander'), detail: `Have somebody ready to Draw as the second fight begins. ${AGAIN}` },
+    { id: 'desk', title: 'Look at your own desk', where: 'Balamb Garden, the classroom', reward: 'Quezacotl and Shiva', from: 0, done: { all: [ff8Joined('Quezacotl'), ff8Joined('Shiva')] }, detail: 'Use the study panel before you leave for the Fire Cavern.' },
+    { id: 'siren', title: 'Draw from the last enemy on the tower', where: 'Dollet, the top of the tower', reward: 'Siren', from: 95, done: ff8Joined('Siren'), detail: `Look for her name in its list when you Draw, before you win. ${AGAIN}` },
+    { id: 'diablos', title: 'Fight what is in the headmaster’s lamp', where: 'Anywhere', needs: 'The lamp he gives you as you leave for your first job', reward: 'Diablos', from: ORDERS, done: ff8Joined('Diablos'), detail: 'Save first, then use the lamp from the menu. Wind hurts him, and blinding him stops his plain blows. He takes a share of the HP you have left, so nobody falls to that alone.' },
+    { id: 'brothers', title: 'Go to the end of the tomb', where: 'Tomb of the Unknown King', reward: 'Brothers', from: TOMB, way: 9, done: ff8Joined('Brothers'), detail: 'Turn right wherever the way parts, and you come to all three rooms: beat what stands in the first, pull the chain in the second, and look at the wheel in the third. Then go left to the middle. Cast Float on the two of them there, for the ground heals them. Earth heals the big one.' },
+    { id: 'carbuncle', title: 'Draw from the two in the residence', where: 'Deling City, the president’s residence', reward: 'Carbuncle', from: 384, done: ff8Joined('Carbuncle'), detail: `Draw it from either before the last one falls. ${AGAIN}` },
+    { id: 'leviathan', title: 'Draw from the Garden’s master', where: 'Balamb Garden, the lowest floor', reward: 'Leviathan', from: 570, done: ff8Joined('Leviathan'), detail: `His own list has it once his shell is open. ${AGAIN}` },
+    { id: 'pandemona', title: 'Draw from the second in the hotel', where: 'Balamb, before the hotel', reward: 'Pandemona', from: MOVING, done: ff8Joined('Pandemona'), detail: `She has it in the fight against both of them. ${AGAIN}` },
+    { id: 'cerberus', title: 'Fight the great dog', where: 'Galbadia Garden, the main hall', reward: 'Cerberus', from: 892, done: ff8Joined('Cerberus'), detail: `It can be walked round, so speak to it. Triple can be drawn from it. ${AGAIN}` },
+    { id: 'alexander', title: 'Draw from the last enemy in the auditorium', where: 'Galbadia Garden, the auditorium', reward: 'Alexander', from: 895, done: ff8Joined('Alexander'), detail: `Have somebody ready to Draw as the second fight begins. ${AGAIN}` },
     { id: 'odin', title: 'Reach the throne in the ruins in time', where: 'Centra Ruins', reward: 'Odin comes to some fights by himself', from: MOVING, way: 16, marks: [mark(358, 0x20, 277)], detail: 'You have twenty minutes. Light both orbs, take the eye out of the statue halfway up, and put it into the one at the very top for a number. Take both eyes down again to the first statue, and give it that number. He does nothing until the time is up: win before then.' },
-    { id: 'tonberry', title: 'Beat twenty Tonberries', where: 'Centra Ruins', reward: 'Tonberry', from: MOVING, way: 16, done: joined('Tonberry'), detail: 'They are all over the first rooms. Their king comes right after the twentieth, so save after the eighteenth. The count is kept if you go out for more time.' },
-    { id: 'doomtrain', title: 'Call the train with a ring', where: 'The ring lies in Tears’ Point; use it anywhere', needs: 'Solomon Ring, and six each of Malboro Tentacle, Steel Pipe and Remedy+', reward: 'Doomtrain', from: ESTHAR, way: 31, done: joined('Doomtrain'), detail: 'Tentacles come from Malboros or their cards, pipes from Wendigos, and Remedy+ from the ability Med LV Up.' },
-    { id: 'cactuar', title: 'Catch the giant in the desert', where: 'Cactuar Island, off the south-east of Esthar', reward: 'Cactuar', from: SHIP, done: joined('Cactuar'), detail: 'You see it duck in and out of the sand: walk into it. Water hurts it most. Its needles always do 10,000, so one of you falls each time. Be quick, for it runs when it is weak.' },
-    { id: 'bahamut', title: 'Walk to the light under the sea', where: 'Deep Sea Research Center, the far south-west corner of the world', reward: 'Bahamut', from: SHIP, way: 21, done: joined('Bahamut'), detail: 'Walk only while the light is out. It asks three things: say that you don’t want to fight, then never, and at the last question move down past the two answers to a third that isn’t shown. Two dragons come before it, and ice and holy magic hurt them. Nothing hurts the last one more than the rest, and thunder and wind do nothing to it.' },
-    { id: 'eden', title: 'Go to the bottom of the sea', where: 'Deep Sea Deposit, under the Research Center', needs: 'The first fight there won; Zell is a help', reward: 'Eden', from: SHIP, way: 21, done: joined('Eden'), detail: `Fly off and land again, and a way down opens. Use one unit of steam on each floor and keep ten for the last panel; with Zell along there are enough. Draw the Guardian Force from what waits there. It is as strong as anything in the game. ${AGAIN}` },
+    { id: 'tonberry', title: 'Beat twenty Tonberries', where: 'Centra Ruins', reward: 'Tonberry', from: MOVING, way: 16, done: ff8Joined('Tonberry'), detail: 'They are all over the first rooms. Their king comes right after the twentieth, so save after the eighteenth. The count is kept if you go out for more time.' },
+    { id: 'doomtrain', title: 'Call the train with a ring', where: 'The ring lies in Tears’ Point; use it anywhere', needs: 'Solomon Ring, and six each of Malboro Tentacle, Steel Pipe and Remedy+', reward: 'Doomtrain', from: ESTHAR, way: 31, done: ff8Joined('Doomtrain'), detail: 'Tentacles come from Malboros or their cards, pipes from Wendigos, and Remedy+ from the ability Med LV Up.' },
+    { id: 'cactuar', title: 'Catch the giant in the desert', where: 'Cactuar Island, off the south-east of Esthar', reward: 'Cactuar', from: SHIP, done: ff8Joined('Cactuar'), detail: 'You see it duck in and out of the sand: walk into it. Water hurts it most. Its needles always do 10,000, so one of you falls each time. Be quick, for it runs when it is weak.' },
+    { id: 'bahamut', title: 'Walk to the light under the sea', where: 'Deep Sea Research Center, the far south-west corner of the world', reward: 'Bahamut', from: SHIP, way: 21, done: ff8Joined('Bahamut'), detail: 'Walk only while the light is out. It asks three things: say that you don’t want to fight, then never, and at the last question move down past the two answers to a third that isn’t shown. Two dragons come before it, and ice and holy magic hurt them. Nothing hurts the last one more than the rest, and thunder and wind do nothing to it.' },
+    { id: 'eden', title: 'Go to the bottom of the sea', where: 'Deep Sea Deposit, under the Research Center', needs: 'The first fight there won; Zell is a help', reward: 'Eden', from: SHIP, way: 21, done: ff8Joined('Eden'), detail: `Fly off and land again, and a way down opens. Use one unit of steam on each floor and keep ten for the last panel; with Zell along there are enough. Draw the Guardian Force from what waits there. It is as strong as anything in the game. ${AGAIN}` },
 ];
 
 const WEAPONS = (names: string): string => `The weapons in it: ${names}. The shop makes them without it too.`;
@@ -214,7 +214,7 @@ function pinsOf({ way, find, from }: Side): CatalogueMission['pins'] {
     });
 }
 function doneOf({ id, marks = [], needsAll, done }: Side): Condition {
-    const says = [...marks.map(markOf), ...(done === undefined ? [] : [done])];
+    const says = [...marks.map(ff8MarkOf), ...(done === undefined ? [] : [done])];
     guard(says.length > 0, () => `nothing says that ${id} is done`);
     const [only] = says;
     if (only !== undefined && says.length === 1) return only;

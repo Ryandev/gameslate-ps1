@@ -4,11 +4,15 @@ import { Ff8Archive } from './archive.js';
 import { ff8DiscsOf } from './assets.js';
 import { DISCS, openDisc } from './disc.fixtures.js';
 import { readFf8Field } from './field-file.js';
-import { ff8ScriptedFights, ff8SeenIn } from './foe-notes.js';
-import { FF8_ELEMENTS, ff8FightsOn } from './foes.js';
-import { FF8_CARDS } from './names.js';
+import { FF8_BOSSES } from './bosses.js';
+import { ff8ScriptedFights } from './finds.js';
+import { ff8SeenIn } from './foe-notes.js';
+import { FF8_FOE_TIPS } from './foe-tips.js';
+import { FF8_ELEMENTS, FF8_ILLS, ff8FightsOn } from './foes.js';
+import { FF8_CARDS, FF8_GUARDIANS, FF8_SPELLS } from './names.js';
 import { scanFf8Script, type Ff8Told } from './script-run.js';
-import { OP, readFf8Script } from './script.js';
+import { ff8CountsAfter, POPS } from './story-walk.fixtures.js';
+import { OP, readFf8Script, type Ff8Instruction } from './script.js';
 import { FF8_SIDE_SECTIONS, FF8_SIDES } from './side-quests.js';
 import { FF8_STEPS, FF8_STORY_END, FF8_TOWNS_SHUT } from './steps.js';
 import { FF8_WORLD_REDRAWN_AT } from './places.js';
@@ -18,7 +22,6 @@ import { FF8_WAYS, readFf8WayFields } from './world-ways.js';
 /* The guide against what the scripts of a player's own four discs do. */
 const SWEEP_MS = 900_000;
 const STORY = 256;
-const POPS: readonly number[] = [OP.popByte, OP.popWord, OP.popLong];
 const isSetTo = ({ op, value, stack }: Ff8Told, variable: number, is: (put: number | null) => boolean): boolean => POPS.includes(op) && value === variable && is(stack.at(-1) ?? null);
 
 describe.skipIf(DISCS.length < 4)('Final Fantasy VIII’s guide, on the four discs', () => {
@@ -67,7 +70,80 @@ describe.skipIf(DISCS.length < 4)('Final Fantasy VIII’s guide, on the four dis
         expect(wrong.map(s => `${s.id}: ${s.lostFrom}, ${JSON.stringify(s.marks?.map(m => [m.field, discsWith(m.field)]))}`)).toEqual([]);
     });
 
-    it('FF8-19: an enemy of a set fight is named no sooner than the count its own script sets after it', { timeout: SWEEP_MS }, () => {
+    const codeIn = (field: number): Ff8Instruction[][] => {
+        const archive = discs.find(d => d.archive.fields.has(field))?.archive;
+        const files = archive?.fields.get(field);
+        return archive && files ? readFf8Script(readFf8Field(archive.unpack(files.data)).script).flatMap(t => t.scripts.map(s => [...s])) : [];
+    };
+
+    it('FF8-23: no script takes the story back over the end of a step once it has put it past', { timeout: SWEEP_MS }, () => {
+        const fields = [...ff8DiscsOf(discs.map(d => d.disc)).fields.keys()];
+        const putting = fields.flatMap(field => codeIn(field).filter(code => code.some(i => POPS.includes(i.op) && i.value === STORY)).map(code => ({ field, code })));
+        expect(putting.length).toBeGreaterThan(300);
+        const counts = [0, ...new Set(putting.flatMap(({ code }) => code.flatMap((i, at) => { const put = code[at - 1]; return POPS.includes(i.op) && i.value === STORY && put?.op === OP.push ? [put.value] : []; })))];
+        const back = putting.flatMap(({ field, code }) => counts.flatMap(count => ff8CountsAfter(code, STORY, count).map(({ from, to }) => ({ field, from, to }))));
+        /* the walk does see one going back: a talk on the ship, inside one step */
+        expect(new Set(back.map(({ field, from, to }) => `${field}: ${from} to ${to}`))).toEqual(new Set(['827: 3410 to 3400']));
+        expect(back.filter(({ from, to }) => FF8_STEPS.some(s => s.until > to && s.until <= from))).toEqual([]);
+    });
+
+    /** Fights whose count is set in the place they lead to. */
+    const COUNTED_IN: Readonly<Record<string, number>> = { auditorium: 689, adel: 976, before_last: 597 };
+    it('FF8-24: a boss’s mark is in the field whose script begins that fight, and is ticked by what a script there sets', { timeout: SWEEP_MS }, () => {
+        const [first] = discs;
+        const fights = first && ff8FightsOn(first.archive);
+        guardNotNull(fights, 'no disc');
+        /* written "it is what it was, and this bit" or "but this bit", or set to it whole */
+        const setsOrClears = (field: number, { variable, bit }: { variable: number; bit: number }): boolean =>
+            codeIn(field).some(code => code.some(({ op, value }, at) => POPS.includes(op) && value === variable && [code[at - 1], code[at - 2]].some(i => i?.op === OP.push && (i.value === bit || i.value === -1 - bit))));
+        const inIt = (fight: number): number[] => [...fights.enemiesIn(fight), ...fights.laterIn(fight)];
+        const wrong = FF8_BOSSES.flatMap(({ id, field, fight, foes, beaten }) => {
+            const told = toldIn(field);
+            const says = JSON.stringify(beaten ?? {});
+            const count = Number(/"gte":(\d+)/.exec(says)?.[1] ?? NaN);
+            const bits = [...says.matchAll(/"index":(\d+),"mask":(\d+)/g)].map(m => ({ variable: Number(m[1]), bit: Number(m[2]) }));
+            return [
+                ...(ff8ScriptedFights(told).includes(fight) ? [] : [`${id}: no fight ${fight} in ${field}`]),
+                ...foes.filter(f => !inIt(fight).includes(f) && !told.some(t => ff8ScriptedFights([t]).some(other => inIt(other).includes(f)))).map(f => `${id}: enemy ${f} isn't in it`),
+                ...(Number.isNaN(count) || toldIn(COUNTED_IN[id] ?? field).some(t => isSetTo(t, STORY, put => put === count)) ? [] : [`${id}: ${count} isn't set in ${field}`]),
+                /* the painting that lets one of them out is in another room */
+                ...bits.filter(b => b.variable !== 375 && !setsOrClears(field, b)).map(b => `${id}: ${b.variable} bit ${b.bit} isn't set in ${field}`),
+            ];
+        });
+        expect(wrong).toEqual([]);
+    });
+
+    it('FF8-25: what a tip says of an enemy is what its own table on the disc says', () => {
+        const [first] = discs;
+        const fights = first && ff8FightsOn(first.archive);
+        guardNotNull(fights, 'no disc');
+        const everybody = new Set(ff8DiscsOf(discs.map(d => d.disc)).everyEnemy());
+        expect(FF8_FOE_TIPS.filter(t => fights.foe(t.enemy)?.name !== t.name).map(t => `${t.enemy} isn't ${t.name}`)).toEqual([]);
+        expect([...everybody].filter(e => !FF8_FOE_TIPS.some(t => t.enemy === e)).map(e => `${e} ${fights.foe(e)?.name}: no tip`)).toEqual([]);
+        const wrong = FF8_FOE_TIPS.flatMap(({ enemy, name, tip }) => {
+            const foe = fights.foe(enemy);
+            guardNotNull(foe, name);
+            const harm = (element: string): number => foe.elements[FF8_ELEMENTS.findIndex(e => e.toLowerCase() === element.toLowerCase())] ?? NaN;
+            const takes = (ill: string): boolean => (foe.ills[FF8_ILLS.findIndex(i => i === ill)] ?? NaN) <= 60;
+            const [WORD, ALL] = ['(fire|ice|thunder|earth|poison|wind|water|holy)', '(?:,| or| and)?'];
+            const said = (pattern: string): string[] => [...tip.matchAll(new RegExp(pattern, 'gi'))].flatMap(m => m.slice(1).flatMap(w => (w ? [w] : [])));
+            const three = `${WORD}${ALL} ?${WORD}?${ALL} ?${WORD}?(?: magic)?`;
+            const check = (words: readonly string[], is: (h: number) => boolean, what: string): string[] => words.filter(w => !is(harm(w))).map(w => `${name} (${enemy}): ${w} ${what}`);
+            const ills = ([['silenc(?:e|ing) (?:it|him)', 'Silence'], ['blind(?:ing)? (?:it|him)', 'Blind'], ['(?:put it to|be put to) sleep', 'Sleep']] as const).filter(([words, ill]) => new RegExp(words, 'i').test(tip) && !takes(ill));
+            return [
+                ...check([...said(`${three} (?:still )?(?:hurts?|ends|breaks|works)`), ...said(`(?:use|with|and use) ${three}[.:, ]`)].filter(w => !/never use/.test(tip) || w.toLowerCase() !== 'fire'), h => h > 100, 'doesn’t hurt it'),
+                ...check(said(`${three} heals?`), h => h < 0, 'doesn’t heal it'),
+                ...check(said(`${three} (?:does|do) nothing`), h => h === 0, 'does something'),
+                ...ills.map(([, ill]) => `${name} (${enemy}): ${ill} never takes`),
+                ...FF8_GUARDIANS.filter(g => new RegExp(`Draw ${g}\\b`).test(tip) && !foe.guardians.includes(FF8_GUARDIANS.indexOf(g))).map(g => `${name} (${enemy}): ${g} can’t be drawn`),
+                ...FF8_SPELLS.filter(s => s !== '' && new RegExp(`[Dd]raw ${s}\\b`).test(tip) && !foe.draws.includes(FF8_SPELLS.indexOf(s))).map(s => `${name} (${enemy}): ${s} can’t be drawn`),
+                ...(/undead/.test(tip) && !/other half/.test(tip) !== foe.isUndead ? [`${name} (${enemy}): undead or not`] : []),
+            ];
+        });
+        expect(wrong).toEqual([]);
+    });
+
+    it('FF8-19: an enemy of a set fight is named no sooner than the count its own script sets after it, but for a boss with a mark on the Map', { timeout: SWEEP_MS }, () => {
         const rooms = ff8DiscsOf(discs.map(d => d.disc)).fieldFights();
         const seen = ff8SeenIn(rooms);
         const fought = rooms.flatMap(room => scriptsIn(room.field).flatMap(script => {
@@ -76,7 +152,8 @@ describe.skipIf(DISCS.length < 4)('Final Fantasy VIII’s guide, on the four dis
             return at < 0 || counts.length === 0 ? [] : ff8ScriptedFights(script).map(fight => ({ fight, room, over: Math.min(...counts) }));
         }));
         expect(fought.length).toBeGreaterThan(15);
-        expect(fought.filter(({ fight, room, over }) => seen(room, fight) < over).map(({ fight, room, over }) => `fight ${fight} in ${room.field}: named at ${seen(room, fight)}, over at ${over}`)).toEqual([]);
+        const isMarked = (fight: number): boolean => FF8_BOSSES.some(b => b.fight === fight && b.foes.length > 0);
+        expect(fought.filter(({ fight, room, over }) => !isMarked(fight) && seen(room, fight) < over).map(({ fight, room, over }) => `fight ${fight} in ${room.field}: named at ${seen(room, fight)}, over at ${over}`)).toEqual([]);
     });
 
     it('FF8-15, FF8-17: what is said to hurt an enemy, to heal it or to do nothing is what its own table says', () => {

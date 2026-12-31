@@ -1,4 +1,6 @@
 import { PIN_CATEGORIES } from './pin-categories.js';
+import { FF8_BOSSES, type Ff8Boss } from './bosses.js';
+import type { Ff8FoePage } from './foe-notes.js';
 import type { MapLandmark } from '@mabelguide/sdk';
 import { paintedCameraMatrix, paintedFloor, seenThrough, type PaintedFloor, type PaintedFrame } from '../painted-room.js';
 import type { Vec3 } from '../topdown.js';
@@ -30,6 +32,8 @@ export interface Ff8Naming {
     readonly nameOf: (field: number) => string;
     /** The spell of a draw point, by its number; null for one the disc doesn't tell of. */
     readonly spellOf: (drawPoint: number) => string | null;
+    /** An enemy's page in Reference, by the disc's number for it. */
+    readonly foeOf: (enemy: number) => Ff8FoePage | undefined;
 }
 
 /** Where a way out leads, named once the player has been there. The game writes "Town- Part": within a town the part says it. */
@@ -67,7 +71,42 @@ function exitPins(number: number, parts: Ff8FieldParts, onto: ReturnType<typeof 
     return kept.map(({ exit, world }) => ({ id: `exit_f${number}_${exit.key}`, ...wayOut(parts.name, exit.toField, nameOf), world, kind: 'exit' }));
 }
 
-function pinsOf(number: number, parts: Ff8FieldParts, { nameOf, spellOf }: Ff8Naming): MapLandmark[] {
+/** The middle of the ground, for a fight that begins with nobody standing there: the piece nearest to it. */
+function middleOfGround({ ground }: Ff8Field): Vec3 | null {
+    const pieces = ground.map(([a, b, c]): Vec3 => [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3]);
+    const mean = (axis: 0 | 1 | 2): number => pieces.reduce((sum, p) => sum + p[axis], 0) / pieces.length;
+    const [x, y, z] = [mean(0), mean(1), mean(2)];
+    const away = (p: Vec3): number => Math.hypot(p[0] - x, p[1] - y, p[2] - z);
+    return pieces.reduce<Vec3 | null>((best, p) => (best === null || away(p) < away(best) ? p : best), null);
+}
+
+/** Which card the app opens: by the pin's own words where they name everybody as Reference does, or else by the first of them. */
+function cardOf({ label, foes }: Ff8Boss, foeOf: Ff8Naming['foeOf']): Pick<MapLandmark, 'kind' | 'notes'> {
+    const pages = foes.flatMap(enemy => foeOf(enemy) ?? []);
+    const [first] = pages;
+    const isAllSaid = pages.length > 1 && pages.every(p => label.includes(p.name));
+    return first === undefined || isAllSaid ? { kind: 'poi' } : { kind: 'enemy', notes: first.key };
+}
+
+function bossPins(number: number, { field, finds }: Ff8FieldParts, { nameOf, foeOf }: Ff8Naming): { readonly at: Vec3; readonly pin: Omit<MapLandmark, 'world'> }[] {
+    return FF8_BOSSES.filter(b => b.field === number).flatMap(boss => {
+        const { id, label, fight, since, beaten, gone, tip, twin } = boss;
+        const here = finds.fights.filter(f => f.fight === fight);
+        const at = here.length === 0 ? null : (here.find(f => f.at !== null)?.at ?? middleOfGround(field));
+        if (at === null) return [];
+        const revealWhen = { counter: 'story', gte: since };
+        const context = twin === undefined ? tip : `The other one of its colour: ${nameOf(twin)}${nameOf(twin) === nameOf(number) ? ', another part of it' : ''}. Beat that one next.`;
+        return [{ at, pin: {
+            id: `boss_${id}`, label, ...cardOf(boss, foeOf), category: PIN_CATEGORIES.bosses, revealWhen,
+            ...(beaten === undefined ? {} : { collectedBy: beaten }),
+            ...(gone === undefined ? {} : { hiddenWhen: { counter: 'story', gte: gone } }),
+            ...(context === undefined ? {} : { context, contextRevealWhen: revealWhen }),
+        } }];
+    });
+}
+
+function pinsOf(number: number, parts: Ff8FieldParts, naming: Ff8Naming): MapLandmark[] {
+    const { nameOf, spellOf } = naming;
     const { drawPoints, savePoints, finds } = parts.finds;
     const onto = ontoPicture(parts);
     const at = <T>(place: Vec3, pins: (world: Vec3) => T[]): T[] => {
@@ -79,6 +118,7 @@ function pinsOf(number: number, parts: Ff8FieldParts, { nameOf, spellOf }: Ff8Na
         ...drawPoints.flatMap(point => at(point.at, world => treasurePins({
             id: `draw_f${number}_${point.number}`, label: point.isHidden ? 'Hidden draw point' : 'Draw point', world, kind: 'poi', category: PIN_CATEGORIES.draw, tint: 'purple', contents: spellOf(point.number),
         }))),
+        ...bossPins(number, parts, naming).flatMap(({ at: place, pin }) => at(place, world => [{ ...pin, world }])),
         ...savePoints.flatMap((place, i) => at(place, (world): MapLandmark[] => [{ id: `save_f${number}_${i}`, label: 'Save point', world, kind: 'poi', category: PIN_CATEGORIES.save, tint: 'blue' }])),
         ...finds.flatMap(find => at(find.at, world => treasurePins({
             id: `find_f${number}_${find.key}`, label: 'Item', world, kind: 'poi', category: PIN_CATEGORIES.items, tint: 'yellow',

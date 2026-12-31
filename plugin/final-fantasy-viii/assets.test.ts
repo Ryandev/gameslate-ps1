@@ -1,6 +1,6 @@
 import { ActorNotesFileSchema, guardNotNull, LocationMetaSchema, type AssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
-import { ff8FoeNotes, ff8SeenIn } from './foe-notes.js';
+import { ff8FoeBook, ff8SeenIn } from './foe-notes.js';
 import { seenThrough } from '../painted-room.js';
 import { FF8_BUILDS } from './addresses.js';
 import { buildFf8Part, ff8DiscsOf, ff8ExtractorFor, ff8Parts, type Ff8Discs } from './assets.js';
@@ -188,7 +188,7 @@ describe('FF8-19: the enemies, from the player’s own discs', () => {
             fights: { [RANDOM]: [0, 1], [SCRIPTED]: [2], [WILD]: [0], [LATER]: [3], [LAMP]: [4] },
             /* one comes into the fight in the cavern later; the same on the World Map is a leftover */
             joining: { [SCRIPTED]: [5], [WILD]: [6] },
-            foes: [{ name: 'Bomb', draws: [1, 1, 2], mugs: [1], drops: [1, 2], elements: { 0: 100, 1: 60, 2: 90, 4: 85 } }, { name: 'Dummy', drops: [1] }, { name: 'Ifrit', isHpHidden: true, drops: [1] }, { name: 'Imp', drops: [1] }, { name: 'Nobody' }, { name: 'Whelp', drops: [1] }, { name: 'Leftover', drops: [1] }],
+            foes: [{ name: 'Bomb', draws: [1, 1, 2], mugs: [1], drops: [1, 2], elements: { 0: 100, 1: 60, 2: 90, 4: 85 }, ills: { 0: 161, 3: 120, 7: 100, 8: 100 }, isUndead: true }, { name: 'Dummy', drops: [1] }, { name: 'Ifrit', isHpHidden: true, drops: [1] }, { name: 'Imp', drops: [1] }, { name: 'Nobody' }, { name: 'Whelp', drops: [1] }, { name: 'Leftover', drops: [1] }],
             world: { fights: { 0: [WILD], 10: [WILD] }, laterFights: [LATER] }, menuPictures: menuPictureBytes(),
         },
     );
@@ -204,13 +204,13 @@ describe('FF8-19: the enemies, from the player’s own discs', () => {
             drops: [{ item: 'Potion', itemId: 'item_1' }, { item: 'Potion+', itemId: 'item_2' }],
         });
         /* by the wiki's sum: 1 x 20 x 20 / 20 + 1 x 20 + 10 x 2 + 100 x 3 x 20 + 1000 x 4 */
-        expect(actors.bomb?.stats).toEqual([{ label: 'HP at level 20', value: '10060' }, { label: 'HP at level 100', value: '34620' }, { label: 'Draw', value: 'Fire, Fira' }, { label: 'Mug', value: 'Potion' }]);
+        expect(actors.bomb?.stats).toEqual([{ label: 'HP at level 20', value: '10060' }, { label: 'HP at level 100', value: '34620' }, { label: 'Draw', value: 'Fire, Fira' }, { label: 'Mug', value: 'Potion' }, { label: 'Can be hit by', value: 'Sleep, Blind' }, { label: 'Undead', value: 'Healing magic and Phoenix Downs harm it' }]);
         expect(actors.ifrit?.stats).toEqual([]);
     });
 
     it('say where only as far as the story has come when they are first named, and not how often one comes back', () => {
-        const notes = ff8FoeNotes({
-            fights: { enemiesIn: n => (n < 100 ? [n % 10] : []), laterIn: () => [], foe: n => ({ name: n < 2 ? 'Soldier' : 'Bat', health: [n, 0, 0, 1], isHpHidden: false, draws: [1], mugs: [], drops: [], elements: [] }) },
+        const { notes } = ff8FoeBook({
+            fights: { enemiesIn: n => (n < 100 ? [n % 10] : []), laterIn: () => [], foe: n => ({ name: n < 2 ? 'Soldier' : 'Bat', health: [n, 0, 0, 1], isHpHidden: false, draws: [1], mugs: [], drops: [], elements: [], ills: [], isUndead: false, guardians: [] }) },
             /* the story's step in the cavern is in its last room */
             fields: [{ field: 130, code: 'bdifrit1', place: 'Cavern', random: [], scripted: [] }, { field: 131, code: 'bdin1', place: 'Cavern', random: [2], scripted: [] }, { field: 595, code: 'fe1', place: 'Last Castle', random: [2, 10], scripted: [] }, { field: 166, code: 'bghall1a', place: 'Hall', random: [1], scripted: [] }],
             world: [{ region: 'Trabia', from: 750, numbers: [2] }, { region: 'Esthar', from: 2000, numbers: [2] }],
@@ -235,8 +235,8 @@ describe('FF8-19: the enemies, from the player’s own discs', () => {
         ];
         const seen = ff8SeenIn(rooms);
         const at = (field: number, fight: number | null): number => seen(rooms.find(r => r.field === field) ?? { field, code: 'zz', place: '' }, fight);
-        /* by the fight itself: the school's divided, the machine on the way back, the two in the residence, those in the pillar */
-        expect([[219, 840], [160, 833], [322, 28], [767, 147], [205, 79], [350, 795], [350, 796]].map(([field = 0, fight = 0]) => at(field, fight))).toEqual([498, 498, 135, 387, 542, 3855, 4000]);
+        /* by the fight itself: the school's divided, the machine on the way back; and a boss from the step it is met in */
+        expect([[219, 840], [160, 833], [322, 28], [767, 147], [205, 79], [350, 795], [350, 796]].map(([field = 0, fight = 0]) => at(field, fight))).toEqual([498, 498, 135, 384, 522, 3810, 3855]);
         /* by the room's own last step, then by the town's last for a set fight and its first for one by chance */
         expect(at(689, 1)).toBe(900);
         const other = { field: 882, code: 'tgcourt3', place: 'Court' };
@@ -246,8 +246,8 @@ describe('FF8-19: the enemies, from the player’s own discs', () => {
     });
 
     it('count whoever comes into a fight in a place later, and nobody left in an unused place on the World Map', () => {
-        const foe = (n: number) => ({ name: `Foe ${n}`, health: [1, 0, 0, 1] as const, isHpHidden: false, draws: [1], mugs: [], drops: [], elements: [] });
-        const { actors: all } = ff8FoeNotes({
+        const foe = (n: number) => ({ name: `Foe ${n}`, health: [1, 0, 0, 1] as const, isHpHidden: false, draws: [1], mugs: [], drops: [], elements: [], ills: [], isUndead: false, guardians: [] });
+        const { notes: { actors: all } } = ff8FoeBook({
             fights: { enemiesIn: n => (n < 100 ? [n] : []), laterIn: n => (n < 100 ? [n + 50] : []), foe },
             fields: [{ field: 131, code: 'bdin1', place: 'Cavern', random: [1], scripted: [2] }], world: [{ region: 'Balamb', from: 20, numbers: [3] }],
         });

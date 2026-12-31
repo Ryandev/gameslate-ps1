@@ -44,7 +44,7 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
   kind: items, Guardian Forces, magazines, rare and common cards, with the game's own pictures of them from the player's disc.
   Nothing is counted that a new game hasn't begun.
 - **FF8-19** Reference has How to Play, the story's fights, and each enemy with where it lives, what harms it and what it
-  carries, from the player's discs. An enemy of a set fight is named once that fight is over, one met by chance once the story is past where it first is,
+  carries, from the player's discs. An enemy of a set fight is named once that fight is over, or, for a boss with a mark on the Map, from the story's step it is met in; one met by chance once the story is past where it first is,
   and one that joins a fight later is listed like the rest. What a step or a side quest says about an element is what the enemy's own table has. The place a line names is one
   the story has come to by then.
 - **FF8-20** While the game asks for another disc it is loading, and no place: neither the one the save is in nor the one
@@ -53,3 +53,10 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
   Game Over, and the page a new game begins on, are no place.
 - **FF8-21** While somebody's own page of the menu is open, when the game's list of the party has only them, the party
   stays as it was last seen, with what each has by now.
+- **FF8-23** Next can neither freeze nor go back: no script puts the story's count back over the end of a step it has put it past, whichever way it goes.
+  A step with a fight isn't over before the fight is won, and the step the player is on is the one that tells of it.
+- **FF8-24** Each boss has a mark on the Map, in the field whose script begins the fight, where the disc has whoever begins it standing, or in the middle of
+  the ground where nobody does. It is told from the step it is met in, or from when a side quest's place can be reached, and its card says how to win. Where a name would
+  tell a turn of the story the mark has plain words instead and opens no page of an enemy. It is ticked by what a script sets for the win; one that can be left behind goes with its step.
+- **FF8-25** Every enemy in the list has a line on how to beat it, in our own words, and what it can be hit by from the player's disc. What a line says of an
+  element, an ill, a spell to draw or a Guardian Force is what the enemy's own table has.

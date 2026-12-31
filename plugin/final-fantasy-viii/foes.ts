@@ -8,6 +8,11 @@ import { readFf8Text } from './text.js';
  */
 export const FF8_ELEMENTS = ['Fire', 'Ice', 'Thunder', 'Earth', 'Poison', 'Wind', 'Water', 'Holy'] as const;
 
+/** The ills a file has a number for, in its order; what isn't one, as Haste, has no name here. */
+export const FF8_ILLS = ['Death', 'Poison', 'Petrify', 'Blind', 'Silence', 'Berserk', 'Zombie', 'Sleep', null, 'Slow', 'Stop', null, null, 'Doom', null, null, 'Confuse'] as const;
+/** So many are taken off the number in the file. */
+const HOLDS_FROM = 100;
+
 export interface Ff8Foe {
     readonly name: string;
     /** Four numbers its HP is made of, by its level. */
@@ -19,8 +24,14 @@ export interface Ff8Foe {
     readonly mugs: readonly number[];
     /** Spells by the game's number. */
     readonly draws: readonly number[];
+    /** The Guardian Forces that can be drawn from it, by the game's number. */
+    readonly guardians: readonly number[];
     /** How much of each element's harm it takes, in hundredths; below 0 it heals. */
     readonly elements: readonly number[];
+    /** How well it holds out against each ill of `FF8_ILLS`, in hundredths: at 100 it never takes. */
+    readonly ills: readonly number[];
+    /** What heals the living harms it. */
+    readonly isUndead: boolean;
 }
 
 /** Where the battle's program lists its files: the list of fights, and the first of the enemies, a place and a size each. */
@@ -28,8 +39,8 @@ const LISTED = { fights: 0x499b4, enemies: 0x49eec, row: 8 } as const;
 const FIGHT = { bytes: 128, enabled: 7, enemies: 0x38, slots: 8, firstEnemy: 0x10 } as const;
 /** An enemy's file begins with how many parts it has and where each is; what it is lies in the seventh. */
 const PARTS = { info: 7, infoBytes: 380 } as const;
-const INFO = { health: 24, flags: 247, draws: 260, mugs: 284, drops: 308, elements: 352, tiers: 3, tierBytes: 8 } as const;
-const HP_HIDDEN = 0x10;
+const INFO = { health: 24, flags: 247, draws: 260, mugs: 284, drops: 308, elements: 352, ills: 360, tiers: 3, tierBytes: 8 } as const;
+const [UNDEAD, HP_HIDDEN] = [0x01, 0x10];
 /** Which spell a draw gives from here on is a Guardian Force. */
 const FIRST_GUARDIAN = 64;
 
@@ -56,7 +67,10 @@ export function readFf8Foe(file: Uint8Array): Ff8Foe | null {
         health: Array.from(info.subarray(INFO.health, INFO.health + 4)),
         isHpHidden: ((info[INFO.flags] ?? 0) & HP_HIDDEN) !== 0,
         drops: listed(INFO.drops), mugs: listed(INFO.mugs), draws: listed(INFO.draws).filter(n => n < FIRST_GUARDIAN),
+        guardians: listed(INFO.draws).filter(n => n >= FIRST_GUARDIAN).map(n => n - FIRST_GUARDIAN),
         elements: FF8_ELEMENTS.map((_, i) => 900 - 10 * (info[INFO.elements + i] ?? 0)),
+        ills: FF8_ILLS.map((_, i) => (info[INFO.ills + i] ?? 0) - HOLDS_FROM),
+        isUndead: ((info[INFO.flags] ?? 0) & UNDEAD) !== 0,
     };
 }
 

@@ -18,6 +18,11 @@ const FIRST_TRAIN = 16;
 /** Two corners of three numbers. */
 const LINE_VALUES = 6;
 
+/** The fights some scripts begin; one whose number isn't written down can't be told. */
+export const ff8ScriptedFights = (told: readonly Ff8Told[]): number[] => [
+    ...new Set(told.flatMap(({ op, stack }) => { const fight = op === OP.battle ? stack.at(-2) : null; return fight === null || fight === undefined ? [] : [fight]; })),
+];
+
 export interface Ff8Exit {
     /** What tells it from the field's others: from the disc's own order. */
     readonly key: string;
@@ -40,7 +45,13 @@ export interface Ff8Find {
     /** The save's bit for it, counted from the scripts' first variable. */
     readonly mark: number;
 }
+/** Where a fight that a script begins is begun; null where the thing that does it has no place of its own. */
+export interface Ff8SetFight {
+    readonly fight: number;
+    readonly at: Vec3 | null;
+}
 export interface Ff8Finds {
+    readonly fights: readonly Ff8SetFight[];
     readonly exits: readonly Ff8Exit[];
     readonly drawPoints: readonly Ff8DrawPoint[];
     readonly savePoints: readonly Vec3[];
@@ -122,11 +133,19 @@ function findsOf(thing: Ff8Thing, ground: Ff8Field['ground']): Ff8Find[] {
     });
 }
 
+function fightsOf(thing: Ff8Thing, ground: Ff8Field['ground']): Ff8SetFight[] {
+    const fights = ff8ScriptedFights(thing.scripts.flatMap(scanFf8Script));
+    if (fights.length === 0) return [];
+    const at = thing.kind === 'line' ? lineOf(thing) : standsAt(thing, ground);
+    return fights.map(fight => ({ fight, at }));
+}
+
 export function ff8Finds(field: Ff8Field, things: readonly Ff8Thing[]): Ff8Finds {
     const others = things.filter(t => t.kind === 'other');
     const finds = things.filter(t => t.kind === 'other' || t.kind === 'line').flatMap(t => findsOf(t, field.ground));
     const allows = (thing: Ff8Thing): boolean => thing.scripts.slice(2).flatMap(scanFf8Script).some(t => t.op === OP.saveEnable && t.stack.at(-1) === 1);
     return {
+        fights: things.flatMap(t => fightsOf(t, field.ground)),
         exits: exitsOf(field, things),
         drawPoints: others.flatMap(t => drawPointsOf(t, field.ground)),
         savePoints: things.filter(allows).flatMap(t => { const at = t.kind === 'line' ? lineOf(t) : standsAt(t, field.ground); return at === null ? [] : [at]; }),

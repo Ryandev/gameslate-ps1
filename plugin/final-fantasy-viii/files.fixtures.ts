@@ -137,15 +137,20 @@ export interface MadeUpFoe {
     readonly drops?: readonly number[];
     /** The byte each element has, by its number: 80 is as usual. */
     readonly elements?: Readonly<Record<number, number>>;
+    /** As the file has them: 200 and more never take. */
+    readonly ills?: Readonly<Record<number, number>>;
+    readonly isUndead?: boolean;
 }
 /** An enemy's file: seven parts, the last what it is. */
-export function foeBytes({ name, health = [1, 2, 3, 4], isHpHidden = false, draws = [], mugs = [], drops = [], elements = {} }: MadeUpFoe): Uint8Array {
+export function foeBytes({ name, health = [1, 2, 3, 4], isHpHidden = false, draws = [], mugs = [], drops = [], elements = {}, ills = {}, isUndead = false }: MadeUpFoe): Uint8Array {
     const info = new Uint8Array(380);
     info.set(LETTERS(name));
     info.set(health, 24);
     info[247] = isHpHidden ? 0x10 : 0;
     for (const [at, things] of [[260, draws], [284, mugs], [308, drops]] as const) info.set(things.flatMap(n => [n, 1]), at);
     for (let i = 0; i < 8; i++) info[352 + i] = elements[i] ?? 80;
+    for (let i = 0; i < 20; i++) info[360 + i] = ills[i] ?? 200;
+    info[247] = (info[247] ?? 0) | (isUndead ? 1 : 0);
     const parts = 7;
     return join(u32(parts, ...Array.from({ length: parts }, () => 4 + 4 * parts)), info);
 }
