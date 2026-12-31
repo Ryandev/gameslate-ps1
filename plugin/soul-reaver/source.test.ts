@@ -37,7 +37,7 @@ function seed(plane: number = SR_PLANE.material) {
     [100, 200, 300].forEach((n, i) => write(TREE + 0xc + 2 * i, 2, n));
     writeU32(HIM + SR_PLAYER.unit, LEVEL >>> 0);
     [1100, 1250, 1330].forEach((n, i) => write(HIM + SR_PLAYER.position + 2 * i, 2, n));
-    write(HIM + SR_PLAYER.turn, 2, 1024);
+    write(HIM + SR_PLAYER.turn, 2, 512);
     raziel(SR_RAZIEL.coils, 2, 2);
     raziel(SR_RAZIEL.pieces, 2, 6);
     raziel(SR_RAZIEL.health, 4, plane === SR_PLANE.material ? 250_000 : 60_000);
@@ -56,15 +56,18 @@ describe('Soul Reaver as it runs', () => {
     it('SR-01: tells nothing until a run has shown it', () => {
         const raw = readSrRaw(seed().memory);
         expect(raw).not.toBeNull();
-        expect(SR_TRACKED.size).toBe(0);
-        expect(raw && srState(raw, 1)).toBeNull();
+        expect([...SR_TRACKED]).toEqual(['place', 'position']);
+        expect(raw && srState(raw, 1, new Set())).toBeNull();
+        const shown = raw && srState(raw, 1);
+        expect(shown?.position).not.toBeNull();
+        expect([shown?.counters, shown?.flagSets]).toEqual([{ level: LEVEL }, {}]);
         expect([...srSource.supportedBuildIds.keys()]).toEqual(['SLUS-00708.3773b4d3']);
     });
 
     it('SR-02: he is where he is in his own level, however far the game has moved it', () => {
         const state = stateOf(seed());
         expect(state?.locationId).toBe('underworld');
-        expect(state?.position).toEqual({ x: 5, y: 5.15, z: -5.25, headingDeg: 90, roomId: LEVEL * 2 });
+        expect(state?.position).toEqual({ x: 5, y: 5.15, z: -5.25, headingDeg: 135, roomId: LEVEL * 2 });
         expect(stateOf(seed(SR_PLANE.spectral))?.position?.roomId).toBe(LEVEL * 2 + 1);
     });
 

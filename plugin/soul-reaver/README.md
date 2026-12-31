@@ -19,16 +19,16 @@ value (Limitations). `docs/specs/soul-reaver.md` has the criteria.
 
 ### What is known, and how
 
-No run has shown any of it yet.
+A run has shown which level he is in, his spot and his turn, on the spectral side only (Verification). The rest waits for one, and isn't shown.
 
 | What | Where it's from | How sure |
 |---|---|---|
 | Health, its coils, the upgrades found, what he can do, glyph energy, the side he is in | One block of the game's own, from `0x800d5670` | Read in this program: the routines that start his health, raise it and give its most use these places and the 100,000 a coil |
 | Which level he is in, and his spot and turn | His own record, which the game's at `0x800d1010` points to | Read in this program: the routine that shifts him, and the one that answers for his place and turn, read them there |
-| How far a level has been moved | The first tree of faces of the level, from the list of loaded levels at `0x800d1984` | From soul-re: the game moves that number with the level, and on the disc it is 0. A run must show it |
+| How far a level has been moved | The first tree of faces of the level, from the list of loaded levels at `0x800d1984` | From soul-re: the game moves that number with the level, and on the disc it is 0. Shown by the run: five levels, each moved by another amount |
 | What he holds, by its kind (not read yet) | `0x800d5664` | 42 places in this program read it. What each kind is, a run must show |
 | What he has found for good | One bit for each thing placed in the world, in the save the game keeps in memory: its blocks start where `0x800d5a28` points | This program's routine that sets a bit walks those blocks and stops at 832 bytes, as soul-re has it. The disc's upgrades each have a number of their own below that |
-| Whether a game is played | `0x800d1182`: 0 played, 4 a menu, 6 paused | From soul-re. What it says on the title isn't known |
+| Whether a game is played | `0x800d1182`: 0 played, 4 a menu, 6 paused | From soul-re. The run: 0 as he walks and in the game's own scenes, 4 before the new game starts. A pause wasn't seen |
 
 ## Map
 
@@ -51,11 +51,13 @@ No run has shown any of it yet.
 
 ## Limitations
 
-- **Untested in play:** every live value. The game gives no state until a run has shown them (SR-01).
+- **Not shown, for no run has proved it:** his health, glyph energy, what he can do, and which upgrades he has found, so no pin is ticked.
+- **Untested in play:** the material side. The run stayed on the spectral one; that the game says 1 for the material side is from its program.
 - **Drawn too much:** the tops of rocks and walls he can't climb, where they are flat and solid.
 - **Warp gates:** the Map doesn't say which are open.
 - **Floors within one level:** only whole levels are left out over him. Where a level has a floor over another of its own, the upper one is drawn.
-- **Black ground:** where the game gives a floor no light at all, as round the last of the halls past the caves, Render shows it black.
+- **Dark ground:** the game leaves about 2% of its ground all but unlit. Render shows it as dark, so a short passage in the ruins past the canyon
+  can look like a gap, and the last of the halls past the caves is mostly black. Outline shows both.
 - **Not quite the console's light:** a beam of light or water is laid over what is behind, where the console adds the two.
 - **Drawn as the game begins:** ground that comes or goes with the story is as it is then, and blocks, doors and moving floors aren't drawn.
 - **Seams:** 15 pairs of levels that lead into each other lie apart on the Map, in ten of the places. The game's own world doesn't close there.
@@ -65,4 +67,15 @@ No run has shown any of it yet.
 
 ## Verification
 
-None on a running game yet. `places.disc.test.ts` reads the player's disc (`SR_DISC`).
+`places.disc.test.ts` reads the player's disc (`SR_DISC`).
+
+**Run 1** (2026-12-31, the US disc in RetroArch's PCSX-ReARMed, silent and without a screen): a new game, then a walk through all four levels of the
+Underworld and into the caves past it, steered by the values themselves.
+
+- In all 15 moments kept, his spot is on the disc's own ground, within a hundredth of a metre, though the game had moved the five levels by five
+  different amounts (`run.test.ts`, `SR_RUNS`).
+- Over 44 straight walks he went the way his turn says. The first reading of it was mirrored; the run showed it.
+- Before the new game started, at the credits, there was no state.
+- His health read 100 of 100,000 all along beside an empty spiral, and his glyph energy 0 of 0 beside "0/0". Neither changed, so neither is proved.
+- By hand, in this run's own emulator only, he was given the power to shift. The game offered it but he stayed on the spectral side. Nothing above
+  rests on that.

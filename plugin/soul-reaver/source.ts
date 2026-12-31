@@ -14,6 +14,8 @@ export const SR_ABILITIES_SET = 'abilities';
 export const SR_ELSEWHERE_ID = 'elsewhere';
 
 const PHASES: ReadonlyMap<number, GameState['phase']> = new Map([[SR_MODE.playing, 'in_stage'], [SR_MODE.menu, 'menu'], [SR_MODE.paused, 'paused']]);
+/** At a turn of 0 he looks down the Map, and he turns against the clock. */
+const AWAY = 180;
 const degrees = (turn: number): number => ((turn % 360) + 360) % 360;
 
 /** What is left of his health and what it goes up to, in hundredths of a coil: the material realm keeps one coil back. */
@@ -33,7 +35,7 @@ export function srState(raw: SrRaw, asOf: number, tracked: Tracked = SR_TRACKED)
         phase,
         provenance: { source: 'ram', asOf },
         locationId: srPlaceOfLevel(level) ?? SR_ELSEWHERE_ID,
-        position: tracked.has('position') ? { x: across, y: high, z: down, headingDeg: degrees(turnDeg), roomId: srRoom(level, isSpectral) } : null,
+        position: tracked.has('position') ? { x: across, y: high, z: down, headingDeg: degrees(AWAY - turnDeg), roomId: srRoom(level, isSpectral) } : null,
         flagSets: {
             ...(tracked.has('abilities') ? { [SR_ABILITIES_SET]: [0, 8, 16, 24].map(shift => (abilities >>> shift) & 0xff) } : {}),
             ...(tracked.has('found') ? { [SR_FOUND_SET]: [...raw.found] } : {}),

@@ -4,6 +4,7 @@ The first milestone, 2026-12-31, read from the disc alone. It isn't in the plugi
 
 - **SR-01** The reader is for the US release only, and gives no state until a run on the game has shown each group of values beside its screen.
 - **SR-02** Raziel's spot is told within the level he is in, by the game's own number for it. How far the game has moved that level is taken off.
+  The arrow looks the way he walks.
 - **SR-03** Outline is the game's own ground from above, with its heights and its water: the faces he can stand on or swim in. What isn't
   solid to him as the game begins, and the faces where only something happens, aren't drawn.
 - **SR-04** A place's levels lie where the two halves of their gate meet, as the game lays them. The game's world needn't close: where a

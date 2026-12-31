@@ -1,6 +1,6 @@
 /*
  * Which of the values the decoder reads ship as tracked. A group ships only once the README names the run that proved it
- * (.claude/rules/memory-offsets.md). None has had one: until then the reader gives no state at all.
+ * (.claude/rules/memory-offsets.md).
  */
 export const SR_EVIDENCE_GROUPS = [
     /* Whether a game is played, the level he is in and the side of the world: every state needs it */
@@ -17,6 +17,6 @@ export const SR_EVIDENCE_GROUPS = [
     'found',
 ] as const;
 export type SrEvidenceGroup = (typeof SR_EVIDENCE_GROUPS)[number];
-export const SR_TRACKED: ReadonlySet<SrEvidenceGroup> = new Set<SrEvidenceGroup>();
+export const SR_TRACKED: ReadonlySet<SrEvidenceGroup> = new Set<SrEvidenceGroup>(['place', 'position']);
 /** Every group on: for decoder tests, and for the runs that prove them. */
 export const SR_ALL_GROUPS: ReadonlySet<SrEvidenceGroup> = new Set(SR_EVIDENCE_GROUPS);
