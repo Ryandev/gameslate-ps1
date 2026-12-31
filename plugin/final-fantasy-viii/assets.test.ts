@@ -1,0 +1,252 @@
+import { ActorNotesFileSchema, guardNotNull, LocationMetaSchema, type AssetOutput } from '@mabelguide/sdk';
+import { describe, expect, it } from 'vitest';
+import { ff8FoeNotes } from './foe-notes.js';
+import { seenThrough } from '../painted-room.js';
+import { FF8_BUILDS } from './addresses.js';
+import { buildFf8Part, ff8DiscsOf, ff8ExtractorFor, ff8Parts, type Ff8Discs } from './assets.js';
+import { CHANGED, discOf, END, gives, leaves, leavesForWorld, menuPictureBytes, pieceBytes, push, stands, watches, type MadeUpDisc, type MadeUpThing } from './files.fixtures.js';
+import { FF8_WORLD_ID } from './places.js';
+import { OP } from './script.js';
+
+const NOTHING = [END];
+const names: MadeUpDisc['names'] = [['Nowhere'], [0, '- Inn'], [0, '- Mill'], [0, '- Inn'], ['Harbor'], ['Deleted']];
+const [INN, MILL, INN_AGAIN, HARBOR, DELETED] = [1, 2, 3, 4, 5];
+const [POTION, FIRST_SPELL_FIRE] = [1, 0xc1];
+
+/** Something lying at the middle, taken by its third script. */
+const potion: MadeUpThing = { kind: 'other', scripts: [[...stands(10, 20), END], NOTHING, gives(POTION, 450, 2)] };
+const drawPoint: MadeUpThing = { kind: 'other', scripts: [[...stands(-10, 0), ...push(5), [OP.setDrawPointId], END], NOTHING] };
+const savePoint: MadeUpThing = { kind: 'line', scripts: [[...watches([0, -20, 0], [0, -40, 0]), END], NOTHING, [...push(1), [OP.saveEnable], END]] };
+const wayOnto = (landing: number, ride: number): MadeUpThing => ({ kind: 'line', scripts: [[...watches([-30, 0, 0], [-30, 10, 0]), END], NOTHING, leavesForWorld(landing, ride)] });
+
+const inn: MadeUpDisc['fields'][number] = {
+    code: 'inn1', place: INN, things: [potion, drawPoint, savePoint],
+    gateways: [{ line: [[30, 0, 0], [30, 10, 0]], to: 111 }, { line: [[-30, -30, 0], [-20, -30, 0]], to: 112 }, { line: [[0, 28, 0], [4, 28, 0]], to: 113 }, { line: [[-30, 30, 0], [-30, 28, 0]], to: 3 }],
+};
+const made = (fields: MadeUpDisc['fields'], more: Omit<MadeUpDisc, 'fields'> = {}): Ff8Discs => ff8DiscsOf([discOf({ names, fields, spells: { 5: FIRST_SPELL_FIRE }, ...more })]);
+const town = made({ 110: inn, 111: { code: 'mill1', place: MILL }, 112: { code: 'inn2', place: INN_AGAIN }, 113: { code: 'hb1', place: HARBOR } });
+
+function placeOf(outputs: readonly AssetOutput[]) {
+    const found = outputs.find(o => o.kind === 'location');
+    guardNotNull(found, 'no place was built');
+    const location = LocationMetaSchema.parse(found.location);
+    const [layer] = location.map?.layers ?? [];
+    guardNotNull(layer, 'the place has no floor');
+    return { name: location.name, reachedWhen: location.reachedWhen, layer };
+}
+function pictureOf(outputs: readonly AssetOutput[]) {
+    const found = outputs.find(o => o.kind === 'image');
+    guardNotNull(found, 'no picture was built');
+    return found;
+}
+
+describe('FF8-04: a field is its own painted picture, and all is placed through its camera', () => {
+    it('puts a place where the game’s camera sees it', () => {
+        const { layer } = placeOf(town.fieldMap(110));
+        guardNotNull(layer.camera, 'no camera');
+        /* the camera looks straight down from 1000 up: 2 units are a pixel, on a picture 32 wide drawn 1000 wide */
+        expect(layer.viewBox).toEqual([1000, 1000]);
+        expect(seenThrough(layer.camera, [0, 0, 0])).toEqual([500, 500]);
+        const [x = 0, y = 0] = seenThrough(layer.camera, [8, 0, 16]) ?? [];
+        expect(x).toBeCloseTo(625);
+        expect(y).toBeCloseTo(250);
+        expect(layer.rooms).toEqual([110]);
+    });
+
+    it('builds the same place with its picture as without, at the game’s own size', () => {
+        const picture = town.fieldPicture(110);
+        expect(pictureOf(picture)).toMatchObject({ id: 'field-110', width: 32, height: 32 });
+        expect([...pictureOf(picture).pixels.subarray(0, 4)]).toEqual([255, 0, 0, 255]);
+        expect(placeOf(picture)).toEqual(placeOf(town.fieldMap(110)));
+    });
+});
+
+describe('FF8-07: what a field has, from its own files', () => {
+    const { name, layer } = placeOf(town.fieldMap(110));
+    const pins = (category: string) => layer.landmarks.filter(p => p.category === category);
+
+    it('names each way out by the part within a town, whole outside it, and holds the name to its place', () => {
+        expect(name).toBe('Town- Inn');
+        expect(layer.landmarks.filter(p => p.kind === 'exit').map(p => [p.label, p.area])).toEqual([
+            ['To Mill', 'field-111'], ['Another part of Inn', 'field-112'], ['To Harbor', 'field-113'], ['To the World Map', FF8_WORLD_ID],
+        ]);
+    });
+
+    it('has a pin that says a thing lies there, and which only once its bit of the save is set', () => {
+        expect(pins('items').map(p => p.label)).toEqual(['Item', 'Item: Potion']);
+        const taken = { bit: { set: 'marks', index: 450, mask: 2 } };
+        expect(pins('items')[0]).toMatchObject({ world: [10, 0, 20], collectedBy: taken, context: 'Holds Potion.', contextRevealWhen: taken });
+    });
+
+    it('has the draw points by the boot program’s own list, their spell kept back, and where saving is allowed', () => {
+        expect(pins('draw')).toMatchObject([{ label: 'Draw point', world: [-10, 0, 0], context: 'Holds Fire.', contextRevealWhen: { all: [] } }].map(({ contextRevealWhen: _, ...p }) => p));
+        expect(pins('draw')[0]?.contextRevealWhen).toBeDefined();
+        expect(pins('save').map(p => [p.label, p.world])).toEqual([['Save point', [0, 0, -30]]]);
+    });
+
+    it('leaves out a thing with no bit of its own, and one given with two', () => {
+        const [noBit, twoBits] = [gives(POTION, 450, 2).slice(4), [...gives(POTION, 450, 2).slice(0, 4), ...gives(POTION, 451, 4)]];
+        for (const script of [noBit, twoBits]) {
+            const built = placeOf(made({ 110: { place: INN, things: [{ kind: 'other', scripts: [[...stands(0, 0), END], NOTHING, script] }] } }).fieldMap(110));
+            expect(built.layer.landmarks.filter(p => p.category === 'items')).toEqual([]);
+        }
+    });
+
+    it('brings a pin that is past the picture’s edge to the nearest ground on it', () => {
+        const far = made({ 110: { place: INN, gateways: [{ line: [[500, 0, 0], [500, 10, 0]], to: 111 }] } });
+        const [exit] = placeOf(far.fieldMap(110)).layer.landmarks;
+        expect(exit?.world).toEqual([20, 0, -20]);
+    });
+
+    it('follows the script of a line that leads somewhere', () => {
+        const led = made({ 110: { place: INN, things: [{ kind: 'line', scripts: [[...watches([0, 0, 0], [10, 0, 0]), END], NOTHING, leaves(111)] }] }, 111: { code: 'mill1', place: MILL } });
+        expect(placeOf(led.fieldMap(110)).layer.landmarks.filter(p => p.kind === 'exit').map(p => [p.label, p.world])).toEqual([['To Mill', [5, 0, 0]]]);
+    });
+});
+
+describe('FF8-05: a place has the disc’s own name', () => {
+    it('or that of the rooms named alike, or else its town’s, or its number', () => {
+        const fields = { 110: { code: 'inn1', place: INN }, 111: { code: 'inn2' }, 112: { code: 'inside' }, 113: { code: 'zz1' }, 114: { code: 'yy1', place: DELETED } };
+        const discs = made(fields);
+        expect(Object.keys(fields).map(f => placeOf(discs.fieldMap(Number(f))).name)).toEqual(['Town- Inn', 'Town- Inn', 'Town', 'Field 113', 'Field 114']);
+    });
+});
+
+describe('FF8-08: the World Map is the game’s own ground', () => {
+    const [EAST, SOUTH] = [8192, 2048];
+    const world = made(
+        { 110: { place: INN, things: [wayOnto(1, 0)] }, 111: { place: HARBOR, things: [wayOnto(2, 22)] }, 112: { place: INN, things: [wayOnto(3, 0)] } },
+        { world: { landings: [[0, 0], [EAST, SOUTH], [100, 100], [-EAST, -SOUTH]], pieceAt: piece => pieceBytes({ picture: piece === CHANGED.before ? 16 : 0 }) } },
+    );
+
+    it('is north up, the whole world on one picture, with a name wherever a place lets one out', () => {
+        const { layer, reachedWhen } = placeOf(world.world(0, false));
+        expect(reachedWhen).toBeUndefined();
+        expect(layer.viewBox).toEqual([1000, 750]);
+        const [a, , c, , e, f] = layer.affine;
+        expect([a * -0x20000 + c, e * -0x18000 + f, c, f]).toEqual([0, 0, 500, 375]);
+        /* one who leaves by train is put down where the train starts, which is no way in; a second way out of a place comes last */
+        expect(layer.placeNames).toEqual([{ label: 'Town', world: [EAST, 7, SOUTH], area: 'field-110' }, { label: 'Town', world: [-EAST, 7, -SOUTH], area: 'field-112' }]);
+    });
+
+    it('FF8-09: has a place as it was until the story changes it, and one map for each time it does', { timeout: 120_000 }, () => {
+        const colourAt = (stage: number, column: number, row: number): number[] => {
+            const { width, pixels } = pictureOf(world.world(stage, true));
+            const at = 4 * ((row * 96 + 2) * width + column * 96 + 2);
+            return [...pixels.subarray(at, at + 3)];
+        };
+        const [GREEN, RED] = [[0, 255, 0], [255, 0, 0]];
+        const [column, row] = [CHANGED.place % 32, Math.floor(CHANGED.place / 32)];
+        expect([colourAt(0, column, row), colourAt(0, column + 3, row), colourAt(3, column, row)]).toEqual([RED, GREEN, GREEN]);
+        expect(placeOf(world.world(3, false))).toMatchObject({ reachedWhen: { counter: 'worldStage', gte: 3 }, layer: { id: 'world-map-3' } });
+    });
+});
+
+describe('FF8-16: the ways into places from the World Map', () => {
+    const [BALAMB, TOMB, FOREST, RUINS] = [106, 792, 822, 286];
+    const NAMED: MadeUpDisc['names'] = [['Nowhere'], [0, '- Square'], ['Tomb'], ['Forest'], ['Ruins']];
+    const landings = Array.from({ length: 40 }, (_, i): [number, number] => [100 * i, 200]);
+    const discs = made(
+        { [BALAMB]: { place: 1 }, [TOMB]: { place: 2 }, [FOREST]: { place: 3 }, 273: { place: 3 }, [RUINS]: { place: 4 } },
+        { names: NAMED, world: { landings, entrances: { 1: BALAMB, 5: FOREST, 9: TOMB, 16: RUINS, 19: 891 } } },
+    );
+    const { layer } = placeOf(discs.world(0, false));
+    const pin = (way: number) => layer.landmarks.find(p => p.id === `way_in_${way}`);
+
+    it('have the disc’s own spot and name, and open the place', () => {
+        expect(pin(1)).toMatchObject({ label: 'Town', kind: 'exit', world: [100, 7, 200], opensPlace: 'field-106', revealWhen: { counter: 'storyProgress', gte: 40 } });
+        /* a place these discs don't have gets no pin */
+        expect(pin(19)).toBeUndefined();
+    });
+
+    it('go once the story has shut the place, and stay where it doesn’t', () => {
+        expect(pin(1)?.hiddenWhen).toEqual({ counter: 'storyProgress', gte: 3855 });
+        expect([pin(9), pin(16)].map(p => p && p.hiddenWhen)).toEqual([undefined, undefined]);
+    });
+
+    it('stand for the other places the story goes to by them', () => {
+        expect(pin(5)?.standsFor).toEqual(['field-273']);
+        expect(layer.placeNames?.map(p => p.label) ?? []).not.toContain('Town');
+    });
+});
+
+describe('FF8-19: the enemies, from the player’s own discs', () => {
+    const [RANDOM, SCRIPTED, WILD, LATER, LAMP] = [10, 11, 12, 13, 811];
+    const fight = (n: number): MadeUpThing => ({ kind: 'other', scripts: [[...stands(0, 0), END], NOTHING, [...push(n, 0), [OP.battle], END]] });
+    const discs = made(
+        /* the cavern's deepest room is where a step is over at 30; the first is by its entrance */
+        { 131: { code: 'bdin1', place: INN, fights: [RANDOM] }, 130: { code: 'bdifrit1', place: MILL, things: [fight(SCRIPTED)] }, 136: { code: 'bdview1' } },
+        {
+            fights: { [RANDOM]: [0, 1], [SCRIPTED]: [2], [WILD]: [0], [LATER]: [3], [LAMP]: [4] },
+            foes: [{ name: 'Bomb', draws: [1, 1, 2], mugs: [1], drops: [1, 2], elements: { 0: 100, 1: 60, 2: 90, 4: 85 } }, { name: 'Dummy', drops: [1] }, { name: 'Ifrit', isHpHidden: true, drops: [1] }, { name: 'Imp', drops: [1] }, { name: 'Nobody' }],
+            world: { fights: { 0: [WILD], 10: [WILD] }, laterFights: [LATER] }, menuPictures: menuPictureBytes(),
+        },
+    );
+    const outputs = discs.enemies();
+    const notes = outputs.find(o => o.kind === 'notes');
+    guardNotNull(notes, 'no list of enemies');
+    const { actors } = ActorNotesFileSchema.parse(JSON.parse(notes.json));
+
+    it('are listed once each with where they live, what harms them and what they carry', () => {
+        expect(Object.values(actors).map(a => a.name)).toEqual(['Bomb', 'Ifrit', 'Imp']);
+        expect(actors.bomb).toMatchObject({
+            where: ['Town- Inn', 'World Map: Balamb'], weakTo: ['Ice'], absorbs: ['Fire'], immuneTo: ['Thunder'], resists: ['Poison'],
+            drops: [{ item: 'Potion', itemId: 'item_1' }, { item: 'Potion+', itemId: 'item_2' }],
+        });
+        /* by the wiki's sum: 1 x 20 x 20 / 20 + 1 x 20 + 10 x 2 + 100 x 3 x 20 + 1000 x 4 */
+        expect(actors.bomb?.stats).toEqual([{ label: 'HP at level 20', value: '10060' }, { label: 'HP at level 100', value: '34620' }, { label: 'Draw', value: 'Fire, Fira' }, { label: 'Mug', value: 'Potion' }]);
+        expect(actors.ifrit?.stats).toEqual([]);
+    });
+
+    it('say where only as far as the story has come when they are first named, and not how often one comes back', () => {
+        const notes = ff8FoeNotes({
+            fights: { enemiesIn: n => (n < 100 ? [n % 10] : []), foe: n => ({ name: n < 2 ? 'Soldier' : 'Bat', health: [n, 0, 0, 1], isHpHidden: false, draws: [1], mugs: [], drops: [], elements: [] }) },
+            /* the story's step in the cavern is in its last room */
+            fields: [{ field: 130, code: 'bdifrit1', place: 'Cavern', random: [], scripted: [] }, { field: 131, code: 'bdin1', place: 'Cavern', random: [2], scripted: [] }, { field: 595, code: 'fe1', place: 'Last Castle', random: [2, 10], scripted: [] }, { field: 166, code: 'bghall1a', place: 'Hall', random: [1], scripted: [] }],
+            world: [{ region: 'Trabia', from: 750, numbers: [2] }, { region: 'Esthar', from: 2000, numbers: [2] }],
+        });
+        expect(Object.values(notes.actors).map(({ name, where }) => ({ name, where }))).toEqual([
+            { name: 'Bat', where: ['Cavern', 'World Map: Trabia'] }, { name: 'Soldier', where: ['Hall'] }, { name: 'Soldier 2', where: ['Last Castle'] },
+        ]);
+    });
+
+    it('are named only once the story is past where they are, and never on the title', () => {
+        const seen = Object.values(actors).map(a => JSON.stringify(a.seenWhen));
+        expect(seen.map(s => Number(/"gte":(\d+)/.exec(s)?.[1]))).toEqual([20, 30, 3167]);
+        expect(seen.every(s => s.includes('"not"'))).toBe(true);
+    });
+
+    it('have their card’s picture', () => {
+        const pictures = outputs.flatMap(o => (o.kind === 'image' ? [o] : []));
+        expect(pictures.map(p => p.id).sort()).toEqual(Object.values(actors).flatMap(a => a.picture ?? []).sort());
+        expect(pictures).toHaveLength(3);
+        expect(pictures[0]).toMatchObject({ purpose: 'actor', width: 64, height: 64 });
+    });
+});
+
+describe('FF8-01, FF8-06: what the player’s files give', () => {
+    it('lists every map before every picture, and builds what it lists', () => {
+        const parts = ff8Parts(town.fields.keys());
+        expect(parts.map(p => p.id).filter(id => !id.includes('world'))).toEqual(['icons', ...['', 'picture-'].flatMap(p => [110, 111, 112, 113].map(f => `${p}field-${f}`)), 'enemies']);
+        expect(buildFf8Part('field-111', town).map(o => o.kind)).toEqual(['floorplan', 'location']);
+        expect(() => buildFf8Part('field-', town)).toThrow(/unknown/);
+        expect(() => buildFf8Part('field-900', town)).toThrow(/no field 900/);
+    });
+
+    it('takes a field from the first disc that has it', () => {
+        const both = ff8DiscsOf([discOf({ names, fields: { 110: { place: INN } } }), discOf({ names, fields: { 110: { place: MILL }, 120: { place: HARBOR } } })]);
+        expect([110, 120].map(f => placeOf(both.fieldMap(f)).name)).toEqual(['Town- Inn', 'Harbor']);
+    });
+
+    it('stops one map with the reason when its file isn’t laid out as documented', () => {
+        const wrong = made({ 110: inn, 111: { tiles: [{ x: 0, y: 0 }], place: MILL, ground: [] } });
+        expect(() => wrong.fieldMap(110)).not.toThrow();
+        const cut = discOf({ names, fields: { 110: inn } });
+        expect(() => ff8DiscsOf([{ ...cut, listDir: () => [] }])).toThrow(/no FF8DISC file/);
+        expect(() => ff8DiscsOf([{ ...cut, readRange: (lba, size) => (lba === 100 ? cut.readRange(lba, size) : new Uint8Array(size)) }])).toThrow(/no list of fields/);
+    });
+
+    it('says so when no disc of the game’s is among the files', () => {
+        expect(ff8ExtractorFor(FF8_BUILDS).listAssets([], 'files')).toMatchObject({ assets: [], notes: [expect.stringContaining('No Final Fantasy VIII disc found')] });
+    });
+});

@@ -3,7 +3,7 @@ import type { IsoDirEntry, PsxDisc } from '../psx-iso.js';
 import { SYMBOLS } from './decomp-addresses.js';
 import { FF7_FIELDS } from './field-file.js';
 import { gunzip } from './gunzip.js';
-import { unpackLzs } from './lzs.js';
+import { unpackLzs } from '../lzs.js';
 
 /*
  * Which file is which field. The state gives a field's number and the disc names its files, and only

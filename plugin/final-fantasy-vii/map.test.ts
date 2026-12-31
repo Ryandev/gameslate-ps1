@@ -8,8 +8,9 @@ import {
 } from './field.fixtures.js';
 import { readFf7Field, type FieldPoint } from './field-file.js';
 import { gunzip } from './gunzip.js';
-import { unpackLzs } from './lzs.js';
-import { ff7Floor, ff7PictureOutput, seenThrough } from './map.js';
+import { unpackLzs } from '../lzs.js';
+import { seenThrough } from '../painted-room.js';
+import { ff7Floor, ff7PictureOutput } from './map.js';
 import { ff7PlaceName } from './place-names.js';
 
 describe('Final Fantasy VII: LZS', () => {

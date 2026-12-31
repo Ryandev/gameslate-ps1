@@ -1,0 +1,45 @@
+# Final Fantasy VIII
+
+Asked for by the maintainer. A first version, 2026-12-30, made without starting the game.
+
+- **FF8-01** The game attaches to the US release's four discs only, which boot one program, and gives no live
+  value until a run on the game has shown it. Until the first one has, it is in none of the plugin's lists of
+  games, sources or packs.
+- **FF8-02** What is read comes from one place each: the field or the World Map, the player's spot and facing, who is
+  in the party and how they are, their magic, the Guardian Forces, the gil, the time, the SeeD level, the story's
+  number, what is held, the cards, and what has been taken. In a part of the game nobody has named there is no state.
+- **FF8-03** A read of the game's memory that fails gives no state at all, never part of one.
+- **FF8-04** A field's Map is the game's own painted picture, one pixel to one of the game's, laid down in the
+  console's own order; the player, the ways out and what lies about are placed on it through the camera it was
+  painted from.
+- **FF8-05** A place is called what the disc calls it. A field the disc doesn't name has the name of the rooms its
+  makers named alike, or of the town it is in.
+- **FF8-06** The picture is the field as it opens, with what its script switches in the state the script starts it in. A
+  file that isn't laid out as documented stops that one map with the reason; no map is drawn from a guess.
+- **FF8-07** The ways out, draw points, save points and things to pick up are what the field's own files say. A thing is
+  ticked by the one bit of the save its script sets; with no such bit, or more than one, it is left out. The pin says a
+  thing lies there, and which only once it is taken or the player asks; a draw point's spell is kept back the same way.
+- **FF8-08** The World Map is the game's own ground drawn from above, north up, never the map screen the game shows. A
+  place with no way in of its own is named on it where it lets the player out, once they have been there.
+- **FF8-09** The World Map is drawn as it is by that point of the story, each change a map of its own that is kept back
+  until the story is there.
+- **FF8-10** Things and spells go by the game's own names and numbers. A Guardian Force isn't named until it has joined.
+- **FF8-11** Everybody who walks with the player goes by their own name, guests and the three of the dream too. Those three
+  have the record of whoever they stand in for, and a purse of their own.
+- **FF8-12** In a fight, and on the page after it, HP is left out: the fight has its own count and writes it back at the end.
+- **FF8-13** A Guardian Force that somebody has junctioned is held like any other.
+- **FF8-14** No list of numbers off the disc is in this repository: rewards, amounts and places are read on the player's PC.
+- **FF8-15** Missions tells the story in short steps, one at a time and never going back: a step is over at a count that a
+  script of the game sets. Where the count isn't read, no step is ticked and none is next. A step's words name nobody who
+  is fought; Reference says who, once the player has come to that step.
+- **FF8-16** The World Map has a pin at each way into a place, from the disc's own list, shown from when the story opens it
+  and gone once the story shuts it for good. A step that is reached that way names its pin.
+- **FF8-17** Side quests tick by the save's own mark, which a script of the field named for each sets, or by what is held.
+  Each is told from when it can be done. One that lies only in places the last disc doesn't have reads as missed once
+  that disc's story begins; one that can still be done never does.
+- **FF8-18** Inventory shows each person's level, HP, Guardian Forces and magic, with their face, and what is held by its
+  kind: items, Guardian Forces, magazines, rare and common cards, with the game's own pictures of them from the player's disc.
+  Nothing is counted that a new game hasn't begun.
+- **FF8-19** Reference has How to Play, the story's fights, and each enemy with where it lives, what harms it and what it
+  carries, from the player's discs. An enemy is named once the story is past where it first is; the place a line names is
+  one the story has come to by then.

@@ -1,0 +1,97 @@
+import { PIN_CATEGORIES } from './pin-categories.js';
+import type { MapLandmark } from '@mabelguide/sdk';
+import { paintedCameraMatrix, paintedFloor, seenThrough, type PaintedFloor, type PaintedFrame } from '../painted-room.js';
+import type { Vec3 } from '../topdown.js';
+import { treasurePins } from '../treasure-pins.js';
+import type { Ff8Field } from './field-file.js';
+import type { Ff8Exit, Ff8Finds } from './finds.js';
+import { FF8_ITEMS } from './names.js';
+import { FF8_MARKS_SET, ff8FieldLocation, FF8_WORLD_ID } from './places.js';
+
+/*
+ * A field on the Map, seen as the game shows it. The state's place is (x, height, y) of the game's own.
+ *
+ * A facing counts from 0 down the page and against the clock, 256 to a turn, as Final Fantasy VII's does: the two
+ * programs turn a step into a facing alike. To be seen on a run.
+ */
+export const FF8_HEADING_OFFSET_DEG = 180;
+export const FF8_HEADING_SIGN = -1;
+const HEIGHTS_REACH = 600;
+/** Two ways to one place, this near each other of the picture's width, are one: a wide gate has a line for each lane. */
+const ONE_WAY = 0.15;
+
+export interface Ff8FieldParts {
+    readonly name: string;
+    readonly field: Ff8Field;
+    readonly frame: PaintedFrame;
+    readonly finds: Ff8Finds;
+}
+export interface Ff8Naming {
+    readonly nameOf: (field: number) => string;
+    /** The spell of a draw point, by its number; null for one the disc doesn't tell of. */
+    readonly spellOf: (drawPoint: number) => string | null;
+}
+
+/** Where a way out leads, named once the player has been there. The game writes "Town- Part": within a town the part says it. */
+function wayOut(here: string, toField: number | null, nameOf: Ff8Naming['nameOf']): Pick<MapLandmark, 'label' | 'area'> {
+    if (toField === null) return { label: 'To the World Map', area: FF8_WORLD_ID };
+    const there = nameOf(toField);
+    const [[town], [otherTown, ...part]] = [here.split('- '), there.split('- ')];
+    const within = part.join('- ') || there;
+    return { label: there === here ? `Another part of ${within}` : `To ${otherTown === town ? within : there}`, area: ff8FieldLocation(toField) };
+}
+
+type Spot = [number, number];
+
+/** Puts a place on the picture: itself, or for one past its edge the nearest ground that is on it. null when none is. */
+function ontoPicture({ field: { camera, ground }, frame }: Ff8FieldParts): (world: Vec3) => { world: Vec3; spot: Spot } | null {
+    const seen = paintedCameraMatrix(camera, { scale: 1, left: frame.left, top: frame.top });
+    const shown = (world: Vec3): { world: Vec3; spot: Spot } | null => {
+        const spot = seenThrough(seen, world);
+        return spot && spot[0] >= 0 && spot[1] >= 0 && spot[0] <= frame.width && spot[1] <= frame.height ? { world, spot } : null;
+    };
+    const middles = ground.flatMap(([a, b, c]) => shown([(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3]) ?? []);
+    return world => {
+        const away = (other: Vec3): number => Math.hypot(other[0] - world[0], other[1] - world[1], other[2] - world[2]);
+        return shown(world) ?? middles.reduce<(typeof middles)[number] | null>((best, m) => (best === null || away(m.world) < away(best.world) ? m : best), null);
+    };
+}
+
+function exitPins(number: number, parts: Ff8FieldParts, onto: ReturnType<typeof ontoPicture>, nameOf: Ff8Naming['nameOf']): MapLandmark[] {
+    const kept: { readonly exit: Ff8Exit; readonly world: Vec3; readonly spot: Spot }[] = [];
+    for (const exit of parts.finds.exits) {
+        const at = onto(exit.at);
+        const isThere = at && kept.some(k => k.exit.toField === exit.toField && Math.hypot(k.spot[0] - at.spot[0], k.spot[1] - at.spot[1]) < ONE_WAY * parts.frame.width);
+        if (at && !isThere) kept.push({ exit, ...at });
+    }
+    return kept.map(({ exit, world }) => ({ id: `exit_f${number}_${exit.key}`, ...wayOut(parts.name, exit.toField, nameOf), world, kind: 'exit' }));
+}
+
+function pinsOf(number: number, parts: Ff8FieldParts, { nameOf, spellOf }: Ff8Naming): MapLandmark[] {
+    const { drawPoints, savePoints, finds } = parts.finds;
+    const onto = ontoPicture(parts);
+    const at = <T>(place: Vec3, pins: (world: Vec3) => T[]): T[] => {
+        const found = onto(place);
+        return found ? pins(found.world) : [];
+    };
+    return [
+        ...exitPins(number, parts, onto, nameOf),
+        ...drawPoints.flatMap(point => at(point.at, world => treasurePins({
+            id: `draw_f${number}_${point.number}`, label: point.isHidden ? 'Hidden draw point' : 'Draw point', world, kind: 'poi', category: PIN_CATEGORIES.draw, tint: 'purple', contents: spellOf(point.number),
+        }))),
+        ...savePoints.flatMap((place, i) => at(place, (world): MapLandmark[] => [{ id: `save_f${number}_${i}`, label: 'Save point', world, kind: 'poi', category: PIN_CATEGORIES.save, tint: 'blue' }])),
+        ...finds.flatMap(find => at(find.at, world => treasurePins({
+            id: `find_f${number}_${find.key}`, label: 'Item', world, kind: 'poi', category: PIN_CATEGORIES.items, tint: 'yellow',
+            collectedBy: { bit: { set: FF8_MARKS_SET, index: find.mark >> 3, mask: 1 << (find.mark & 7) } }, contents: FF8_ITEMS[find.item],
+        }))),
+    ];
+}
+
+/** One field's floor, framed as its picture is: the outline of where one can walk, and its pins. */
+export function ff8Floor(number: number, parts: Ff8FieldParts, naming: Ff8Naming): PaintedFloor {
+    const { name, field, frame } = parts;
+    return paintedFloor({
+        id: ff8FieldLocation(number), name, rooms: [number], headingOffsetDeg: FF8_HEADING_OFFSET_DEG, headingSign: FF8_HEADING_SIGN,
+        camera: field.camera, frame, ground: field.ground, pins: pinsOf(number, parts, naming), corner: `cal_f${number}`, heightsReach: HEIGHTS_REACH,
+    });
+}

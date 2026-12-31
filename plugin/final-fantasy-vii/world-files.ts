@@ -1,5 +1,5 @@
 import { guard } from '@mabelguide/sdk';
-import { unpackLzs } from './lzs.js';
+import { unpackLzs } from '../lzs.js';
 import { emptyVram, hasVramBlock, loadVramBlock, VRAM } from '../psx-vram.js';
 
 /*

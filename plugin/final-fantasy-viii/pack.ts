@@ -1,0 +1,99 @@
+import { noLabelsContext, type Catalogue, type GamePack, type GameState, type PackViewContext, type StatusStripView } from '@mabelguide/sdk';
+import { psxTheme } from '../psx-theme.js';
+import { FF8_FOES_FILE, FF8_FOES_REFERENCE } from './foe-notes.js';
+import { FF8_GUIDE } from './guide.js';
+import { ff8FaceIcon, ff8GuardianIcon } from './icons.js';
+import { PIN_CATEGORIES } from './pin-categories.js';
+import { FF8_GUARDIANS, FF8_PEOPLE, FF8_SPELLS } from './names.js';
+import { FF8_CARDS_WON_SET, FF8_GAME_ID, FF8_MARKS_SET, FF8_MENUS_ID, FF8_WORLD_ID, FF8_WORLD_STAGE } from './places.js';
+import { ff8JunctionCounter, ff8PersonCounter, ff8SpellCounter, FF8_WHO_COUNTERS } from './source.js';
+import { FF8_GRIDS, FF8_HELD, FF8_HELD_COUNTERS, FF8_SAFE_TO_NAME } from './things.js';
+
+/* Final Fantasy VIII's pages. The look is the game's own menu: plain grey. */
+const who = Object.fromEntries(FF8_PEOPLE.map((name, i) => [String(i), name]));
+
+const personCounters = (name: string, person: number): Catalogue['counters'] => [
+    { id: ff8PersonCounter(person, 'level'), label: `${name} Level`, icon: ff8FaceIcon(person), amount: true },
+    { id: ff8PersonCounter(person, 'hp'), label: `${name} HP`, amount: true },
+    ...FF8_SPELLS.flatMap((spell, id) => (spell === '' ? [] : [{ id: ff8SpellCounter(person, id), label: `${name}: ${spell}`, amount: true as const }])),
+];
+type Layout = NonNullable<Catalogue['inventoryLayouts']>[number];
+const cardOf = (title: string, person: number): Layout => ({
+    kind: 'counters', id: `person_${person}`, title, hideMissing: true, revealWhen: FF8_SAFE_TO_NAME, counters: [ff8PersonCounter(person, 'level'), ff8PersonCounter(person, 'hp')],
+});
+/** After everything else, as a person may carry thirty kinds. */
+const magicOf = (name: string, person: number): Layout => ({
+    kind: 'counters', id: `magic_${person}`, title: `${name}: magic`, hideMissing: true, revealWhen: FF8_SAFE_TO_NAME,
+    counters: FF8_SPELLS.flatMap((spell, id) => (spell === '' ? [] : [ff8SpellCounter(person, id)])),
+});
+
+const catalogue: Catalogue = {
+    ...FF8_GUIDE,
+    items: FF8_HELD,
+    counters: [
+        ...FF8_WHO_COUNTERS.map((id, i) => ({ id, label: ['First in the party', 'Second in the party', 'Third in the party'][i] ?? id, display: who })),
+        ...FF8_PEOPLE.flatMap(personCounters),
+        { id: 'gil', label: 'Gil', amount: true },
+        { id: 'playtimeMs', label: 'Time', format: 'playtime' },
+        { id: 'seedLevel', label: 'SeeD Level', amount: true },
+        { id: 'guardians', label: 'Guardian Forces', amount: true },
+        { id: 'cards', label: 'Cards', amount: true },
+        { id: 'storyProgress', label: 'Story progress', amount: true },
+        { id: FF8_WORLD_STAGE, label: 'World Map stage', amount: true },
+        ...FF8_GUARDIANS.map((label, id) => ({ id: ff8JunctionCounter(id), label, icon: ff8GuardianIcon(id), display: who, revealWhen: { has: `guardian_${id}` } })),
+        ...(FF8_HELD_COUNTERS ?? []),
+    ],
+    flagSets: [FF8_MARKS_SET, FF8_CARDS_WON_SET],
+    counterRow: [{ kind: 'count', counter: 'gil' }],
+    inventoryLayouts: [
+        ...FF8_PEOPLE.map(cardOf),
+        { kind: 'counters', id: 'junctioned', title: 'Junctioned to', hideMissing: true, counters: FF8_GUARDIANS.map((_, id) => ff8JunctionCounter(id)) },
+        { kind: 'counters', id: 'journey', title: 'Journey', counters: ['playtimeMs', 'seedLevel', 'guardians', 'cards'], hideMissing: true },
+        ...(FF8_GRIDS ?? []),
+        ...FF8_PEOPLE.map(magicOf),
+    ],
+    actorNotes: { file: FF8_FOES_FILE, reference: FF8_FOES_REFERENCE },
+    collectibles: [],
+    pinRules: [],
+    chips: [{
+        id: 'where_next',
+        label: 'Where do I go next?',
+        prompt: 'In Final Fantasy VIII I am at {location}. Where should I go next in the story? Please don’t tell me what happens there.',
+        when: { not: { at: FF8_MENUS_ID } },
+    }],
+    pinCategories: [
+        { id: PIN_CATEGORIES.draw, label: 'Draw points', shownByDefault: true, icon: 'bonus' },
+        { id: PIN_CATEGORIES.save, label: 'Save points', shownByDefault: true },
+        { id: PIN_CATEGORIES.items, label: 'Items', shownByDefault: true, icon: 'item', doneWord: 'Collected' },
+    ],
+    variants: [],
+};
+
+/** A place's name: the disc's, once its maps are built; a field's number until then. */
+const placeName = (id: string, context: Pick<PackViewContext, 'locationName'>): string => (id.startsWith(FF8_WORLD_ID) ? 'World Map' : (context.locationName(id) ?? id.replace(/^field-/, 'Field ')));
+
+function detailsOf({ counters = {} }: GameState): string[] {
+    const person = counters[FF8_WHO_COUNTERS[0]];
+    const [name, hp] = [who[String(person)], person === undefined ? undefined : counters[ff8PersonCounter(person, 'hp')]];
+    return [...(name === undefined || hp === undefined ? [] : [`${name} ${hp} HP`]), ...(counters.gil === undefined ? [] : [`${counters.gil} gil`])];
+}
+
+function statusStrip(state: GameState, context: PackViewContext = noLabelsContext(catalogue)): StatusStripView | null {
+    if (state.locationId === FF8_MENUS_ID) return null;
+    const details = detailsOf(state);
+    return { label: placeName(state.locationId, context), ...(details.length > 0 ? { detail: details.join(' · '), detailShort: details[0] ?? '' } : {}), tone: 'normal' };
+}
+
+const describeState = (state: GameState, context: PackViewContext = noLabelsContext(catalogue)): string[] =>
+    state.locationId === FF8_MENUS_ID ? [] : [`at ${placeName(state.locationId, context)}`, ...(state.flags.inBattle ? ['in battle'] : []), ...detailsOf(state)];
+
+export const ff8Pack: GamePack = {
+    theme: psxTheme({ base: '#14161a', accent: '#9db4c8', page: ['#a6aab0', '#868b92'] }),
+    id: FF8_GAME_ID,
+    title: 'Final Fantasy VIII',
+    /* a stand-in, as each field has a scale of its own: distances wait for a run (README) */
+    world: { unitsPerMeter: 100, northIsPositiveZ: true },
+    catalogue,
+    ui: { statusStrip },
+    describeState,
+};

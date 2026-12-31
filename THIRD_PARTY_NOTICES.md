@@ -160,6 +160,23 @@ express Statement of Purpose.
     this CC0 or use of the Work.
 
 -------------------------------------------------------------------------------
+roengstrom/ff8-decomp (Final Fantasy VIII PS1 Decompilation Reference)
+Source: https://github.com/roengstrom/ff8-decomp (commit df4cd3e)
+License: CC0 1.0 Universal (Public Domain Dedication)
+-------------------------------------------------------------------------------
+
+RAM symbol addresses, the saved game's layout, which entry of the disc's big file is which, where a
+field's parts lie, how its picture is laid down, the World Map's ground and which of its pieces the story
+changes, in:
+- `plugin/final-fantasy-viii/addresses.ts`
+- `plugin/final-fantasy-viii/archive.ts`
+- `plugin/final-fantasy-viii/background.ts`
+- `plugin/final-fantasy-viii/field-file.ts`
+- `plugin/final-fantasy-viii/world-files.ts`
+were written from https://github.com/roengstrom/ff8-decomp (commit df4cd3e); none of its code is used.
+The text of CC0 1.0 is with rood-reverse above.
+
+-------------------------------------------------------------------------------
 celophi/lom-decomp (Legend of Mana PS1 Decompilation Reference)
 Source: https://github.com/celophi/lom-decomp (commit 5db075b)
 License: MIT License

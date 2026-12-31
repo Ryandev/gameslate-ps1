@@ -8,7 +8,8 @@ import { findFf7File, listFf7Fields, readFf7File, type Ff7FieldFiles } from './d
 import { readFf7Field, type Ff7Field } from './field-file.js';
 import { readFf7FieldWords } from './field-script.js';
 import { ff7Icons } from './icons.js';
-import { ff7Floor, ff7PictureOutput, type Ff7Floor } from './map.js';
+import type { PaintedFloor } from '../painted-room.js';
+import { ff7Floor, ff7PictureOutput } from './map.js';
 import { ff7PlaceName } from './place-names.js';
 import { ff7ReachedWhen } from './place-story.js';
 import { ff7FieldLocation, FF7_WORLD_ID } from './source.js';
@@ -78,7 +79,7 @@ export class Ff7Discs {
 
     readonly nameOf = (field: number): string => ff7PlaceName(field, this.namesOf);
 
-    private floorOf(field: number): Ff7Floor & { readonly read: Ff7Field } {
+    private floorOf(field: number): PaintedFloor & { readonly read: Ff7Field } {
         const read = this.read(field);
         return { ...ff7Floor(field, read, frameOfFf7Tiles(readFf7Tiles(read.tiles)), this.nameOf), read };
     }
@@ -105,7 +106,7 @@ export class Ff7Discs {
     }
 }
 
-function locationOf(field: number, layer: Ff7Floor['layer']): AssetOutput {
+function locationOf(field: number, layer: PaintedFloor['layer']): AssetOutput {
     const { viewBox } = layer;
     guardNotNull(viewBox, `${layer.id} has no size`);
     const location: LocationMeta = { name: layer.name, ...ff7ReachedWhen(field), map: { viewBox, hysteresisMs: HYSTERESIS_MS, layers: [layer] } };

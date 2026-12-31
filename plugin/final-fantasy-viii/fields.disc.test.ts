@@ -1,0 +1,86 @@
+import { guardNotNull, type AssetOutput } from '@mabelguide/sdk';
+import { describe, expect, it } from 'vitest';
+import { seenThrough } from '../painted-room.js';
+import type { Vec3 } from '../topdown.js';
+import { FF8_BUILDS } from './addresses.js';
+import { buildFf8Part, ff8DiscsOf, ff8Parts } from './assets.js';
+import { DISCS, openDisc } from './disc.fixtures.js';
+import { FF8_ITEMS, FF8_SPELLS } from './names.js';
+import { FF8_WORLD_ID } from './places.js';
+import { readFf8Text } from './text.js';
+
+/*
+ * Every place of a player's own discs through the readers. Expectations come from the disc itself: that each file
+ * reads to its end, and that what one part of the game says fits what another does.
+ */
+const SWEEP_MS = 900_000;
+const [SECTOR, KERNEL] = [2048, 0x400];
+
+/** The names in the game's own table of things: rows of `stride` bytes, whose first two are where the name is. */
+function namesIn(kernel: Uint8Array, rows: number, texts: number, stride: number): (string | null)[] {
+    const view = new DataView(kernel.buffer, kernel.byteOffset, kernel.byteLength);
+    const section = (n: number): number => view.getUint32(4 + 4 * n, true);
+    return Array.from({ length: Math.floor((section(rows + 1) - section(rows)) / stride) }, (_, i) => {
+        const at = view.getUint16(section(rows) + stride * i, true);
+        return at === 0xffff ? null : readFf8Text(kernel, section(texts) + at);
+    });
+}
+
+const isBetween = (corners: readonly Vec3[], [x, , z]: Vec3): boolean =>
+    [[x, corners.map(c => c[0])] as const, [z, corners.map(c => c[2])] as const].every(([at, all]) => all.some(edge => edge <= at) && all.some(edge => edge >= at));
+
+describe.each(DISCS)('Final Fantasy VIII: a real disc $number', ({ number, path }) => {
+    const disc = openDisc(path);
+
+    it('FF8-01: is a build we know, by its boot program', () => {
+        expect(FF8_BUILDS.find(b => b.id === disc.buildId)?.disc).toBe(number);
+    });
+
+    it('FF8-10: calls things and spells what our lists do, in the same order', () => {
+        const file = disc.listDir('').find(f => /^FF8DISC\d\.IMG$/.test(f.name));
+        guardNotNull(file, 'no big file');
+        const list = new DataView(Uint8Array.from(disc.readRange(file.lba, SECTOR)).buffer);
+        const kernel = disc.readRange(list.getUint32(KERNEL, true), list.getUint32(KERNEL + 4, true));
+        const [magic, fightItems, otherItems] = [namesIn(kernel, 1, 32, 0x3c), namesIn(kernel, 7, 38, 0x18), namesIn(kernel, 8, 39, 4)];
+        const items = [...fightItems, ...otherItems];
+        expect(items.length).toBeGreaterThan(190);
+        /* the first is nothing */
+        expect(FF8_ITEMS.slice(1).filter((name, i) => name !== (items[i + 1] ?? ''))).toEqual([]);
+        expect(FF8_SPELLS.slice(1).filter((name, i) => name !== (magic[i + 1] ?? ''))).toEqual([]);
+    });
+
+    it('FF8-04, FF8-05, FF8-06, FF8-07: reads every field to its end, most say where they are, and every pin is on the picture', { timeout: SWEEP_MS }, () => {
+        const discs = ff8DiscsOf([disc]);
+        const failed: string[] = [];
+        const outputs: AssetOutput[] = [];
+        for (const { id } of ff8Parts(discs.fields.keys()).filter(p => p.id.startsWith('field-') || p.id === FF8_WORLD_ID))
+            try {
+                outputs.push(...buildFf8Part(id, discs));
+            } catch (e) {
+                /* collected, so one run names every field that doesn't fit; the list must be empty */
+                failed.push(`${id}: ${String(e)}`);
+            }
+        expect(failed).toEqual([]);
+        const places = outputs.flatMap(o => (o.kind === 'location' ? [o.location] : []));
+        expect(places.length).toBe(discs.fields.size + 1);
+        expect(places.filter(p => /^Field \d/.test(p.name)).length).toBeLessThan(places.length / 20);
+        const ids = places.map(p => p.map?.layers.flatMap(l => l.landmarks.map(m => m.id)) ?? []);
+        expect(ids.filter(own => new Set(own).size < own.length)).toEqual([]);
+        const kinds = new Set(places.flatMap(p => p.map?.layers.flatMap(l => l.landmarks.map(m => m.category ?? m.kind)) ?? []));
+        expect([...kinds]).toEqual(expect.arrayContaining(['exit', 'draw', 'save', 'items']));
+        const outside = places.flatMap(p => p.map?.layers ?? []).flatMap(({ id, camera, viewBox, landmarks }) => landmarks.filter(m => m.kind !== 'calibration').flatMap(m => {
+            /* the World Map is seen from above: a pin on it is between its corners */
+            if (!camera) return isBetween(landmarks.filter(c => c.kind === 'calibration').map(c => c.world), m.world) ? [] : [`${id} ${m.id}`];
+            const [x, y] = seenThrough(camera, m.world) ?? [-1, -1];
+            return x >= 0 && y >= 0 && x <= (viewBox?.[0] ?? 0) && y <= (viewBox?.[1] ?? 0) ? [] : [`${id} ${m.id}`];
+        }));
+        expect(outside).toEqual([]);
+        /* the World Map says where the places are: by a pin on the way in, or by a name where there is none */
+        const world = places.find(p => p.name === 'World Map')?.map?.layers[0];
+        expect((world?.placeNames?.length ?? 0) + (world?.landmarks.filter(m => m.kind === 'exit').length ?? 0)).toBeGreaterThan(5);
+    });
+});
+
+describe.skipIf(DISCS.length > 0)('Final Fantasy VIII: a real disc', () => {
+    it.skip('is not on this computer: FF8_CD1_ROM to FF8_CD4_ROM name them', () => undefined);
+});

@@ -1,0 +1,21 @@
+/* The places' ids, apart from what reads them: the state, the maps and the pages all name them. */
+export const FF8_GAME_ID = 'final-fantasy-viii';
+export const FF8_WORLD_ID = 'world-map';
+/** The World Map as the story has it: one for each time it changes the ground. */
+export const FF8_WORLD_STAGES = [0, 1, 2, 3] as const;
+export const ff8WorldAt = (stage: number): string => (stage === 0 ? FF8_WORLD_ID : `${FF8_WORLD_ID}-${Math.min(stage, FF8_WORLD_STAGES.length - 1)}`);
+export const FF8_WORLD_STAGE = 'worldStage';
+export const ff8FieldLocation = (field: number): string => `field-${field}`;
+/** Fields are numbered from here; a lower number is a way onto the World Map. */
+export const FF8_FIRST_FIELD = 72;
+export const ff8IsWorldField = (field: number): boolean => field < FF8_FIRST_FIELD;
+/** The first ones are their makers' own rooms for trying things, where no game goes. */
+export const FF8_FIRST_PLACE = 102;
+/** What the scripts keep in the save, as the state's flag set. */
+export const FF8_MARKS_SET = 'marks';
+export const ff8CardId = (card: number): string => `card_${card}`;
+/** The rare cards won at least once, a bit each. */
+export const FF8_CARDS_WON_SET = 'cardsWon';
+export const FF8_MENUS_ID = 'menus';
+/** The World Map's own number for a way in or out, on its pin. */
+export const ff8WayInPinId = (way: number): string => `way_in_${way}`;
