@@ -11,7 +11,7 @@ import { SPYRO1_PLACES } from './places.js';
 import { readSpyro1Raw } from './raw.js';
 import { spyro1State } from './source.js';
 
-/* as the app will have it once it is listed */
+/* as the app has it */
 const { catalogue, ui, describeState } = asRead(withNamedConditions(spyro1Pack));
 function stateOf(doing: number = SPYRO1_DOING.play): GameState {
     const raw = readSpyro1Raw(seedSpyro1Console(doing).memory);
@@ -53,10 +53,10 @@ describe('Spyro the Dragon’s pages', () => {
         expect(describeState?.(stateOf(SPYRO1_DOING.title))).toEqual([]);
     });
 
-    it('SPYRO1-06: numbers its levels as the game does, and is in none of the plugin’s lists yet', () => {
+    it('SPYRO1-06: numbers its levels as the game does, and is in the plugin’s lists', () => {
         expect(SPYRO1_PLACES.map(p => p.at)).toEqual(SPYRO1_PLACES.map((_, i) => i));
         expect(SPYRO1_PLACES.at(-1)).toMatchObject({ number: 64, id: 'gnastys_loot' });
         expect(SPYRO1_PLACES.filter(p => p.kind === 'flight').map(p => p.number)).toEqual([15, 25, 35, 45, 55]);
-        expect(plugin.packs.map(p => p.id)).not.toContain(spyro1Pack.id);
+        expect(plugin.packs.map(p => p.id)).toContain(spyro1Pack.id);
     });
 });

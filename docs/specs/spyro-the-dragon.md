@@ -30,7 +30,8 @@ Spyro the Dragon's own (`plugin/spyro-the-dragon/`):
 - **SPYRO1-04** Play, a pause, a load, a dragon talking and the Game Over are told apart. The title, and what the game plays by itself
   there, show nothing of the last game.
 - **SPYRO1-05** A read of the game's memory that fails, that a frame goes by in, or that has no level the game knows gives no state at all.
-- **SPYRO1-06** One release is read, the US one. The game is in none of the plugin's lists until a run has shown it right.
+- **SPYRO1-06** One release is read, the US one, and the plugin offers it. Two copies of the disc are taken: the listed one, and ours, which differs from it only in one
+  sector's repair codes.
 - **SPYRO1-07** Every gem is a pin with what it is worth, ticked by the game's own mark for that gem.
 - **SPYRO1-08** Treasure in a chest, or carried by something, is one pin with what holds it, ticked once all of it is taken.
 - **SPYRO1-09** Dragons, egg thieves, extra lives, whirlwinds, ways back and a flight's targets are pins. What gives him nothing isn't.

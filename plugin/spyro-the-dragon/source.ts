@@ -105,7 +105,7 @@ export function spyro1State(raw: Spyro1Raw, asOf: number): GameState | null {
 export const spyro1SourceFor = (builds: readonly Spyro1Build[]): GamePlugin => ({
     gameId: SPYRO1_GAME_ID,
     stateSchemaVersion: 2,
-    capabilities: ['location', 'map_2d', 'stats', 'chat_chips'],
+    capabilities: ['location', 'map_2d', 'objectives', 'stats', 'chat_chips'],
     supportedBuildIds: new Map(builds.map(b => [b.id, { region: 'Spyro the Dragon (US)' }])),
     executableHints: [],
     createSession: memory => ({

@@ -490,6 +490,32 @@
           "sha1": "68a3e8e96eb63018f728014a8044959bcb1b2272"
         }
       ]
+    },
+    {
+      "id": "spyro-the-dragon",
+      "title": "Spyro the Dragon",
+      "aliases": ["spyro1"],
+      "inputs": [
+        {
+          "label": "Spyro the Dragon (US, SCUS-94228)",
+          "folders": [
+            "~/.local/share/chimera/content/ps1",
+            "~/Emulation/roms/psx",
+            "~/ROMs/psx",
+            "~/Games/PSX"
+          ],
+          "extensions": [".bin", ".cue", ".iso", ".img"]
+        }
+      ],
+      "builds": [
+        {
+          "id": "SCUS-94228.c56eb4ee",
+          "name": "SCUS-94228 (Spyro the Dragon US)",
+          "kind": "image",
+          "sha1s": ["cf3ce6bedeb89dfbc40990336180f3b9b0f40d9f", "1e08ae8df01acf7ee5d9cb6931b5f8c1bc905fcb"]
+        }
+      ],
+      "mapsSince": "0.17.0"
     }
   ],
   "credits": [
@@ -592,6 +618,11 @@
       "name": "retro-save-docs (Rodrigo F. Nascimento)",
       "for": "Suikoden: the layout of its save, the orders of its scripts and the names in it",
       "url": "https://github.com/RodrigoFNascimento/retro-save-docs"
+    },
+    {
+      "name": "open-spyro (theMagicalKarp)",
+      "for": "Spyro the Dragon: the decompilation its addresses, its levels' layout and its rules were read from",
+      "url": "https://github.com/theMagicalKarp/open-spyro"
     },
     {
       "name": "RetroArch",

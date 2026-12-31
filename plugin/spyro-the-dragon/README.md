@@ -1,7 +1,20 @@
 # Spyro the Dragon
 
-**Not offered yet.** The game is built and was held against runs of it, but it isn't in the plugin's lists: the app reads only a copy of the disc whose sum
-is pinned, and ours isn't known to be the one most people have (Builds). `docs/specs/spyro-the-dragon.md` has the criteria.
+<!-- mabel:game-support:start -->
+
+| Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
+|---|---|---|---|---|---|---|---|
+| [Spyro the Dragon](README.md) | `SCUS-94228.c56eb4ee` (unit) | Textured 2D · single | pan/zoom, 2D rotate | player (heading+room) | exits, items, POIs, auto-hide, notes | counters; missions (main) | ref (3), timeline, chips |
+
+**2 stars: 41%**
+
+Map 10 of 30, Items 1 of 7, Missions 2 of 7, Manual 6 of 14, Chat 1 of 3
+
+Not in this game: Rivals and other players (Nobody races you); Tap a stair to change floor (Levels have no floors to change); Equipment (Spyro wears and wields nothing); Level and experience (Spyro has no level); Optional bosses (Every boss belongs to a world)
+
+<!-- mabel:game-support:end -->
+
+`docs/specs/spyro-the-dragon.md` has the criteria.
 
 ## Builds & Asset Extraction
 
@@ -9,12 +22,11 @@ is pinned, and ours isn't known to be the one most people have (Builds). `docs/s
 |---|---|---|
 | US | `SCUS-94228.c56eb4ee` | A copy whose `SCUS_942.28` is sha1 `84e3728ab94720d0873e2514adf4aade4935e0c5` and `WAD.WAD` `ab68001377ea93fb309a5c2a35e772c9d1f57e0b`, both as open-spyro names them |
 
-The copy's image is sha1 `1e08ae8df01acf7ee5d9cb6931b5f8c1bc905fcb` (sha1sum of the image); Redump's record of the disc is
-`cf3ce6bedeb89dfbc40990336180f3b9b0f40d9f` (Redump, disc page), for an image of the same size. The files in it are the
-same. In this copy the optional checksum of every video and sound sector (187,705 of the 281,270 sectors) is filled in. Suikoden's copy became the listed one
-with those cleared; this one doesn't (it gives `c2f1858207c1ed8393390ac149b3736678d312f9`, by a script of our own), nor in any of 262,144 mixes of clearing them
-by file, or of the empty sectors at the end in another form. So the listed sum is not known to be of this program, and only this copy's is to be pinned. A copy with the listed sum, read
-once, would settle it; until then the game's line in `standard-discs.test.ts` says this.
+Two copies of the disc are pinned. They differ in 19 bytes, the repair codes of one sector of 281,270 (sector 220,725), whose data and own checksum are right in both:
+
+- ours: sha1 `1e08ae8df01acf7ee5d9cb6931b5f8c1bc905fcb`, by `mabel drive sha1` on the image (2026-12-31);
+- the one Redump lists: sha1 `cf3ce6bedeb89dfbc40990336180f3b9b0f40d9f`, by `mabel drive sha1` on our image once that sector's codes were worked out anew
+  from its data (2026-12-31, by a tool of our own).
 
 The whole build, 35 parts, took 32 s in the app's sandbox on a shared laptop (2026-12-31) and is 30 MB.
 
@@ -88,8 +100,8 @@ own list of what stands where, and darkspyro.net's walkthrough, read for facts.
 - **Can be wrong:** a gem that something else has to give up first. Its pin is there from the start, and says so.
 - **Can be wrong:** a hill or a roof opens by how high he is, all of that height at once, not only the part over him.
 - **Can be wrong:** Outline shows as ground what a glide reaches only from somewhere else in the level, or leaves out a ledge with nothing on it.
-- **Untested in play:** going from a home into a level and back, by the portal, the pause menu or the whirlwind.
-- **Untested in play:** a chest's, an enemy's and an egg's tick, Sparx losing and gaining colour, a key, a flight, a balloonist, a boss, and a hill or roof that opens over him.
+- **Can be wrong:** not seen in play yet: going from a home into a level and back, by the portal, the pause menu or the whirlwind.
+- **Can be wrong:** not seen in play yet: a chest's, an enemy's and an egg's tick, Sparx losing and gaining colour, a key, a flight, a balloonist, a boss, and a hill or roof that opens over him.
 - **Can be wrong:** the key's tick while the game is on its way from one level to another.
 - **Not supported:** the European and Japanese releases, and the remake.
 

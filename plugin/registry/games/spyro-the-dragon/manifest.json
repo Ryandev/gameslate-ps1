@@ -1,0 +1,229 @@
+{
+  "schemaVersion": 1,
+  "gameId": "spyro-the-dragon",
+  "requiresStateSchema": 2,
+  "title": "Spyro the Dragon",
+  "capabilities": [
+    "location",
+    "map_2d",
+    "objectives",
+    "stats",
+    "chat_chips"
+  ],
+  "locations": {
+    "artisans": {
+      "name": "Artisans",
+      "reachedWhen": {
+        "flag": "visited_artisans"
+      }
+    },
+    "stone_hill": {
+      "name": "Stone Hill",
+      "reachedWhen": {
+        "flag": "visited_stone_hill"
+      }
+    },
+    "dark_hollow": {
+      "name": "Dark Hollow",
+      "reachedWhen": {
+        "flag": "visited_dark_hollow"
+      }
+    },
+    "town_square": {
+      "name": "Town Square",
+      "reachedWhen": {
+        "flag": "visited_town_square"
+      }
+    },
+    "toasty": {
+      "name": "Toasty",
+      "reachedWhen": {
+        "flag": "visited_toasty"
+      }
+    },
+    "sunny_flight": {
+      "name": "Sunny Flight",
+      "reachedWhen": {
+        "flag": "visited_sunny_flight"
+      }
+    },
+    "peace_keepers": {
+      "name": "Peace Keepers",
+      "reachedWhen": {
+        "flag": "visited_peace_keepers"
+      }
+    },
+    "dry_canyon": {
+      "name": "Dry Canyon",
+      "reachedWhen": {
+        "flag": "visited_dry_canyon"
+      }
+    },
+    "cliff_town": {
+      "name": "Cliff Town",
+      "reachedWhen": {
+        "flag": "visited_cliff_town"
+      }
+    },
+    "ice_cavern": {
+      "name": "Ice Cavern",
+      "reachedWhen": {
+        "flag": "visited_ice_cavern"
+      }
+    },
+    "doctor_shemp": {
+      "name": "Doctor Shemp",
+      "reachedWhen": {
+        "flag": "visited_doctor_shemp"
+      }
+    },
+    "night_flight": {
+      "name": "Night Flight",
+      "reachedWhen": {
+        "flag": "visited_night_flight"
+      }
+    },
+    "magic_crafters": {
+      "name": "Magic Crafters",
+      "reachedWhen": {
+        "flag": "visited_magic_crafters"
+      }
+    },
+    "alpine_ridge": {
+      "name": "Alpine Ridge",
+      "reachedWhen": {
+        "flag": "visited_alpine_ridge"
+      }
+    },
+    "high_caves": {
+      "name": "High Caves",
+      "reachedWhen": {
+        "flag": "visited_high_caves"
+      }
+    },
+    "wizard_peak": {
+      "name": "Wizard Peak",
+      "reachedWhen": {
+        "flag": "visited_wizard_peak"
+      }
+    },
+    "blowhard": {
+      "name": "Blowhard",
+      "reachedWhen": {
+        "flag": "visited_blowhard"
+      }
+    },
+    "crystal_flight": {
+      "name": "Crystal Flight",
+      "reachedWhen": {
+        "flag": "visited_crystal_flight"
+      }
+    },
+    "beast_makers": {
+      "name": "Beast Makers",
+      "reachedWhen": {
+        "flag": "visited_beast_makers"
+      }
+    },
+    "terrace_village": {
+      "name": "Terrace Village",
+      "reachedWhen": {
+        "flag": "visited_terrace_village"
+      }
+    },
+    "misty_bog": {
+      "name": "Misty Bog",
+      "reachedWhen": {
+        "flag": "visited_misty_bog"
+      }
+    },
+    "tree_tops": {
+      "name": "Tree Tops",
+      "reachedWhen": {
+        "flag": "visited_tree_tops"
+      }
+    },
+    "metalhead": {
+      "name": "Metalhead",
+      "reachedWhen": {
+        "flag": "visited_metalhead"
+      }
+    },
+    "wild_flight": {
+      "name": "Wild Flight",
+      "reachedWhen": {
+        "flag": "visited_wild_flight"
+      }
+    },
+    "dream_weavers": {
+      "name": "Dream Weavers",
+      "reachedWhen": {
+        "flag": "visited_dream_weavers"
+      }
+    },
+    "dark_passage": {
+      "name": "Dark Passage",
+      "reachedWhen": {
+        "flag": "visited_dark_passage"
+      }
+    },
+    "lofty_castle": {
+      "name": "Lofty Castle",
+      "reachedWhen": {
+        "flag": "visited_lofty_castle"
+      }
+    },
+    "haunted_towers": {
+      "name": "Haunted Towers",
+      "reachedWhen": {
+        "flag": "visited_haunted_towers"
+      }
+    },
+    "jacques": {
+      "name": "Jacques",
+      "reachedWhen": {
+        "flag": "visited_jacques"
+      }
+    },
+    "icy_flight": {
+      "name": "Icy Flight",
+      "reachedWhen": {
+        "flag": "visited_icy_flight"
+      }
+    },
+    "gnorc_gnexus": {
+      "name": "Gnorc Gnexus",
+      "reachedWhen": {
+        "flag": "visited_gnorc_gnexus"
+      }
+    },
+    "gnorc_cove": {
+      "name": "Gnorc Cove",
+      "reachedWhen": {
+        "flag": "visited_gnorc_cove"
+      }
+    },
+    "twilight_harbor": {
+      "name": "Twilight Harbor",
+      "reachedWhen": {
+        "flag": "visited_twilight_harbor"
+      }
+    },
+    "gnasty_gnorc": {
+      "name": "Gnasty Gnorc",
+      "reachedWhen": {
+        "flag": "visited_gnasty_gnorc"
+      }
+    },
+    "gnastys_loot": {
+      "name": "Gnasty’s Loot",
+      "reachedWhen": {
+        "flag": "visited_gnastys_loot"
+      }
+    },
+    "menus": {
+      "name": "Menus"
+    }
+  },
+  "items": {}
+}

@@ -1,0 +1,270 @@
+{
+  "gameId": "spyro-the-dragon",
+  "title": "Spyro the Dragon",
+  "builds": [
+    {
+      "id": "SCUS-94228.c56eb4ee",
+      "label": "US (SCUS_942.28)",
+      "verification": "unit_only"
+    }
+  ],
+  "map": {
+    "status": "done",
+    "assetSource": "local_rom",
+    "geometry": "textured_2d",
+    "layers": "single",
+    "actors": {
+      "enemies": "none",
+      "npcs": "none",
+      "rivalsOrPlayers": "none"
+    }
+  },
+  "vitals": [
+    "lives",
+    "sparx"
+  ],
+  "icons": "none",
+  "reference": [
+    "how_to_play",
+    "enemies",
+    "bosses"
+  ],
+  "links": [],
+  "features": {
+    "map.follow": {
+      "state": "yes"
+    },
+    "map.notes": {
+      "state": "yes"
+    },
+    "map.render": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
+    },
+    "map.outline": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
+    },
+    "map.hybrid": {
+      "state": "no"
+    },
+    "map.tilt3d": {
+      "state": "no"
+    },
+    "map.rotate": {
+      "state": "yes",
+      "seen": "Every map turns with two fingers, in every game."
+    },
+    "map.heightShading": {
+      "state": "no"
+    },
+    "map.floors": {
+      "state": "partial",
+      "note": "No floors to choose: a roof, a hill or a bridge opens while you are under it."
+    },
+    "map.floorNames": {
+      "state": "no"
+    },
+    "map.floorsBelow": {
+      "state": "no"
+    },
+    "map.wholeMap": {
+      "state": "no"
+    },
+    "map.everyArea": {
+      "state": "yes",
+      "seen": "All 35 levels are drawn, and each was looked at in a picture."
+    },
+    "map.playerPosition": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screen in runs from a new game and from a shared save."
+    },
+    "map.playerHeading": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screen in runs from a new game and from a shared save."
+    },
+    "map.fogOfWar": {
+      "state": "no"
+    },
+    "map.secretAreasHidden": {
+      "state": "no"
+    },
+    "map.enemies": {
+      "state": "partial",
+      "note": "Those that carry treasure and the egg thieves, where they start. They don’t move on the Map."
+    },
+    "map.enemyPictures": {
+      "state": "no"
+    },
+    "map.enemyHealthBars": {
+      "state": "no"
+    },
+    "map.enemyTips": {
+      "state": "no"
+    },
+    "map.bosses": {
+      "state": "partial",
+      "note": "A pin on each boss, where he starts."
+    },
+    "map.bossTips": {
+      "state": "no"
+    },
+    "map.people": {
+      "state": "partial",
+      "note": "The balloonists."
+    },
+    "map.rivals": {
+      "state": "na"
+    },
+    "map.items": {
+      "state": "yes",
+      "seen": "Every pin’s mark was held against three finished games that players shared."
+    },
+    "map.exits": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
+    },
+    "map.stairLinks": {
+      "state": "na"
+    },
+    "map.pointsOfInterest": {
+      "state": "partial",
+      "note": "Whirlwinds, balloonists with what they ask, and a flight’s targets, which don’t tick."
+    },
+    "map.clearsFound": {
+      "state": "partial",
+      "note": "By the game’s own mark for each thing. Seen in play for a dragon and three gems."
+    },
+    "map.nextMarked": {
+      "state": "partial",
+      "note": "The portal, boss or person of the step."
+    },
+    "map.routes": {
+      "state": "no"
+    },
+    "items.carried": {
+      "state": "no"
+    },
+    "items.equipment": {
+      "state": "na"
+    },
+    "items.counts": {
+      "state": "yes",
+      "seen": "Compared with the game’s own screen in runs from a new game and from a shared save."
+    },
+    "items.vitals": {
+      "state": "partial",
+      "note": "Lives were compared with the game’s own screen. Sparx was seen only gold."
+    },
+    "items.level": {
+      "state": "na"
+    },
+    "items.gamePictures": {
+      "state": "no"
+    },
+    "items.details": {
+      "state": "no"
+    },
+    "items.whereToFind": {
+      "state": "no"
+    },
+    "items.showOnMap": {
+      "state": "no"
+    },
+    "missions.main": {
+      "state": "partial",
+      "note": "The worlds and levels in order, ticked by the game’s own marks. No whole game was played beside it."
+    },
+    "missions.walkthrough": {
+      "state": "partial",
+      "note": "One step for each level, flight, boss and balloonist, with where it starts, not the way through a level."
+    },
+    "missions.side": {
+      "state": "no"
+    },
+    "missions.optionalBosses": {
+      "state": "na"
+    },
+    "missions.requirements": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
+    },
+    "missions.collectibles": {
+      "state": "no"
+    },
+    "missions.showOnMap": {
+      "state": "no"
+    },
+    "missions.timeline": {
+      "state": "yes",
+      "seen": "Side Quests, with what is left in each level you have been in. Seen in the app, on a phone and an iPad."
+    },
+    "ref.controls": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
+    },
+    "ref.controllerPicture": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
+    },
+    "ref.onScreen": {
+      "state": "no"
+    },
+    "ref.howToPlay": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
+    },
+    "ref.moves": {
+      "state": "no"
+    },
+    "ref.moveButtons": {
+      "state": "no"
+    },
+    "ref.enemies": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
+    },
+    "ref.enemyPictures": {
+      "state": "no"
+    },
+    "ref.enemyWeaknesses": {
+      "state": "yes",
+      "seen": "Which hit beats whom is from the game’s own code."
+    },
+    "ref.enemyFilters": {
+      "state": "no"
+    },
+    "ref.storySoFar": {
+      "state": "no"
+    },
+    "ref.backstory": {
+      "state": "no"
+    },
+    "ref.people": {
+      "state": "no"
+    },
+    "ref.fillsInAsYouPlay": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
+    },
+    "chat.knowsYourGame": {
+      "state": "partial",
+      "note": "The level, what is found in it and in all, lives, Sparx and the key."
+    },
+    "chat.suggestions": {
+      "state": "yes",
+      "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
+    },
+    "chat.hints": {
+      "state": "no"
+    }
+  },
+  "pictures": [],
+  "notInGameReasons": {
+    "map.rivals": "Nobody races you",
+    "map.stairLinks": "Levels have no floors to change",
+    "items.equipment": "Spyro wears and wields nothing",
+    "items.level": "Spyro has no level",
+    "missions.optionalBosses": "Every boss belongs to a world"
+  }
+}

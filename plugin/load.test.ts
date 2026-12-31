@@ -23,9 +23,9 @@ const MOST_PATTERNS = 10;
 /** Not a budget: room for the build and the load on a busy machine. */
 const SETUP_MS = 180_000;
 /**
- * Letters of the description. 3.3 million took about a quarter of a second to write out there, which is all the time a call has. The fourteen
- * games take 2.09 million (2026-12-31). The rest is for Final Fantasy VIII and Suikoden, once each makes a condition it repeats only once
- * (`named-conditions.ts`).
+ * Letters of the description. 3.3 million took about a quarter of a second to write out there, which is all the time a call has. The fifteen
+ * games take about 2,197,000, Spyro the Dragon some 54,000 of them (2026-12-31). Final Fantasy VIII (212,860, with a condition it repeats made only
+ * once, `named-conditions.ts`) would make it about 2,410,000: it needs some 10,000 fewer, there or in another game.
  */
 const MOST_DESCRIBED = 2_400_000;
 /** Letters of long conditions one game writes out again. The most is 37 thousand; Resident Evil 2 had 66 with only its things' names made anew each time. */

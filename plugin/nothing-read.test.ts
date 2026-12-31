@@ -43,6 +43,8 @@ import { SUIKODEN_RAM } from './suikoden/addresses.js';
 import { seedSuikodenConsole } from './suikoden/console.fixtures.js';
 import { SH_BUILDS, SH_GAME_STATE, SH_SYS_STATE } from './silent-hill/addresses.js';
 import { seedShConsole } from './silent-hill/console.fixtures.js';
+import { SPYRO1_DOING } from './spyro-the-dragon/addresses.js';
+import { seedSpyro1Console } from './spyro-the-dragon/console.fixtures.js';
 import { VS_ADDR, VS_SLOT0, VS_US_BUILD } from './vagrant-story/addresses.js';
 import { seedWineCellarConsole } from './vagrant-story/source.fixtures.js';
 import { XG_RAM, XG_TITLE_FIELD_ID, XG_US_CD1_BUILD } from './xenogears/addresses.js';
@@ -137,6 +139,7 @@ const SCREENS: Readonly<Record<string, readonly Screen[]>> = {
         ['a save loading', 'title', () => change(seedMgsConsole('title'), psx => psx.writeU32(MGS_RAM.loading, 1))],
     ],
     suikoden: [['title', 'title', () => change(seedSuikodenConsole(), psx => psx.writeU32(SUIKODEN_RAM.running, 0x800c98ec))]],
+    'spyro-the-dragon': [['title', 'title', () => seedSpyro1Console(SPYRO1_DOING.title)]],
     'resident-evil-2': RE2_BUILDS.flatMap((build, disc): readonly Screen[] => [
         [`boot, disc ${disc + 1}`, 'title', () => consolePsx(build.id)],
         [`title, disc ${disc + 1}`, 'title', () => {

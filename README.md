@@ -40,6 +40,7 @@ from their own PlayStation disc dumps and never committed.
 | [Resident Evil: Director’s Cut](plugin/resident-evil-1/README.md) | `SLUS-00747.437c968a` (unit) | 2D surfaces · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, notes | items (full)+gear+game icons; missions (main) | ref (8), chips |
 | [Suikoden](plugin/suikoden/README.md) | `SLUS-00292.6050fac7` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, notes | items (full)+gear; missions (main+side+collectibles) | ref (1), chips |
 | [Final Fantasy VIII](plugin/final-fantasy-viii/README.md) | `SLUS-00892.0c172592` (shared saves), `SLUS-00908.0c172592` (unit), `SLUS-00909.0c172592` (unit), `SLUS-00910.0c172592` (shared saves) | Textured 2D · per-room | pan/zoom, 2D rotate | player (heading) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side) | ref (3), chips |
+| [Spyro the Dragon](plugin/spyro-the-dragon/README.md) | `SCUS-94228.c56eb4ee` (unit) | Textured 2D · single | pan/zoom, 2D rotate | player (heading+room) | exits, items, POIs, auto-hide, notes | counters; missions (main) | ref (3), timeline, chips |
 
 <!-- mabel:support-table:end -->
 
