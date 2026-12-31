@@ -9,7 +9,7 @@ slower PC than ours too. Asked for on 2026-12-30, when a load took about 3 secon
 - **LOAD-02** Which steps name a thing is asked in one way by every game (`plugin/texts-naming.ts`): each name once. It finds just
   what the app's own search of every text would.
 - **LOAD-03** What the plugin hands the app at the start is small enough to write out well inside the quarter of a second a call is given.
-- **LOAD-04** A long condition that several things of a game wait for, or are over by, is told to the app once and named in each place
-  (`plugin/named-conditions.ts`). The app reads back just what the game wrote. A game repeats one by using the same object again, not a copy.
+- **LOAD-04** A condition that several things of a game wait for, or are over by, is told to the app once and named in each place, wherever
+  the names are shorter (`plugin/named-conditions.ts`). Two that say the same, word for word, are one. The app reads back just what the game wrote.
 - **LOAD-05** No search pattern is made for a thing's name as the plugin loads: names are looked for as plain text. Each pattern takes time
   that LOAD-01's steps don't show, and there is one for every thing a guide names, so every game with a guide added more.

@@ -23,7 +23,7 @@ const packOf = (revealWhens: readonly Condition[], conditions?: Record<string, C
 });
 const gatesOf = ({ items }: Catalogue) => items.map(i => i.revealWhen);
 
-const [a, b, c]: readonly Condition[] = [{ flag: 'a' }, { flag: 'b' }, { flag: 'c' }];
+const [a, b, c]: readonly Condition[] = [{ flag: 'a' }, { flag: 'bellRung' }, { flag: 'gateOpen' }];
 const later: Condition = { any: [b as Condition, c as Condition] };
 
 describe('LOAD-04: a condition several places share is told once', () => {
@@ -32,6 +32,32 @@ describe('LOAD-04: a condition several places share is told once', () => {
         const { catalogue } = withNamedConditions(packOf([later, once, later]));
         expect(gatesOf(catalogue)).toEqual([{ ref: 'c0' }, once, { ref: 'c0' }]);
         expect(catalogue.conditions).toEqual({ c0: later });
+    });
+
+    it('names one that says the same in another object', () => {
+        const { catalogue } = withNamedConditions(packOf([later, structuredClone(later)]));
+        expect(gatesOf(catalogue)).toEqual([{ ref: 'c0' }, { ref: 'c0' }]);
+        expect(catalogue.conditions).toEqual({ c0: later });
+    });
+
+    it('names a single test too, and only where the names are shorter than what they stand for', () => {
+        const single: Condition = { flag: 'theBellHasRung' };
+        const twice = packOf([single, single]);
+        expect(withNamedConditions(twice)).toBe(twice);
+        const four = packOf([single, { not: single }, single, single]);
+        const { catalogue } = withNamedConditions(four);
+        expect(gatesOf(catalogue)).toEqual([{ ref: 'c0' }, { not: { ref: 'c0' } }, { ref: 'c0' }, { ref: 'c0' }]);
+        expect(JSON.stringify(catalogue).length).toBeLessThan(JSON.stringify(four.catalogue).length);
+        /* a name as long as the test saves nothing, however often it is asked */
+        const short = packOf(Array.from({ length: 9 }, () => a as Condition));
+        expect(withNamedConditions(short)).toBe(short);
+    });
+
+    it('names one a step of the walkthrough shows for', () => {
+        const pack = packOf([later]);
+        const walkthrough: Catalogue['walkthrough'] = { chapters: [{ id: 'one', title: 'One', steps: [{ id: 's', title: 'Ring it', text: 'By the rope.', when: later }, { id: 't', title: 'Go in', text: 'By the gate.', done: later }] }] };
+        const { catalogue } = withNamedConditions({ ...pack, catalogue: { ...pack.catalogue, walkthrough } });
+        expect(catalogue.walkthrough?.chapters[0]?.steps).toEqual([{ id: 's', title: 'Ring it', text: 'By the rope.', when: { ref: 'c0' } }, { id: 't', title: 'Go in', text: 'By the gate.', done: { ref: 'c0' } }]);
     });
 
     it('names one inside another, in the table too', () => {
