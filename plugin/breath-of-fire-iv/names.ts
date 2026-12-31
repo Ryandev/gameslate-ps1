@@ -1,6 +1,6 @@
 /*
  * The names the game gives to what can be held and to who can be led, each by the game's own number; a number with no name
- * is none. names.disc.test.ts holds the first five lists to the player's own disc.
+ * is none. story.disc.test.ts holds the first five lists to the player's own disc.
  */
 export const BOF4_PEOPLE = ['Ryu', 'Nina', 'Cray', 'Scias', 'Ursula', 'Ershin', 'Fou-Lu'] as const;
 

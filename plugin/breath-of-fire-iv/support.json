@@ -180,7 +180,7 @@
     },
     "missions.walkthrough": {
       "state": "partial",
-      "note": "The whole story, 129 steps. When a step ends comes from the disc’s own scripts; no whole story was played beside it yet."
+      "note": "The whole story, 130 steps. When a step ends comes from the disc’s own scripts; no whole story was played beside it yet."
     },
     "missions.side": {
       "state": "partial",
@@ -255,7 +255,7 @@
     },
     "chat.suggestions": {
       "state": "partial",
-      "note": "One question to start from."
+      "note": "Four questions to start from."
     },
     "chat.hints": {
       "state": "no"

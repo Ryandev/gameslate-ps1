@@ -19,16 +19,10 @@ export const BOF4_SIDE_SECTION: ReferenceSection = {
             notes: ['The faeries build their village anew, and you tell them who does what. Food first: with more to eat there are more of them. Then let them build, and later keep a shop. What they grow and make is yours.'],
         },
         {
-            id: 'side_kyoin',
-            title: 'The stalls in Kyoin',
-            revealWhen: bof4Over('ymechaf'),
-            notes: ['No other shop sells the Scramasax, the Magic Wand, the Steel Bat and the Chain Cap. The stalls go for good once you ask in Shyde for a passage.'],
-        },
-        {
             id: 'side_crystals',
             title: 'Dragon crystals',
-            revealWhen: bof4Over('mayor'),
-            notes: ['A crystal gives a new shape to change into. One lies in the Woods.'],
+            revealWhen: bof4Over('put_off'),
+            notes: ['A crystal gives a new shape to change into. Your list of dragon shapes says where each lies, once you can go there.'],
         },
         {
             id: 'side_crystal_en_jhou',
@@ -72,12 +66,31 @@ export const BOF4_SIDE_SECTION: ReferenceSection = {
     ],
 };
 
-/** The one chest that the disc's own lists take away for good: its mark, and the steps it is there between. */
-export const BOF4_LUDIA_CHEST = 168;
-const opened: Condition = { bit: { set: BOF4_CHESTS_SET, index: BOF4_LUDIA_CHEST >> 3, mask: 1 << (BOF4_LUDIA_CHEST & 7) } };
-export const BOF4_LAST_CHANCE_MISSIONS: Catalogue['missions'] = [{
-    id: 'last_ludia', title: 'A chest in Ludia', group: 'side', section: 'While you can', where: 'The castle in Ludia, by night',
-    revealWhen: bof4Over('back_to_ludia'), availableWhen: bof4Over('back_to_ludia'),
-    detail: 'What lies in it is to be had nowhere else. Look for it before you leave: there is no way back.',
-    done: opened, failed: { all: [bof4Over('night_escape'), { not: opened }] },
-}];
+/** Chests in a place that closes for good, and the steps they can be had between. */
+export interface Bof4LastChance {
+    readonly id: string;
+    readonly title: string;
+    readonly at: string;
+    readonly where: string;
+    readonly chests: readonly number[];
+    readonly from: string;
+    readonly until: string;
+    readonly detail: string;
+}
+/*
+ * Three places close for certain: the World Map turns the player away from the Dam and from Soma by a line of its own once the
+ * story has set a mark (story.disc.test.ts), and Ludia by night is there for one flight only.
+ */
+export const BOF4_LAST_CHANCES: readonly Bof4LastChance[] = [
+    { id: 'last_dam', title: 'Three chests in the Dam', at: 'dam', where: 'The Dam', chests: [13, 14, 15], from: 'repair', until: 'lift', detail: 'The World Map shuts the Dam once its key is handed in, so empty all three while you still hold it.' },
+    { id: 'last_ludia', title: 'A chest in Ludia', at: 'ludia-night', where: 'The castle in Ludia, by night', chests: [168], from: 'back_to_ludia', until: 'night_escape', detail: 'What lies in it is to be had nowhere else. Look for it before you leave: there is no way back.' },
+    { id: 'last_soma', title: 'A chest outside Soma', at: 'soma', where: 'Outside Soma, on the side away from the World Map', chests: [119], from: 'sanctum', until: 'soma', detail: 'You come to it from the town only. Look for it before you walk on into the town: nobody comes back here.' },
+];
+const isOpen = (chest: number): Condition => ({ bit: { set: BOF4_CHESTS_SET, index: chest >> 3, mask: 1 << (chest & 7) } });
+export const BOF4_LAST_CHANCE_MISSIONS: Catalogue['missions'] = BOF4_LAST_CHANCES.map(({ id, title, where, chests, from, until, detail }) => {
+    const [all, there] = [{ all: chests.map(isOpen) } satisfies Condition, bof4Over(from)];
+    return {
+        id, title, where, detail, group: 'side' as const, section: 'While you can', revealWhen: there, availableWhen: there,
+        done: all, failed: { all: [bof4Over(until), { not: all }] },
+    };
+});

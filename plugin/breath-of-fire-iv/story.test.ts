@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { seedBof4Console } from './console.fixtures.js';
 import { BOF4_ALL_GROUPS } from './evidence.js';
 import { BOF4_PEOPLE } from './names.js';
-import { BOF4_MASTER_MISSIONS, BOF4_MASTERS, bof4GaveCounter } from './masters.js';
+import { BOF4_MASTER_MISSIONS, BOF4_MASTERS, BOF4_SHAPES, BOF4_SHAPES_SET, bof4GaveCounter, bof4ShapeFlag } from './masters.js';
 import { BOF4_CHESTS_SET } from './treasure.js';
-import { BOF4_LAST_CHANCE_MISSIONS, BOF4_LUDIA_CHEST, BOF4_SIDE_SECTION } from './on-the-side.js';
+import { BOF4_LAST_CHANCES, BOF4_LAST_CHANCE_MISSIONS, BOF4_SIDE_SECTION } from './on-the-side.js';
 import { bof4Pack } from './pack.js';
 import { BOF4_PLACES } from './places.js';
 import { readBof4Raw } from './raw.js';
@@ -115,15 +115,55 @@ describe('Breath of Fire IV’s Ref', () => {
         }
     });
 
-    it('BOF4-17: tells of the chest that goes away while it is there, then whether it was opened or missed', () => {
-        const [chest] = BOF4_LAST_CHANCE_MISSIONS;
-        const chests = Array.from({ length: 22 }, (_, i) => (i === BOF4_LUDIA_CHEST >> 3 ? 1 << (BOF4_LUDIA_CHEST & 7) : 0));
-        const at = (step: string, opened = false) => {
-            const state = upTo(step);
-            const has = { ...state, flagSets: { ...state.flagSets, ...(opened ? { [BOF4_CHESTS_SET]: chests } : { [BOF4_CHESTS_SET]: chests.map(() => 0) }) } };
-            return [chest?.revealWhen, chest?.done, chest?.failed].map(when => when && evaluate(when, has) === 'met');
-        };
-        expect([at('causeway'), at('nursed'), at('nursed', true)]).toEqual([[false, false, false], [true, false, false], [true, true, false]]);
-        expect([at('night_escape'), at('night_escape', true)]).toEqual([[true, false, true], [true, true, false]]);
+    /* by hand, from who lives where and which step brings the player there: the step before, the step after, and what counts */
+    const TOLD: readonly (readonly [name: string, before: string, after: string, counter: string])[] = [
+        ['Rwolf', 'mist', 'repair', 'feat_hits'], ['Momo', 'ruins', 'king', 'feat_hours'], ['Kryrik', 'wagons', 'sailors', 'feat_hits'],
+        ['The Abbess', 'snow', 'ice_peak', 'feat_kinds'], ['Njomo', 'ruins', 'king', 'feat_faeries'], ['Gyosil', 'sail', 'ashore', 'feat_fishing'],
+        ['Stoll', 'wealthy_man', 'thief', 'feat_bag'], ['Una', 'castle_gate', 'chief_wanted', 'feat_combo'], ['Bunyan', 'rare_thing', 'chickens', 'feat_blow'],
+        ['Lyta', 'cellars', 'told', 'feat_level'], ['Kahn', 'throne', 'out_of_marsh', 'feat_fights'],
+    ];
+    it('BOF4-16: tells of each master with the step that brings the player there, and no sooner, by what that master counts', () => {
+        expect(TOLD.map(([name]) => name)).toEqual(BOF4_MASTER_MISSIONS.map(m => m.title));
+        for (const [i, [name, before, from, counter]] of TOLD.entries()) {
+            const mission = BOF4_MASTER_MISSIONS[i];
+            const told = (step: string) => [mission?.revealWhen, mission?.availableWhen].map(when => when && evaluate(when, upTo(step)));
+            expect([told(before), told(from)], name).toEqual([['unmet', 'unmet'], ['met', 'met']]);
+            expect(mission?.progress && 'counter' in mission.progress ? mission.progress.counter : undefined, name).toBe(counter);
+        }
+    });
+
+    it('BOF4-17: tells of each chest that goes away while it is there, then whether it was opened or missed', () => {
+        /* by hand: the step before one can go there, the one after, the last step it is there in, and the one that shuts it */
+        const THERE = { last_dam: ['mist', 'repair', 'sluice', 'lift'], last_ludia: ['smith_again', 'back_to_ludia', 'nursed', 'night_escape'], last_soma: ['mountain_path', 'sanctum', 'sanctum', 'soma'] } as const;
+        const CHESTS = { last_dam: [13, 14, 15], last_ludia: [168], last_soma: [119] } as const;
+        const flags = (open: readonly number[]) => Array.from({ length: 22 }, (_, i) => open.reduce((bits, c) => (c >> 3 === i ? bits | (1 << (c & 7)) : bits), 0));
+        expect(BOF4_LAST_CHANCES.map(c => c.id)).toEqual(Object.keys(THERE));
+        for (const id of ['last_dam', 'last_ludia', 'last_soma'] as const) {
+            const mission = BOF4_LAST_CHANCE_MISSIONS.find(m => m.id === id);
+            const at = (step: string, open: readonly number[] = []) => {
+                const state = upTo(step);
+                const has = { ...state, flagSets: { ...state.flagSets, [BOF4_CHESTS_SET]: flags(open) } };
+                return [mission?.revealWhen, mission?.done, mission?.failed].map(when => when && evaluate(when, has) === 'met');
+            };
+            const [before, first, last, shut] = THERE[id];
+            const all = CHESTS[id];
+            expect([at(before), at(first), at(last), at(last, all)], id).toEqual([[false, false, false], [true, false, false], [true, false, false], [true, true, false]]);
+            expect([at(shut), at(shut, all)], id).toEqual([[true, false, true], [true, true, false]]);
+            for (const one of all) expect(at(shut, all.filter(c => c !== one)), `${id} but ${one}`).toEqual([true, false, true]);
+        }
+    });
+
+    it('BOF4-17: tells of the stalls that go while there is time to go to them, and nowhere else', () => {
+        const told = BOF4_STEPS.filter(s => s.text.includes('Kyoin before')).map(s => s.id);
+        expect(told).toEqual(['step_sandflier']);
+        expect(JSON.stringify(BOF4_SIDE_SECTION)).not.toContain('Kyoin');
+    });
+
+    it('BOF4-23: says where each shape is come by once the player can go there, and names it no sooner', () => {
+        const shown = (step: string, has: readonly number[] = []) => (BOF4_SHAPES_SET.entries ?? []).filter(e => e.revealWhen && evaluate(e.revealWhen, { ...upTo(step), flags: { inBattle: false, ...Object.fromEntries(BOF4_SHAPES.map((_, i) => [bof4ShapeFlag(i), has.includes(i)])) } }) === 'met').map(e => e.id);
+        expect([shown('ledge'), shown('ledge', [0]), shown('marlok', [0, 1])]).toEqual([['shape_1'], ['shape_1'], ['shape_1', 'shape_2']]);
+        expect([shown('put_off'), shown('dance'), shown('tide'), shown('out_of_marsh'), shown('fu'), shown('rare_thing'), shown('chickens')]).toEqual([
+            ['shape_1', 'shape_3'], ['shape_1', 'shape_3'], ['shape_1', 'shape_3', 'shape_5'], ['shape_1', 'shape_3', 'shape_5'], ['shape_1', 'shape_3', 'shape_5', 'shape_6'], ['shape_1', 'shape_3', 'shape_5', 'shape_6'], ['shape_1', 'shape_3', 'shape_4', 'shape_5', 'shape_6'],
+        ]);
     });
 });

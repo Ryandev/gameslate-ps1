@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { BOF4_RAM, BOF4_SAVE } from './addresses.js';
 import { openRom, ROM, wholeGame } from './disc.fixtures.js';
 import { Bof4Disc } from './disc.js';
-import { BOF4_HELD_LISTS, BOF4_NAMES } from './names.js';
+import { readEmi } from './emi.js';
+import { BOF4_HELD_LISTS, BOF4_NAMES, BOF4_PEOPLE } from './names.js';
+import { BOF4_THERE_BYTES } from './there.js';
 import { BOF4_MASTERS, BOF4_SHAPES } from './masters.js';
-import { BOF4_LUDIA_CHEST } from './on-the-side.js';
+import { BOF4_LAST_CHANCES } from './on-the-side.js';
 import { BOF4_PLACES } from './places.js';
 import type { Bof4Program } from './program.js';
 import { BOF4_STEPS, type Bof4Step } from './story.js';
@@ -75,9 +77,65 @@ describe('Breath of Fire IV’s story, on the disc', () => {
         for (const { skill, name, grown } of BOF4_SHAPES) expect([names.find(SKILLS, skill), ...(grown ? [names.find(SKILLS, skill + 1)] : [])]).toEqual([name, ...(grown ? [grown] : [])]);
     });
 
-    it.runIf(ROM)('BOF4-17: the chest told of as going away is the one in Ludia by night, and only there', () => {
+    it.runIf(ROM)('BOF4-17: has each chest told of as going away in its place, and in no other', () => {
         const disc = new Bof4Disc(openRom());
-        const holds = BOF4_PLACES.flatMap(p => p.files.filter(file => disc.map(file).block.sections().some(floors => floors[0] && disc.map(file).treasures(floors[0].number, floors.length).some(t => t.set === BOF4_CHESTS_SET && t.mark === BOF4_LUDIA_CHEST))).map(() => p.id));
-        expect(holds).toEqual(['ludia-night']);
+        const holding = (chest: number): string[] => [...new Set(BOF4_PLACES.flatMap(p => p.files.flatMap(file => disc.map(file).block.sections().flatMap(floors => (floors[0] && disc.map(file).treasures(floors[0].number, floors.length).some(t => t.set === BOF4_CHESTS_SET && t.mark === chest) ? [p.id] : [])))))];
+        for (const { id, at, chests } of BOF4_LAST_CHANCES) for (const chest of chests) expect(holding(chest), `${id} ${chest}`).toEqual([at]);
     }, wholeGame);
+
+    it.runIf(ROM)('BOF4-17: turns the player away from the Dam and from Soma for good, by the marks that end those steps', () => {
+        const { program } = new Bof4Disc(openRom()).map('E005');
+        /* the World Map's own code: is this mark set? then: is this where the player stands (row, column)? then the number of a line */
+        const [IS_SET, IS_AT, MARKS, CALL] = [0x80191828, 0x801918f8, 0x8011b7d0, 0x0c000000];
+        const call = (to: number): number => CALL | ((to & 0x0fffffff) >>> 2);
+        const turnedAway: string[] = [];
+        for (let at = program.base; program.has(at + 0x33); at += 4) {
+            if (program.u32(at) !== call(IS_SET) || program.u32(at + 0x18) !== call(IS_AT) || program.u16(at + 0xe) !== 0x1040) continue;
+            const mark = (program.u16(at - 4) - (MARKS & 0xffff)) / 4;
+            turnedAway.push(`${mark}.${program.u16(at + 4)} at ${program.u8(at + 0x14)},${program.u8(at + 0x15)} line ${program.u16(at + 0x28)}`);
+        }
+        expect(turnedAway).toEqual(expect.arrayContaining(['1.9 at 83,56 line 20', '13.9 at 98,27 line 23']));
+        const ends = (id: string) => BOF4_STEPS.find(s => s.id === `step_${id}`)?.mark;
+        expect([ends('lift'), ends('soma')]).toEqual([[1, 9], [13, 9]]);
+    });
+
+    it.runIf(ROM)('BOF4-23: gives each shape in the place its Where names', () => {
+        const disc = new Bof4Disc(openRom());
+        const [GIVES, NONE] = [0x0c065794, 0x00002021];
+        const given = BOF4_PLACES.flatMap(({ id, files }) => files.flatMap(file => {
+            const { program } = disc.map(file);
+            const shapes: string[] = [];
+            /* the order after the call loads which shape */
+            for (let at = program.base; program.has(at + 7); at += 4) if (program.u32(at) === GIVES) shapes.push(`${program.u32(at + 4) === NONE || program.u32(at) !== GIVES ? 0 : program.u16(at + 4)} ${id}`);
+            return shapes;
+        }));
+        /* the other hero's third shape is given by the same routine, in the Sanctum */
+        expect([...new Set(given)].filter(g => g !== '2 sanctum').sort()).toEqual(['0 tomb-first', ...BOF4_SHAPES.slice(1).map(({ at }, i) => `${i + 1} ${at}`)]);
+        expect(BOF4_SHAPES[0]?.at).toBe('tomb-first');
+    }, wholeGame);
+
+    it.runIf(ROM)('BOF4-23: breaks the weak wall of En Jhou for the one its Where names, and for nobody else', () => {
+        const disc = new Bof4Disc(openRom());
+        /* who leads, by their number; the number it takes; and anybody else is sent past the rest */
+        const [WHO_LEADS, IT_TAKES, NOBODY_ELSE] = [0x904300c0, 0x24020000, 0x1462];
+        const lets = (file: string): (string | undefined)[] => {
+            const { program } = disc.map(file);
+            const names: (string | undefined)[] = [];
+            for (let at = program.base; program.has(at + 11); at += 4) {
+                if (program.u32(at) === WHO_LEADS && (program.u32(at + 4) & 0xffff0000) === IT_TAKES && program.u32(at + 8) >>> 16 === NOBODY_ELSE) names.push(BOF4_PEOPLE[program.u16(at + 4)]);
+            }
+            return names;
+        };
+        const mutant = BOF4_SHAPES.find(s => s.at === 'en-jhou');
+        expect((BOF4_PLACES.find(p => p.id === mutant?.at)?.files ?? []).flatMap(lets)).toEqual(['Ershin']);
+        expect(mutant?.where).toContain('Ershin');
+    });
+
+    it.runIf(ROM)('BOF4-10: knows how long each kind of record of who is there is, by the program’s own table', () => {
+        const [path, table] = ['BIN/BATTLE/BTLRET.EMI', 0x801e3408];
+        const rom = openRom();
+        const file = rom.findFile(path);
+        const part = readEmi(path, file ? rom.readRange(file.lba, file.size) : new Uint8Array()).find(({ to, bytes, isPicture }) => !isPicture && table >= to && table + BOF4_THERE_BYTES.length <= to + bytes.length);
+        expect(Array.from(part?.bytes.subarray(table - part.to, table - part.to + BOF4_THERE_BYTES.length) ?? [])).toEqual([...BOF4_THERE_BYTES]);
+    });
 });

@@ -8,7 +8,7 @@ import { BOF4_LAST_CHANCE_MISSIONS, BOF4_SIDE_SECTION } from './on-the-side.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { BOF4_ELSEWHERE_ID, BOF4_GAME_ID, BOF4_MENUS_ID, BOF4_PLACES, BOF4_WORLD } from './places.js';
 import { BOF4_PERSON_KEYS, bof4PersonCounter } from './source.js';
-import { BOF4_WALKTHROUGH } from './story.js';
+import { BOF4_WALKTHROUGH, bof4Over } from './story.js';
 import { BOF4_MARKS_SET } from './marks.js';
 import { BOF4_CATALOGUE_ITEMS, BOF4_HELD_COUNTERS, BOF4_SAFE_TO_NAME, BOF4_THING_GRIDS, bof4WornNames } from './things.js';
 import { BOF4_CHESTS_SET, BOF4_FINDS_SET } from './treasure.js';
@@ -69,6 +69,20 @@ const catalogue: Catalogue = {
         id: 'where_next',
         label: 'Where do I go next?',
         prompt: 'In Breath of Fire IV I am at {location}. Where should I go next in the story? Please don’t tell me what happens there.',
+    }, {
+        id: 'who_is_weak',
+        label: 'What is this foe weak to?',
+        prompt: 'In Breath of Fire IV I am in a fight at {location}. What are the enemies here weak to, and what should I not use on them?',
+        when: { flag: 'inBattle' },
+    }, {
+        id: 'which_combo',
+        label: 'Which spells make a combo?',
+        prompt: 'In Breath of Fire IV, which spells put together make a combo, and in which order? Name only spells that my party can have at {location}.',
+    }, {
+        id: 'which_master',
+        label: 'Which master should I learn from?',
+        prompt: 'In Breath of Fire IV I am at {location}. Which of the masters met by now suits which of my party, and why? Please name nobody I meet later.',
+        when: bof4Over('repair'),
     }],
     pinCategories: [{ id: PIN_CATEGORIES.treasure, label: 'Treasure', shownByDefault: true, icon: 'item', doneWord: 'Collected' }, { id: PIN_CATEGORIES.trade, label: 'Shops & Inns', shownByDefault: true, icon: 'npc' }],
     variants: [],

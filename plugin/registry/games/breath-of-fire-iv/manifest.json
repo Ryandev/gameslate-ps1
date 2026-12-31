@@ -412,7 +412,14 @@
       }
     },
     "soma": {
-      "name": "Soma"
+      "name": "Soma",
+      "reachedWhen": {
+        "bit": {
+          "set": "marks",
+          "index": 53,
+          "mask": 2
+        }
+      }
     },
     "chedo": {
       "name": "Chedo",

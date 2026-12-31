@@ -21,8 +21,8 @@ export const BOF4_THERE = { seller: 5, innkeeper: 6, treasure: 9, figure: 11, fi
 /** People, of several kinds. */
 const PEOPLE: ReadonlySet<number> = new Set([0, 1, 2, 3, 4, BOF4_THERE.seller, BOF4_THERE.innkeeper, BOF4_THERE.fishTrader]);
 
-/** How long each kind of record is, its own number too. */
-const BYTES = [13, 13, 13, 13, 13, 13, 13, 12, 7, 10, 20, 20, 20, 3, 2, 2, 2, 2, 2, 2, 13, 13] as const;
+/** How long each kind of record is, its own number too: documented by bof4-recomp, and held to the program's own table by `story.disc.test.ts`. */
+export const BOF4_THERE_BYTES = [13, 13, 13, 13, 13, 13, 13, 12, 7, 10, 20, 20, 20, 3, 2, 2, 2, 2, 2, 2, 13, 13] as const;
 const [IF_FIRST, IF_LAST, SWITCH, CASE, CASE_END, OTHER, ELSE, IF_END, SWITCH_END, LIST_END] = [0xf0, 0xf5, 0xf8, 0xf9, 0xfa, 0xfb, 0xfc, 0xfd, 0xfe, 0xff];
 /** What is asked: which section it is, whether one of the story's marks is set. */
 const [ASKS_SECTION, ASKS_STORY] = [7, 14];
@@ -68,7 +68,7 @@ class ListReader {
     read(from: number, when: Bof4When): number {
         for (let at = from; ;) {
             const code = this.program.u8(at);
-            const bytes = BYTES[code];
+            const bytes = BOF4_THERE_BYTES[code];
             if (bytes !== undefined) {
                 if (when !== false) this.found.push({ kind: code, at, when });
                 at += bytes;

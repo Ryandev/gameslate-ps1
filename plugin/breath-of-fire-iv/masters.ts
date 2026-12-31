@@ -62,18 +62,32 @@ export const BOF4_MASTER_SECTIONS: Catalogue['missionSections'] = [{
     note: 'A pupil grows in the way their master teaches, with each level they gain. Show a master what they want to see, and they teach a skill or give you something.',
 }];
 
-/** By the game's own order of them: the number of its name on the disc, that name, and the one the game's list has once it has grown. */
-export const BOF4_SHAPES: readonly { readonly skill: number; readonly name: string; readonly grown?: string }[] = [
-    { skill: 211, name: 'Aura' }, { skill: 212, name: 'Kaiser' }, { skill: 215, name: 'Wyvern', grown: 'Weyr' },
-    { skill: 217, name: 'Myrmidon', grown: 'Knight' }, { skill: 221, name: 'Behemoth', grown: 'Mammoth' }, { skill: 223, name: 'Mutant', grown: 'Punk' },
+export interface Bof4Shape {
+    /** The number of its name on the disc, that name, and the one the game's list has once it has grown. */
+    readonly skill: number;
+    readonly name: string;
+    readonly grown?: string;
+    /** The place that gives it, and how one finds it there. */
+    readonly at: string;
+    readonly where: string;
+    /** The step after which the player can go there; none where the story itself brings it. */
+    readonly from?: string;
+}
+/** By the game's own order of them. */
+export const BOF4_SHAPES: readonly Bof4Shape[] = [
+    { skill: 211, name: 'Aura', at: 'tomb-first', where: 'With the story, early on' },
+    { skill: 212, name: 'Kaiser', at: 'empty-village', where: 'With the story' },
+    { skill: 215, name: 'Wyvern', grown: 'Weyr', at: 'mt-giga', where: 'Mt. Giga', from: 'put_off' },
+    { skill: 217, name: 'Myrmidon', grown: 'Knight', at: 'near-tomb', where: 'Near Tomb, a “?” on the World Map', from: 'chickens' },
+    { skill: 221, name: 'Behemoth', grown: 'Mammoth', at: 'near-pabpab', where: 'Near Pabpab, a “?” on the World Map', from: 'tide' },
+    { skill: 223, name: 'Mutant', grown: 'Punk', at: 'en-jhou', where: 'En Jhou. Its weak wall breaks only with Ershin in the lead', from: 'fu' },
 ];
-/** The rows left with no Where (FACTS-05): the places' scripts look at whether you have a shape, and none seen gives one. */
-export const BOF4_NO_SOURCE_WHERE: Readonly<Record<string, string>> = Object.fromEntries(
-    BOF4_SHAPES.map((_, i) => [`shape_${i + 1}`, 'no source here says where this one is come by']),
-);
 export const BOF4_SHAPES_COUNTER = 'shapes';
 export const bof4ShapeFlag = (shape: number): string => `shape_${shape + 1}`;
 export const BOF4_SHAPES_SET: CollectibleSet = {
     id: 'dragon_shapes', title: 'Dragon shapes', noun: 'shape', counter: BOF4_SHAPES_COUNTER,
-    entries: BOF4_SHAPES.map(({ name, grown }, i) => ({ id: bof4ShapeFlag(i), name: grown ? `${name}, once grown ${grown}` : name, collectedBy: { flag: bof4ShapeFlag(i) }, revealWhen: i === 0 ? BOF4_SAFE_TO_NAME : { flag: bof4ShapeFlag(i) } })),
+    entries: BOF4_SHAPES.map(({ name, grown, where, from }, i) => {
+        const has: Condition = { flag: bof4ShapeFlag(i) };
+        return { id: bof4ShapeFlag(i), name: grown ? `${name}, once grown ${grown}` : name, where, collectedBy: has, revealWhen: i === 0 ? BOF4_SAFE_TO_NAME : from === undefined ? has : { any: [has, bof4Over(from)] } };
+    }),
 };

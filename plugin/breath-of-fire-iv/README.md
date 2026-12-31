@@ -39,10 +39,10 @@ sectors, 24,373 have no sum, as is usual, and none has a wrong one.
 |---|---|---|
 | The disc's own program, read here | - | The layout of the maps, the ground rules, the ways out, the lists of what is held, and which addresses the program uses |
 | [plaught-armor/bof4-recomp](https://github.com/plaught-armor/bof4-recomp) at `8906ac0`, its `docs/` | GPL-3.0 | Facts only: where values are kept in memory, and which routine to read. No code |
-| [nadiv/bof4-recomp](https://github.com/nadiv/bof4-recomp) at `e008194`, its `docs/` | GPL-3.0 | Facts only: which counters the masters look at, then compared with thirteen saves. No code |
+| [nadiv/bof4-recomp](https://github.com/nadiv/bof4-recomp) at `e008194`, its `docs/` | GPL-3.0 | Facts only: which counters the masters look at, then compared with thirteen saves; how long each record of who is there is. No code |
 | [glitch-in-the-herring/bof4-notes](https://github.com/glitch-in-the-herring/bof4-notes) at `f668731` | CC BY-SA 4.0 | Facts only: a character's record and who fights, which agree with the ones above; the order of the masters, and in which file what each asks is, then read there. No text |
 | [ChimeraGaming/BreathOfFireKnowledgeBase](https://github.com/ChimeraGaming/BreathOfFireKnowledgeBase) at `0b716d7` | Text CC BY 4.0, code MIT | Facts only: that each list of what is held has another party's behind it, then read in the program; what each master counts |
-| [rages4calm/BreathOfFire4PSXRecomp](https://github.com/rages4calm/BreathOfFire4PSXRecomp) at `e196218` | PolyForm Noncommercial 1.0.0 | Numbers only: how many chests there are, and in which order the story's marks are set, by which the steps here were checked. No text and no code |
+| [rages4calm/BreathOfFire4PSXRecomp](https://github.com/rages4calm/BreathOfFire4PSXRecomp) at `e196218` | PolyForm Noncommercial 1.0.0 | Facts only: how many chests there are, in which order the story's marks are set, by which the steps here were checked, and in which places the dragons' crystals lie, each then found on the disc. No text and no code |
 
 Names of places are the game's own, as its World Map writes them ("N.Chamba").
 
@@ -95,15 +95,18 @@ Names of places are the game's own, as its World Map writes them ("N.Chamba").
 
 - **Party:** a block for each of the six places: who, level, HP, AP and what is worn. In a fight HP and AP are the fight's own.
 - **Things:** what is held, in the game's five lists, by the names the disc gives. `names.ts` is held to the disc by `story.disc.test.ts`.
-- **The story:** Main Quests has it in 129 steps, and Next the one to do now: the place, and the one thing that isn't plain there. Each step ends by a mark of the game's own, set
+- **The story:** Main Quests has it in 130 steps, and Next the one to do now: the place, and the one thing that isn't plain there. Each step ends by a mark of the game's own, set
   on the way by a script or the code of the place (`story.disc.test.ts`). A step is told once the one before is over. Who the other traveller is that one plays, and what is known of
   the one who leads, is said nowhere.
 - **A step done early:** most scripts ask for no other mark, so each step but a chapter's last was tried before its turn: Next stays where it is (`story.test.ts`). Two chapters can have their last step
   done first; those wait for the step before.
 - **Masters:** each is a side quest from when the story has been there: what they want to see, how much of it the player has, and a step for each gift.
-- **Dragon shapes:** a set of six, each named once the game has it.
-- **While you can:** the one chest that the disc takes away for good is a side quest, ticked when it is opened and missed once it can't be.
-- **Reference:** what is worth a trip, the stalls that go among it; How to Play.
+- **Dragon shapes:** a set of six, each with where it is come by: named once the player can go there, or once they have it where the story brings it. The place is the one whose code gives it
+  (`story.disc.test.ts`).
+- **While you can:** the chests of three places that close for good (three in the Dam, one in Ludia by night, one outside Soma) are side quests, ticked when all are opened and missed once one can't
+  be. The Dam and Soma close by a line of the World Map's own, which turns the player away. Two more chests with pins on Soma's Map, in the town itself, are in no quest: no save has opened either, and nothing
+  here shows yet that one can walk to them before the town is shut.
+- **Reference:** what is worth a trip; How to Play. The stalls in Kyoin that go for good are told in the step before they do.
 
 ## Caveats
 
@@ -114,18 +117,22 @@ What is shown though no screen has borne it out, with the test that holds what c
 - **A master's gift as it is given (untested):** the steps tick by the game's own count of gifts, which `saves.test.ts` holds against what each has earned.
 - **Hits, damage, kinds of enemy, fishing points and faeries (untested):** nowhere on a screen that was looked at. The same test holds them.
 - **Three chests that no save has opened (untested):** marks 110, 120 and 121. `places.disc.test.ts` holds that each has a pin and a mark of its own.
+- **The chests that go away, as they are missed (untested):** eleven of the thirteen saves are past all three places. None lacks a chest of the Dam's, four lack Ludia's and six lack Soma's. `story.test.ts` holds when each is told, and
+  `story.disc.test.ts` what shuts the place.
+- **Where a shape is come by (untested):** nobody walked there. `story.disc.test.ts` holds which place's code gives each.
 - **What a shop sells after the story has changed it (untested):** one shop's list was compared with its screen. `lists.test.ts` holds how the time is chosen, and `places.disc.test.ts` the rest.
 
 ## Limitations
 
 - **Not tracked:** what `9` of what the game is doing means. Nothing is read then.
 - **Not shown:** the World Map (left out on purpose: the Map says "On the World Map" there).
-- **Not shown:** the faerie village, each kind of fish caught, whose pupil anybody is, and where a dragon's shape is to be had. Trips don't tick.
+- **Not shown:** the faerie village, each kind of fish caught, and whose pupil anybody is. Trips don't tick.
 - **Not shown:** Lyta's fourth gift, for a level the disc's own list there doesn't have.
 - **Not shown:** ten rooms of six maps (`BOF4_LEFT_OUT`), to which nothing leads: their lists point outside the file, or there is next to nothing to see.
 - **Not shown:** where two ways out lead. Two doors (in Ludia's shop and the tent on the Plains) say no more, for the disc has them lead to the very room they are in.
 - **Can be wrong:** the story's advice, how to win and what helps. It is from the enemies' own records on the disc and the people's words; no whole story has been played beside it.
-- **Can be wrong:** what else can be missed for good. Only what the disc's own lists take away is told; what an enemy drops wasn't looked at.
+- **Can be wrong:** what else can be missed for good. Only the three places above are shown to close. Others the story leaves may not open again either, and what an enemy drops or somebody swaps
+  for a time wasn't looked at.
 - **Can be wrong:** when somebody is first named. The game counts one as along a while before the player meets them, and the party's block then has their name.
 - **Can be wrong:** how far one is with Stoll. They count the different things in the bag, which comes and goes.
 - **Can be wrong:** what no run has shown ([Caveats](#caveats)).

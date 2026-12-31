@@ -29,7 +29,8 @@ On the maintainer's list of games to add. Every place from the disc, the story, 
   traveller is, is said nowhere.
 - **BOF4-16** Each master is a side quest: where they live, what they want to see, how much of it for each gift, as the disc has it, how much of it the player has, and which gifts they have
   given. Ref has what is worth a trip. Each is told once the story has been there.
-- **BOF4-17** What goes away is told while it can still be had. The one chest that goes is a side quest: ticked when it is opened, and missed once it can't be. Only what the disc's own lists take away counts.
+- **BOF4-17** What goes away is told while it can still be had. The chests of a place that closes for good are a side quest: ticked when all are opened, and missed once one can't be. A
+  place counts only when the disc shows that it closes: the World Map's own line that turns the player away (the Dam, Soma), or a place that one flight alone goes through (Ludia by night).
 - **BOF4-18** What can be held is shown in the game's own lists, by the names the disc gives, while it is held.
 - **BOF4-19** The line at the top says where, who leads and their HP, and the zenny; nothing on the title. No place's name names one of the party.
 - **BOF4-20** A place counts as come to once a step that ends there is over, so a save played without Mabel names those places too.
@@ -38,4 +39,5 @@ On the maintainer's list of games to add. Every place from the disc, the story, 
   each chest and hidden thing they took is one with a pin.
 - **BOF4-22** A shop, an inn and a fish trader have a pin where they stand, which says what is sold or swapped there, read from the disc; one whose goods change with the story has the
   goods of that time, and one the story takes away is gone.
-- **BOF4-23** The shapes a dragon can take are a set of six, each ticked when the game has it. The five that come later have no name until then.
+- **BOF4-23** The shapes a dragon can take are a set of six, each ticked when the game has it. Each says where it is come by, held to the disc. One that lies about for the taking has a
+  name once the player can go there, and one the story brings has none until it is had.

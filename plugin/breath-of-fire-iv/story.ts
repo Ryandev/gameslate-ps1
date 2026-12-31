@@ -67,7 +67,7 @@ export const BOF4_STORY: readonly Bof4Chapter[] = [
         title: 'Stuck in the mud',
         steps: [
             step('sluice', 'dam', 1, 4, 'Shut the sluice', 'Rhoppe, on the near side of the Dam, gives you the key. In the control room turn the flywheel slowly at first, then faster and faster, and throw the switch while it runs.'),
-            step('lift', 'dam', 1, 9, 'Get over the Dam', 'Cross by the top of the sluice, then go and ask for the lift.'),
+            step('lift', 'dam', 1, 9, 'Get over the Dam', 'Cross by the top of the sluice. Empty the three chests first: with the key handed in, the World Map lets nobody in here again. Then ask for the lift.'),
             step('mud', 'near-dam', 1, 15, 'See what is in the mud', 'Go on beyond the Dam and stop at the “?”.'),
             step('trapped_town', 'kyria', 1, 11, 'Ask about the way through', 'Kyria lies ahead. Its people love traps, so look where you tread. You need the mayor’s leave to go on: go to the mayor’s house.'),
             step('mayor', 'woods', 1, 13, 'Go after the mayor', 'A man at the edge of the Woods gives you bait. Put it on the tree stump, hide, and follow what comes for it. Its big mate is weak to fire.'),
@@ -176,7 +176,8 @@ export const BOF4_STORY: readonly Bof4Chapter[] = [
             step('captain', 'empty-village', 13, 0, 'Face the captain', 'The first of them can’t be hurt, whatever you do: hold out and heal.'),
             step('barn', 'empty-village-later', 13, 3, 'Get everybody free', 'Talk to the others until something gives, then look for the way out.'),
             step('mountain_path', 'sonne', 13, 6, 'Go over the mountain', 'You play the other traveller. Take the path out of Sonne.'),
-            step('sanctum', 'sanctum', 13, 7, 'Go through the Sanctum', 'Walk to the inner room. A dragon’s crystal lies there: take it, for it gives you another shape. Then go on to Soma.'),
+            step('sanctum', 'sanctum', 13, 7, 'Go through the Sanctum', 'Walk to the inner room. A dragon’s crystal lies there: take it, for it gives you another shape.'),
+            step('soma', 'soma', 13, 9, 'Go on to Soma', 'Soma is the town ahead. A chest stands outside it, and you reach it from the town only: take it first, for nobody comes back here.'),
             step('chek_again', 'chek', 13, 4, 'See how they are in Chek', 'Talk to those who wait in Chek.'),
             step('new_friend', 'chek-later', 13, 5, 'Talk it over', 'Talk to everybody, and decide where to go.'),
             step('raft', 'mt-ryft', 13, 12, 'Go down the river', 'Climb Mt. Ryft to the raft. Steer it with left and right: each time it touches the bank it loses a piece.'),
@@ -186,7 +187,7 @@ export const BOF4_STORY: readonly Bof4Chapter[] = [
         id: 'sea',
         title: 'The way to the sea',
         steps: [
-            step('sandflier', 'shyde', 14, 2, 'Ask for a passage', 'Go to Shyde and talk to the one in charge of the ships. They cost too much, so ask the merchants if one will take you.'),
+            step('sandflier', 'shyde', 14, 2, 'Ask for a passage', 'Go to Shyde and talk to the one in charge of the ships. They cost too much, so ask the merchants if one will take you. Shop in Kyoin before you do: the stalls there go for good, and no other shop sells the Scramasax, the Magic Wand, the Steel Bat and the Chain Cap.'),
             step('kyoin_again', 'kyoin', 14, 3, 'Try the Causeway', 'You are in Kyoin again. Ask at the great gate.'),
             step('marlok', 'kyoin', 14, 6, 'Find another way', 'A merchant you know is among the crates. Talk to him.'),
             step('put_off', 'near-mt-giga', 14, 7, 'Go on by foot', 'Look round, then set out over Mt. Giga.'),
@@ -224,7 +225,7 @@ export const BOF4_STORY: readonly Bof4Chapter[] = [
             step('marsh_talk', 'saldine', 16, 5, 'Talk by the fire', 'Go back and talk to everybody.'),
             step('old_castle', 'castle', 16, 9, 'Walk up to the castle', 'You play the other traveller. Go up to the gates, and past the one who guards them.'),
             step('throne', 'castle-inside', 16, 22, 'Go to the throne', 'Go through the halls towards the throne. The three who stop you shrug off fire, water, wind and earth, so use blows.'),
-            step('out_of_marsh', 'saldine', 16, 19, 'Get out of Saldine', 'Follow the newly found path. Take the chests here on your way: some are gone once you leave.'),
+            step('out_of_marsh', 'saldine', 16, 19, 'Get out of Saldine', 'Follow the newly found path, and take the chests here on your way.'),
         ],
     },
     {
@@ -241,7 +242,7 @@ export const BOF4_STORY: readonly Bof4Chapter[] = [
         title: 'What the capital hides',
         steps: [
             step('emperors_tomb', 'tomb', 18, 2, 'Go through the Tomb', 'The gate at Kwanso is shut, but Pauk knows of a road through the Emperor’s Tomb, to the north-east. Its guard is weak to fire and hardly feels blades. Each shut way has its key in a side room. Of the pair inside, one is hurt by blows only, the other by magic only.'),
-            step('highway', 'highway', 18, 7, 'Try the Highway', 'There is a camp before it where you can rest. The soldiers there hold the road: talk to them.'),
+            step('highway', 'highway', 18, 7, 'Try the Highway', 'There is a camp before it where you can rest. The Highway’s soldiers let nobody by: talk to them.'),
             step('general', 'astana', 18, 9, 'Ask for the general', 'Go back to Astana, to the big building, and ask the soldiers.'),
             step('fort_again', 'astana', 18, 13, 'Look below the fort', 'Go down past the monsters to the far end. No blade you have cuts what is in the way.'),
             step('courtier', 'kwanso', 18, 15, 'Find the one with the sword', 'The people at Kwanso know where he went. Talk to everybody there, twice.'),

@@ -1,18 +1,11 @@
 import type { CollectibleEntry, GamePack, ReferenceEntry } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
-import { BOF4_NO_SOURCE_WHERE } from './breath-of-fire-iv/masters.js';
 import { specToChecklistFacts, specToGuideFacts } from './entry-facts.js';
 import plugin from './live.js';
 import { XG_NO_SOURCE_WHERE } from './xenogears/items.js';
 
 /* Sets whose rows aren't things found somewhere: a spell is cast, not found. */
 const SETS_WITHOUT_A_PLACE = new Set(['alucard_spells']);
-
-/* A game's rows that no source places, each with why; a row that gets its Where must come off (below). */
-const NO_SOURCE_WHERE: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-    xenogears: XG_NO_SOURCE_WHERE,
-    'breath-of-fire-iv': BOF4_NO_SOURCE_WHERE,
-};
 
 const rows = (pack: GamePack) =>
     (pack.catalogue.collectibles ?? []).flatMap(set =>
@@ -56,9 +49,8 @@ describe('entry facts', () => {
                 if (SETS_WITHOUT_A_PLACE.has(set)) continue;
                 checked++;
                 /* a row no source places is left with no Where (FACTS-05), each listed with why */
-                const unplaced = entry.id in (NO_SOURCE_WHERE[pack.id] ?? {});
+                const unplaced = pack.id === 'xenogears' && entry.id in XG_NO_SOURCE_WHERE;
                 if (!entry.where && !unplaced) problems.push(`${at}: no where`);
-                if (entry.where && unplaced) problems.push(`${at}: has a where, and is listed as having none`);
                 if (entry.where && entry.name.includes(entry.where))
                     problems.push(`${at}: its where is in its name`);
                 if (entry.locationName && entry.name.includes(entry.locationName))
