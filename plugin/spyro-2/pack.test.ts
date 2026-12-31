@@ -32,7 +32,7 @@ describe('Spyro 2’s pages', () => {
 
     it('SPYRO2-17: has a look that reads, unlike any other game’s here', () => {
         expect(themeProblems(SPYRO2_LOOK)).toEqual([]);
-        const themes = [spyro2Pack, ...plugin.packs.filter(p => p.id !== spyro2Pack.id)].map(p => ({ id: p.id, theme: p.theme ?? {} }));
+        const themes = plugin.packs.map(p => ({ id: p.id, theme: p.theme ?? {} }));
         expect(themesTooClose(themes)).toEqual([]);
     });
 
@@ -57,12 +57,12 @@ describe('Spyro 2’s pages', () => {
         expect(describeState?.(stateOf(SPYRO2_DOING.title))).toEqual([]);
     });
 
-    it('SPYRO2-07: numbers its levels as the game does, and is in none of the plugin’s lists yet', () => {
+    it('SPYRO2-07: numbers its levels as the game does, and is offered for the one release that is read', () => {
         expect(SPYRO2_PLACES.map(p => p.at)).toEqual(SPYRO2_PLACES.map((_, i) => i));
         expect(new Set(SPYRO2_PLACES.map(p => p.id)).size).toBe(29);
         expect(SPYRO2_PLACES.at(-1)).toMatchObject({ number: 66, id: 'riptos_arena', home: 'Winter Tundra' });
         const sums = Object.fromEntries((['gems_found', 'orbs', 'talismans'] as const).map(id => [id, catalogue.counters.find(c => c.id === id)?.max]));
         expect(sums).toEqual({ gems_found: 10_000, orbs: 64, talismans: 14 });
-        expect(plugin.packs.map(p => p.id)).not.toContain(spyro2Pack.id);
+        expect(plugin.packs.map(p => p.id)).toContain(spyro2Pack.id);
     });
 });

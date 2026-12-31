@@ -68,7 +68,7 @@ export function spyroPictures(world: Uint8Array, memory: Uint8Array, { picture: 
         const [clut, page, laid] = [records.getUint16(at + 2, true), records.getUint16(at + 6, true), (records.getUint8(at + 7) >> 4) & 7];
         const [clutX, clutY] = [(clut & 0x3f) * 16, (clut >> 6) & 0x1ff];
         const [pageX, pageY, depth] = [(page & 15) * 64, page & 0x10 ? 256 : 0, (page >> 7) & 3];
-        const mixing = isSeeThrough ? (((page >> MIXING_SHIFT) & 3) === ADDED ? 'added' : 'half') : 'none';
+        const mixing = !isSeeThrough ? 'none' : own.lays === 'asItsPageSays' && ((page >> MIXING_SHIFT) & 3) === ADDED ? 'added' : 'half';
         const place = LAID[laid];
         guard(place !== undefined && depth < 2 && pageX >= LEFT && clutX >= LEFT, () => `a picture of the level lies at ${pageX},${pageY}, its colours at ${clutX},${clutY}`);
         for (let v = 0; v < QUARTER; v++)

@@ -49,17 +49,34 @@ describe('Spyro 2: what is read', () => {
     });
 
     it('SPYRO2-04: gives the bit of each thing taken, each orb and each thing paid for', () => {
-        const { taken = [], orbs_got: orbs = [], paid = [] } = stateOf().flagSets ?? {};
+        const psx = seedSpyro2Console();
+        psx.write(SPYRO2_RAM.skills + 13, 1, 1);
+        const { taken = [], orbs_got: orbs = [], paid = [], skills = [] } = stateOf(psx).flagSets ?? {};
         const set = (bytes: readonly number[]) => bytes.flatMap((byte, i) => (byte === 0 ? [] : [[i, byte]]));
-        expect([taken.length, orbs.length, paid.length]).toEqual([SPYRO2_LEVELS * 32, SPYRO2_LEVELS, 19]);
+        expect([taken.length, orbs.length, paid.length, skills.length]).toEqual([SPYRO2_LEVELS * 32, SPYRO2_LEVELS, 19, 17]);
         expect(set(taken)).toEqual([[32 * COLOSSUS.at + (TAKEN >> 3), 1 << (TAKEN & 7)]]);
         expect(set(orbs)).toEqual([[0, 0b0010], [COLOSSUS.at, 0b1101]]);
         expect(set(paid)).toEqual([[SWIM, 1]]);
+        expect(set(skills)).toEqual([[13, 1]]);
+    });
+
+    it('SPYRO2-22: a level is over by the game’s own mark, a speedway once it has paid, and a home never', () => {
+        const over = (change: (psx: Console) => void): string[] => {
+            const psx = seedSpyro2Console();
+            change(psx);
+            return Object.entries(stateOf(psx).flags).filter(([id, is]) => id.startsWith('over_') && is).map(([id]) => id);
+        };
+        expect(over(() => undefined)).toEqual(['over_colossus']);
+        /* ocean speedway is the eighth of the lists, crush the ninth, a level with no talisman the twenty-third */
+        expect(over(({ write }) => { write(SPYRO2_RAM.gemsIn + 4 * 7, 4, 100); write(SPYRO2_RAM.talismansIn + 8, 1, 1); write(SPYRO2_RAM.talismansIn + 22, 1, 1); })).toEqual(['over_colossus', 'over_ocean_speedway', 'over_crushs_dungeon', 'over_mystic_marsh']);
+        /* gems of a walked level, or a mark on a speedway or home, say nothing */
+        expect(over(({ write }) => { write(SPYRO2_RAM.gemsIn + 4, 4, 400); write(SPYRO2_RAM.talismansIn + 7, 1, 1); write(SPYRO2_RAM.talismansIn, 1, 1); })).toEqual(['over_colossus']);
+        expect(Object.keys(stateOf().flags).filter(id => /over_(summer_forest|dragon_shores)/.test(id))).toEqual([]);
     });
 
     it.each([
         [SPYRO2_DOING.talk, 'cutscene'], [SPYRO2_DOING.looksOn, 'cutscene'], [SPYRO2_DOING.respawn, 'loading'], [SPYRO2_DOING.pause, 'paused'], [SPYRO2_DOING.leaves, 'loading'], [SPYRO2_DOING.story, 'cutscene'],
-        [SPYRO2_DOING.arrival, 'in_stage'], [SPYRO2_DOING.scene, 'cutscene'], [SPYRO2_DOING.load, 'loading'], [SPYRO2_DOING.credits, 'cutscene'], [SPYRO2_DOING.beam, 'loading'],
+        [SPYRO2_DOING.flies, 'loading'], [SPYRO2_DOING.scene, 'cutscene'], [SPYRO2_DOING.load, 'loading'], [SPYRO2_DOING.credits, 'cutscene'], [SPYRO2_DOING.beam, 'loading'],
     ] as const)('SPYRO2-05: while the game does %i it is %s', (doing, phase) => {
         const state = stateOf(seedSpyro2Console(doing));
         expect(state.phase).toBe(phase);

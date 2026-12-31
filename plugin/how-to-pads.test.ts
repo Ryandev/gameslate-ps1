@@ -94,6 +94,7 @@ const GAMES: Readonly<Record<string, PadNotes>> = {
     'spyro-the-dragon': { sets: ['shared'], withoutButtons: ['how_sparx', 'how_gems', 'how_chests'] },
     'suikoden-ii': { sets: ['shared'] },
     'final-fantasy-iv': { sets: ['shared'] },
+    'spyro-2': { sets: ['shared'], withoutButtons: ['how_sparx', 'how_found'] },
 };
 
 const howTo = (pack: GamePack) => {

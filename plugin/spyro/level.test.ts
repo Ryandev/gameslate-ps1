@@ -134,6 +134,9 @@ describe('a level’s file', () => {
         const dotOf = (isAdded: boolean, isSeeThrough: boolean): number => spyroPictures(madeWorld({ ...LEVEL, isAdded, isMixed: true }, 'second'), madePictures(true), SPYRO_SECOND).picture(0, isSeeThrough)[5 * 64 + 5] ?? 0;
         /* a grey of 132 */
         expect([dotOf(true, true), dotOf(false, true), dotOf(true, false)].map(dot => dot.toString(16))).toEqual(['84ffffff', '80848484', 'ff848484']);
+        /* the first game's stays half and half, whatever its page says */
+        const [dot = 0] = [spyroPictures(madeWorld({ ...LEVEL, isAdded: true, isMixed: true }), madePictures(true), SPYRO_FIRST).picture(0, true)[5 * 64 + 5]];
+        expect(dot.toString(16)).toBe('80848484');
     });
 
     it('SPYRO-11: reads the second game’s things, with what the game keeps in mind of each', () => {

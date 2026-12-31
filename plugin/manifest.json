@@ -568,6 +568,32 @@
         }
       ],
       "mapsSince": "0.20.0"
+    },
+    {
+      "id": "spyro-2",
+      "title": "Spyro 2: Ripto’s Rage!",
+      "aliases": ["spyro2"],
+      "inputs": [
+        {
+          "label": "Spyro 2: Ripto’s Rage! (US, SCUS-94425)",
+          "folders": [
+            "~/.local/share/chimera/content/ps1",
+            "~/Emulation/roms/psx",
+            "~/ROMs/psx",
+            "~/Games/PSX"
+          ],
+          "extensions": [".bin", ".cue", ".iso", ".img"]
+        }
+      ],
+      "builds": [
+        {
+          "id": "SCUS-94425.cdc0917c",
+          "name": "SCUS-94425 (Spyro 2: Ripto’s Rage! US)",
+          "kind": "image",
+          "sha1": "b3a28f8c5ec02dfbd1f9bd47adbe1d75186a5d3f"
+        }
+      ],
+      "mapsSince": "0.19.0"
     }
   ],
   "credits": [
@@ -675,6 +701,16 @@
       "name": "open-spyro (theMagicalKarp)",
       "for": "Spyro the Dragon: the decompilation its addresses, its levels' layout and its rules were read from",
       "url": "https://github.com/theMagicalKarp/open-spyro"
+    },
+    {
+      "name": "spyro-2 (TheMobyCollective)",
+      "for": "Spyro 2: the decompilation its addresses, its levels' layout and its rules were read from",
+      "url": "https://github.com/TheMobyCollective/spyro-2"
+    },
+    {
+      "name": "S2AP (Uroogla)",
+      "for": "Spyro 2: what opens each way, which level each skill point is in, and what a life bottle is",
+      "url": "https://github.com/Uroogla/S2AP"
     },
     {
       "name": "RetroArch",

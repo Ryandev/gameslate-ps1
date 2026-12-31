@@ -3,7 +3,7 @@ import type { GameState } from '@mabelguide/sdk';
 import type { GamePlugin } from '@mabelguide/sdk/plugin';
 import { SPYRO_HEIGHT_COUNTER, spyroWorld } from '../spyro/level-map.js';
 import { SPYRO2_BUILDS, SPYRO2_CIRCLE, SPYRO2_DOING, SPYRO2_GAME_ID, type Spyro2Build } from './addresses.js';
-import { spyro2Count, spyro2HasGems, spyro2Level, SPYRO2_MENUS_ID, SPYRO2_MOVES, SPYRO2_ORBS, SPYRO2_PAID, SPYRO2_PLACES, SPYRO2_TAKEN, spyro2Visited, type Spyro2Level } from './places.js';
+import { spyro2Count, spyro2Ends, spyro2HasGems, spyro2Level, SPYRO2_MENUS_ID, SPYRO2_MOVES, SPYRO2_ORBS, spyro2Over, SPYRO2_PAID, SPYRO2_PLACES, SPYRO2_SKILLS_DONE, SPYRO2_TAKEN, spyro2Visited, type Spyro2Level } from './places.js';
 import { readSpyro2Raw, type Spyro2Raw } from './raw.js';
 
 const PHASES: ReadonlyMap<number, GameState['phase']> = new Map([
@@ -14,7 +14,8 @@ const PHASES: ReadonlyMap<number, GameState['phase']> = new Map([
     [SPYRO2_DOING.pause, 'paused'],
     [SPYRO2_DOING.leaves, 'loading'],
     [SPYRO2_DOING.story, 'cutscene'],
-    [SPYRO2_DOING.arrival, 'in_stage'],
+    /* from one place to the next, over clouds: his spot is that scene's, not the level's */
+    [SPYRO2_DOING.flies, 'loading'],
     [SPYRO2_DOING.scene, 'cutscene'],
     [SPYRO2_DOING.load, 'loading'],
     [SPYRO2_DOING.credits, 'cutscene'],
@@ -35,6 +36,9 @@ export const spyro2Heading = (facing: number): number => (((90 - (facing * 360) 
 /** The one he is in counts before the game has marked it. */
 const hasBeen = (raw: Spyro2Raw, { at, number }: Spyro2Level): boolean => (raw.visited[at] ?? 0) !== 0 || raw.level === number;
 const orbsOf = (bits: number, most: number): number => Array.from({ length: most }, (_, bit) => (bits >> bit) & 1).reduce((all, one) => all + one, 0);
+
+/** The game marks a level itself once its talisman is his, its boss is beaten or what it is about is done; a speedway is over once it has paid. */
+const isOver = (raw: Spyro2Raw, { at, kind }: Spyro2Level): boolean => ((kind === 'speedway' ? raw.gemsIn : raw.talismansIn)[at] ?? 0) !== 0;
 
 /** What he has of what there is in each level he has been in. */
 function countsOf(raw: Spyro2Raw): Record<string, number> {
@@ -81,9 +85,12 @@ export function spyro2State(raw: Spyro2Raw, asOf: number): GameState | null {
         locationId: level.id,
         position: phase === 'loading' ? null : { x, y, z, headingDeg: spyro2Heading(raw.facing), roomId: raw.level },
         objectives: {},
-        flags: Object.fromEntries(SPYRO2_PLACES.map(place => [spyro2Visited(place), hasBeen(raw, place)])),
+        flags: {
+            ...Object.fromEntries(SPYRO2_PLACES.map(place => [spyro2Visited(place), hasBeen(raw, place)])),
+            ...Object.fromEntries(SPYRO2_PLACES.filter(spyro2Ends).map(place => [spyro2Over(place), isOver(raw, place)])),
+        },
         counters: countersOf(raw),
-        flagSets: { [SPYRO2_TAKEN]: [...raw.taken], [SPYRO2_ORBS]: [...raw.orbsIn], [SPYRO2_PAID]: [...raw.paid] },
+        flagSets: { [SPYRO2_TAKEN]: [...raw.taken], [SPYRO2_ORBS]: [...raw.orbsIn], [SPYRO2_PAID]: [...raw.paid], [SPYRO2_SKILLS_DONE]: raw.skills.map(done => (done === 0 ? 0 : 1)) },
     };
 }
 

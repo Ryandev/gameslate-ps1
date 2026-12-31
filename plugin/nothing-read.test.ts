@@ -46,6 +46,8 @@ import { SUIKODEN2_MODE } from './suikoden-ii/addresses.js';
 import { seedSuikoden2Console } from './suikoden-ii/console.fixtures.js';
 import { SH_BUILDS, SH_GAME_STATE, SH_SYS_STATE } from './silent-hill/addresses.js';
 import { seedShConsole } from './silent-hill/console.fixtures.js';
+import { SPYRO2_DOING } from './spyro-2/addresses.js';
+import { seedSpyro2Console } from './spyro-2/console.fixtures.js';
 import { SPYRO1_DOING } from './spyro-the-dragon/addresses.js';
 import { seedSpyro1Console } from './spyro-the-dragon/console.fixtures.js';
 import { VS_ADDR, VS_SLOT0, VS_US_BUILD } from './vagrant-story/addresses.js';
@@ -142,6 +144,7 @@ const SCREENS: Readonly<Record<string, readonly Screen[]>> = {
         ['a save loading', 'title', () => change(seedMgsConsole('title'), psx => psx.writeU32(MGS_RAM.loading, 1))],
     ],
     suikoden: [['title', 'title', () => change(seedSuikodenConsole(), psx => psx.writeU32(SUIKODEN_RAM.running, 0x800c98ec))]],
+    'spyro-2': [['title', 'title', () => seedSpyro2Console(SPYRO2_DOING.title)]],
     'spyro-the-dragon': [['title', 'title', () => seedSpyro1Console(SPYRO1_DOING.title)]],
     'suikoden-ii': [['title', 'title', () => seedSuikoden2Console(SUIKODEN2_MODE.title)]],
     'final-fantasy-iv': [['title', 'title', () => consolePsx(FFIV_BUILD)]],

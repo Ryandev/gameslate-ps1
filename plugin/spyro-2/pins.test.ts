@@ -100,6 +100,25 @@ describe('Spyro 2: what is in a level', () => {
         expect(() => spyro2Pins(level('summer_forest'), [], [portal(77)])).toThrow('level 77');
     });
 
+    it('SPYRO2-23: a boss’s portal opens his place, a way to another home waits until he has been there, and a level’s own is left to the list of portals', () => {
+        const home = level('summer_forest');
+        const way = (to: number) => ({ type: 1034, at, by: [to | 0x300] });
+        const pins = pinsOf([way(8), way(9), way(1), way(0)], home);
+        expect(pins).toMatchObject([{ id: 'portal_crushs_dungeon', kind: 'exit', opensPlace: 'crushs_dungeon', category: 'portals' }, { id: 'thing_1', label: 'Autumn Plains', opensPlace: 'autumn_plains', revealWhen: { flag: 'visited_autumn_plains' } }]);
+        expect(pins).toHaveLength(2);
+        expect(pins[0]?.revealWhen).toBeUndefined();
+        expect(() => pinsOf([way(77)], home)).toThrow('a way leads to');
+    });
+
+    it('SPYRO2-24: the way home says what opens it, and a whirlwind whether something has to start it', () => {
+        const whirl = (kind: number) => ({ type: 1024, at, by: [0, 0, kind] });
+        expect(pinsOf([{ type: 426, at }, whirl(0), whirl(1), whirl(2), whirl(3)]).map(p => [p.label, p.category, p.context])).toEqual([
+            ['Way home', 'portals', 'It opens once this level’s talisman is yours.'], ['Whirlwind', 'whirlwinds', 'It carries you up.'], ['Whirlwind', 'whirlwinds', 'It carries you up.'],
+            ['Whirlwind', 'whirlwinds', 'It carries you up, once something in this level has started it.'], ['Whirlwind', 'whirlwinds', 'It carries you up.'],
+        ]);
+        expect(pinsOf([{ type: 426, at }], level('mystic_marsh'))[0]?.context).toBe('It opens once what this level is about is done.');
+    });
+
     it('SPYRO2-15: he is known to get to what is there for him, not to where a gem flies to', () => {
         const things = made([{ type: 1, at, kept: KEPT, worth: 1 }, { type: 128, at, kept: KEPT, worth: 1, by: 0 }, { type: 563, at, kept: KEPT }, { type: 113, at }, { type: 682, at, kept: KEPT }, { type: 300, at, says: says('Brother D', [0x26]) }, { type: 301, at, says: says('Zoe', [0x26]) }, { type: 77, at }]);
         expect(spyro2Stands(things).map(({ index }) => index)).toEqual([0, 2, 3, 4, 5]);

@@ -38,7 +38,7 @@ export const SPYRO2_RAM = {
     gemsIn: 0x8006ac04,
     /** A byte for each level: a bit for each orb. 8003a0d8. */
     orbsIn: 0x80069fd0,
-    /** A byte for each level: its talisman is his, or its boss is beaten. 80016328, 8003ccb4. */
+    /** A byte for each level: its talisman is his, its boss is beaten, or, in a level with neither, what it is about is done. 80016328, 8003ccb4. */
     talismansIn: 0x8006b264,
     /** 32 bytes for each level: a bit for each thing in it, set as it is taken. 80039678. */
     taken: 0x8006ac84,
@@ -46,6 +46,8 @@ export const SPYRO2_RAM = {
     visited: 0x8006b084,
     /** What Moneybags asks for each thing he sells, a half-word, and whether it is paid, another. 8003a568. */
     tolls: 0x80064670,
+    /** A byte for each of its skill points: done. 800175a4. */
+    skills: 0x8006470c,
 } as const;
 
 /** Levels in the game's lists. */
@@ -54,5 +56,6 @@ export const SPYRO2_TAKEN_BYTES = 32;
 export const SPYRO2_CIRCLE = 4096;
 /** The first of the game's list of marks are what Moneybags sells. */
 export const [SPYRO2_TOLLS, SPYRO2_TOLL_BYTES] = [19, 4];
+export const SPYRO2_SKILLS = 17;
 
-export const SPYRO2_DOING = { play: 0, talk: 1, looksOn: 2, respawn: 3, pause: 4, leaves: 5, story: 6, arrival: 7, scene: 8, load: 9, credits: 10, title: 11, beam: 12 } as const;
+export const SPYRO2_DOING = { play: 0, talk: 1, looksOn: 2, respawn: 3, pause: 4, leaves: 5, story: 6, flies: 7, scene: 8, load: 9, credits: 10, title: 11, beam: 12 } as const;

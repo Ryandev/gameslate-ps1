@@ -9,6 +9,8 @@ import { SPYRO2_BUILDS, SPYRO2_RAM } from './addresses.js';
 import { buildSpyro2Level, spyro2File, spyro2LevelFile, spyro2Things } from './assets.js';
 import { openedSpyro2Disc, SPYRO2_DISC } from './discs.fixtures.js';
 import { SPYRO2_THING, spyro2Stands, spyro2Worth } from './pins.js';
+import { SPYRO2_SKILL_POINTS } from './notes/skill-points.js';
+import { SPYRO2_GUIDE } from './guide.js';
 import { SPYRO2_GEMS_A_LEVEL, SPYRO2_MOVES, SPYRO2_PLACES, SPYRO2_TOLL_LIST, spyro2HasGems } from './places.js';
 
 /*
@@ -23,9 +25,11 @@ const ROUTINES: Readonly<Record<string, readonly [from: number, bytes: number, .
     'a gem taken': [0x80039678, 0x1f4, 'gemsHeld', 'gemsIn', 'taken'],
     'the orders of who talks': [0x8003a0d8, 0x490, 'orbs', 'orbsIn', 'talismansIn', 'tolls', 'gemsHeld'],
     'talking': [0x80016328, 0xe3c, 'doing', 'talismans', 'talismansIn'],
+    'the count of skill points': [0x800175a4, 0x100, 'skills'],
     'play': [0x800159c8, 0x21c, 'doing', 'demo', 'sparx'],
 };
 /** The game's own lists of what there is, by its place for a level: gems by the hundred, orbs, the kind of its talisman. */
+const SKILL_NAMES = 0x80064720;
 const [GEMS_MOST, ORBS_MOST, TALISMAN_KIND, NUMBERS] = [0x800647f4, 0x80064834, 0x800648f4, 0x80064994];
 
 const suite = SPYRO2_DISC === '' ? describe.skip : describe;
@@ -96,6 +100,32 @@ suite('Spyro 2: the disc', () => {
             for (const { context } of pins.filter(p => p.category === 'moneybags')) sold.add(context ?? '');
         }
         for (const { toll } of SPYRO2_MOVES) expect([...sold].filter(what => what.includes(SPYRO2_TOLL_LIST.get(toll)?.what ?? 'nothing'))).toHaveLength(1);
+    });
+
+    it('SPYRO2-25: each skill point has the name the game’s own list gives it', () => {
+        const { view, at } = exeView();
+        const nameAt = (i: number): string => {
+            const from = at(view.getUint32(at(SKILL_NAMES) + 4 * i, true));
+            const letters: string[] = [];
+            for (let k = from; view.getUint8(k) !== 0; k++) letters.push(String.fromCharCode(view.getUint8(k)));
+            return letters.join('');
+        };
+        expect(SPYRO2_SKILL_POINTS.map(({ at: i, name }) => [i, name])).toEqual(SPYRO2_SKILL_POINTS.map(({ at: i }) => [i, nameAt(i)]));
+        /* the one left out is the one before it again */
+        expect([4, 3].map(nameAt)).toEqual([nameAt(3), nameAt(3)]);
+        expect(SPYRO2_SKILL_POINTS.map(s => s.at).sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+    });
+
+    it('SPYRO2-23, SPYRO2-24, SPYRO2-26: every pin a step or a price is sent to is there, and every level walked in has one way home', { timeout: 180_000 }, () => {
+        const read = spyro2File(opened());
+        const pins = new Map(SPYRO2_PLACES.map(({ id }) => [id, landmarksOf(buildSpyro2Level(id, read))]));
+        const has = (level: string | undefined, pin: string): boolean => (pins.get(level ?? '') ?? []).some(p => p.id === pin);
+        const steps = SPYRO2_GUIDE.walkthrough?.chapters.flatMap(c => c.steps) ?? [];
+        expect(steps.filter(s => s.pinId !== undefined && !has(s.locationId, s.pinId)).map(s => s.id)).toEqual([]);
+        const sellers = [...SPYRO2_TOLL_LIST].map(([toll, { level, thing, what }]) => [toll, pins.get(level)?.find(p => p.id === `thing_${thing}`)?.context?.includes(what)]);
+        expect(sellers.filter(([, is]) => is !== true)).toEqual([]);
+        for (const { id, kind } of SPYRO2_PLACES) expect([id, pins.get(id)?.filter(p => p.label === 'Way home').length]).toEqual([id, kind === 'level' ? 1 : 0]);
+        expect([...pins.values()].flat().filter(p => p.label === 'Whirlwind').length).toBeGreaterThan(20);
     });
 
     it('SPYRO2-20: gems that lie about are over ground that is drawn, and every pin is inside the Map', { timeout: 180_000 }, () => {

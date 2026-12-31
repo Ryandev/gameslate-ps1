@@ -19,6 +19,7 @@ import { MGS_REGISTRY_LOCATIONS } from '../plugin/metal-gear-solid/places.ts';
 import { RE1_REGISTRY_LOCATIONS } from '../plugin/resident-evil-1/rooms-named.ts';
 import { RE2_REGISTRY_LOCATIONS } from '../plugin/resident-evil-2/place-names.ts';
 import { SH_REGISTRY_LOCATIONS } from '../plugin/silent-hill/place-names.ts';
+import { SPYRO2_PLACES, spyro2Visited } from '../plugin/spyro-2/places.ts';
 import { SPYRO1_PLACES, spyro1Visited } from '../plugin/spyro-the-dragon/places.ts';
 import { SUIKODEN_PLACES, SUIKODEN_WORLDS } from '../plugin/suikoden/places.ts';
 import { SUIKODEN_REACHED } from '../plugin/suikoden/visited.ts';
@@ -179,6 +180,12 @@ const SPECS = [
         title: 'Final Fantasy IV',
         capabilities: ['location', 'map_2d', 'inventory', 'stats', 'chat_chips'],
         locations: Object.fromEntries([...FFIV_PLACES, ...FFIV_WORLDS.map(({ id }) => ({ id, name: FFIV_WORLD_NAME }))].map(({ id, name }) => [id, { name }])),
+    },
+    {
+        id: 'spyro-2',
+        title: 'Spyro 2: Ripto’s Rage!',
+        capabilities: ['location', 'map_2d', 'objectives', 'stats', 'chat_chips'],
+        locations: Object.fromEntries(SPYRO2_PLACES.map(place => [place.id, { name: place.name, reachedWhen: { flag: spyro2Visited(place) } }])),
     },
 ];
 

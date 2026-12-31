@@ -1,11 +1,13 @@
 import type { Catalogue, GamePack, GameState, StatusStripView } from '@mabelguide/sdk';
 import { SPYRO_HEIGHT_COUNTER } from '../spyro/level-map.js';
 import { SPYRO2_GAME_ID } from './addresses.js';
+import { SPYRO2_GUIDE } from './guide.js';
+import { spyro2Timelines } from './left.js';
 import { SPYRO2_LOOK } from './look.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
-import { spyro2Count, spyro2HasGems, SPYRO2_GEMS_A_LEVEL, SPYRO2_MENUS_ID, SPYRO2_MOVES, SPYRO2_ORBS, SPYRO2_PAID, SPYRO2_PLACES, spyro2Place, SPYRO2_TAKEN, spyro2Visited, type Spyro2Level } from './places.js';
+import { spyro2Count, spyro2HasGems, SPYRO2_GEMS_A_LEVEL, SPYRO2_MENUS_ID, SPYRO2_MOVES, SPYRO2_ORBS, SPYRO2_PAID, SPYRO2_PLACES, spyro2Place, SPYRO2_SKILLS_DONE, SPYRO2_TAKEN, spyro2Visited, type Spyro2Level } from './places.js';
 
-/* Spyro 2's pages: the Map, and what is found of what there is, level by level. Missions and Reference are for round 2. */
+/* Spyro 2's pages: the Map, and what is found of what there is, level by level. The guide's pages are in `guide.ts`. */
 type Counted = 'gems' | 'orbs';
 const COUNTED: Readonly<Record<Counted, readonly Spyro2Level[]>> = { gems: SPYRO2_PLACES.filter(spyro2HasGems), orbs: SPYRO2_PLACES.filter(({ orbs }) => orbs > 0) };
 const WITH_TALISMAN = SPYRO2_PLACES.filter(({ hasTalisman }) => hasTalisman);
@@ -39,7 +41,7 @@ const catalogue: Catalogue = {
         { kind: 'counters', id: 'by_level_talismans', title: 'Talismans by level', counters: WITH_TALISMAN.map(level => spyro2Count('talisman', level)), hideMissing: true },
     ],
     missions: [],
-    reference: [],
+    ...SPYRO2_GUIDE,
     collectibles: [],
     chips: [
         {
@@ -49,7 +51,7 @@ const catalogue: Catalogue = {
             when: { not: { at: SPYRO2_MENUS_ID } },
         },
     ],
-    flagSets: [SPYRO2_TAKEN, SPYRO2_ORBS, SPYRO2_PAID],
+    flagSets: [SPYRO2_TAKEN, SPYRO2_ORBS, SPYRO2_PAID, SPYRO2_SKILLS_DONE],
     pinCategories: [
         { id: PIN_CATEGORIES.orbs, label: 'Orbs', shownByDefault: true, icon: 'powerup', doneWord: 'Collected' },
         { id: PIN_CATEGORIES.talismans, label: 'Talismans', shownByDefault: true, icon: 'key', doneWord: 'Collected' },
@@ -57,7 +59,8 @@ const catalogue: Catalogue = {
         { id: PIN_CATEGORIES.containers, label: 'Boxes and what holds a gem', shownByDefault: true, icon: 'item' },
         { id: PIN_CATEGORIES.bottles, label: 'Life bottles', shownByDefault: true, icon: 'health', doneWord: 'Collected' },
         { id: PIN_CATEGORIES.moneybags, label: 'Moneybags', shownByDefault: true, icon: 'npc', doneWord: 'Unlocked' },
-        { id: PIN_CATEGORIES.portals, label: 'Portals', shownByDefault: true, icon: 'exit', stillAPlace: true },
+        { id: PIN_CATEGORIES.portals, label: 'Portals and ways home', shownByDefault: true, icon: 'exit', stillAPlace: true },
+        { id: PIN_CATEGORIES.whirlwinds, label: 'Whirlwinds', shownByDefault: true, icon: 'powerup', stillAPlace: true },
         { id: PIN_CATEGORIES.people, label: 'Who else talks', shownByDefault: true, icon: 'start', stillAPlace: true },
     ],
     pinRules: [],
@@ -106,6 +109,6 @@ export const spyro2Pack: GamePack = {
     title: 'Spyro 2: Ripto’s Rage!',
     world: { unitsPerMeter: 1 },
     catalogue,
-    ui: { statusStrip },
+    ui: { statusStrip, timelines: spyro2Timelines },
     describeState,
 };

@@ -29,6 +29,8 @@ import { SH_GAME_ID } from './silent-hill/addresses.js';
 import { shExtractorFor } from './silent-hill/assets.js';
 import { suikodenAssets } from './suikoden/assets.js';
 import { SUIKODEN_GAME_ID } from './suikoden/places.js';
+import { SPYRO2_GAME_ID } from './spyro-2/addresses.js';
+import { spyro2ExtractorFor } from './spyro-2/assets.js';
 import { SPYRO1_GAME_ID } from './spyro-the-dragon/addresses.js';
 import { spyro1ExtractorFor } from './spyro-the-dragon/assets.js';
 import { suikoden2Assets } from './suikoden-ii/assets.js';
@@ -59,6 +61,7 @@ const assets: PluginAssetsModule = {
         [SPYRO1_GAME_ID, () => spyro1ExtractorFor()],
         [SUIKODEN2_GAME_ID, () => suikoden2Assets],
         [FFIV_GAME_ID, () => ffivAssets],
+        [SPYRO2_GAME_ID, () => spyro2ExtractorFor()],
     ]),
 };
 export default assets;

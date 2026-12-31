@@ -1,6 +1,6 @@
 import type { Bytes } from '@mabelguide/sdk';
 import { seqlockSample, type GameMemory } from '@mabelguide/sdk/plugin';
-import { SPYRO2_LEVELS, SPYRO2_RAM, SPYRO2_TAKEN_BYTES, SPYRO2_TOLL_BYTES, SPYRO2_TOLLS } from './addresses.js';
+import { SPYRO2_LEVELS, SPYRO2_RAM, SPYRO2_SKILLS, SPYRO2_TAKEN_BYTES, SPYRO2_TOLL_BYTES, SPYRO2_TOLLS } from './addresses.js';
 
 export interface Spyro2Raw {
     readonly doing: number;
@@ -23,6 +23,8 @@ export interface Spyro2Raw {
     readonly taken: readonly number[];
     /** 1 for each thing of Moneybags' that is paid for. */
     readonly paid: readonly number[];
+    /** Not 0 for each skill point that is done. */
+    readonly skills: readonly number[];
 }
 
 const WORD = 4;
@@ -66,6 +68,7 @@ function readOnce(memory: GameMemory): Spyro2Raw | null {
         visited: bytesAt(SPYRO2_RAM.visited, SPYRO2_LEVELS),
         taken: bytesAt(SPYRO2_RAM.taken, SPYRO2_TAKEN_BYTES * SPYRO2_LEVELS),
         paid: tolls ? listed(SPYRO2_TOLLS, i => (tolls.readInt16LE(SPYRO2_TOLL_BYTES * i + 2) === 0 ? 0 : 1)) : [],
+        skills: bytesAt(SPYRO2_RAM.skills, SPYRO2_SKILLS),
     };
     return isWhole ? raw : null;
 }

@@ -26,8 +26,8 @@ export interface SpyroFaceLook {
     readonly isBothSides: boolean;
 }
 export interface SpyroFormat {
-    /** A picture's own bytes in its list, and where in them the first of its four quarters is; `before` each picture has more, in a list of its own. */
-    readonly picture: { readonly before: number; readonly bytes: number; readonly quarters: number };
+    /** A picture's own bytes in its list, and where in them the first of its four quarters is; `before` each picture has more, in a list of its own. How a see-through one is laid over what is behind it: always half and half, or as its page says. */
+    readonly picture: { readonly before: number; readonly bytes: number; readonly quarters: number; readonly lays: 'half' | 'asItsPageSays' };
     readonly world: (world: Uint8Array) => SpyroWorldParts;
     /** What a face says of itself, from where it begins. */
     readonly face: (world: Uint8Array, at: number) => SpyroFaceLook;
@@ -53,9 +53,9 @@ function groundAt(world: Uint8Array, section: number, at: { readonly coded: numb
 /** What follows a section. */
 const after = (world: Uint8Array, section: number): number => section + spyroView(world).getUint32(section, true);
 
-/** Spyro the Dragon. */
+/** Spyro the Dragon. The pages of a few pictures say added; seen from the game's own camera in Icy Flight, that came no nearer to its screen than half and half. */
 export const SPYRO_FIRST: SpyroFormat = {
-    picture: { before: 0x10, bytes: 0xa8, quarters: 8 },
+    picture: { before: 0x10, bytes: 0xa8, quarters: 8, lays: 'half' },
     world: world => {
         const [, pieces = 0, , special = 0, ground = 0, sky = 0] = spyroSections(world, 0, 6);
         return {
@@ -84,7 +84,7 @@ const PLACE_BYTES = 3 * WORD;
 
 /** Spyro 2: a short table goes before the list of pieces, and the ground comes after two more sections. */
 export const SPYRO_SECOND: SpyroFormat = {
-    picture: { before: 0, bytes: SECOND_PICTURE.bytes, quarters: 0x10 },
+    picture: { before: 0, bytes: SECOND_PICTURE.bytes, quarters: 0x10, lays: 'asItsPageSays' },
     world: world => {
         const [, pieces = 0, , , special = 0, last = 0] = spyroSections(world, 0, 6);
         const [ground = 0, sky = 0] = spyroSections(world, after(world, last) + PLACE_BYTES, 2);

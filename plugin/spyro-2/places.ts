@@ -66,32 +66,39 @@ export const spyro2Level = (number: number): Spyro2Level | undefined => byNumber
 export const spyro2Place = (id: string): Spyro2Level | undefined => byId.get(id);
 
 export const spyro2Visited = ({ id }: Spyro2Level): string => `visited_${id}`;
+/** He is through with it as far as the way on goes: what else is there to find in it is a side quest. */
+export const spyro2Over = ({ id }: Spyro2Level): string => `over_${id}`;
+/** What there is to get through: a home and the park have no end. */
+export const spyro2Ends = ({ kind }: Spyro2Level): boolean => kind !== 'home' && kind !== 'park';
 /** A level that has gems has this much of them, a speedway for its targets. */
 export const SPYRO2_GEMS_A_LEVEL = 400;
 export const spyro2HasGems = ({ kind }: Spyro2Level): boolean => kind !== 'boss' && kind !== 'park';
 /** The counts kept for each level, by what they count. */
 export const spyro2Count = (what: 'gems' | 'orbs' | 'talisman', { id }: Spyro2Level): string => `${what}_${id}`;
-/** The bits of what is taken, 32 bytes for each level; of the orbs, a byte for each; and what Moneybags is paid for, a byte for each. */
-export const [SPYRO2_TAKEN, SPYRO2_ORBS, SPYRO2_PAID] = ['taken', 'orbs_got', 'paid'];
+/** The bits of what is taken, 32 bytes for each level; of the orbs, a byte for each; what Moneybags is paid for, and which skill points are done, a byte for each. */
+export const [SPYRO2_TAKEN, SPYRO2_ORBS, SPYRO2_PAID, SPYRO2_SKILLS_DONE] = ['taken', 'orbs_got', 'paid', 'skills'];
 
 /** What Moneybags sells, by its place in the game's list, with what he asks for it. */
 export interface Spyro2Toll {
     readonly gems: number;
     readonly what: string;
+    /** Where he stands, and which of its things he is there. */
+    readonly level: string;
+    readonly thing: number;
 }
 export const SPYRO2_TOLL_LIST: ReadonlyMap<number, Spyro2Toll> = new Map([
-    [0, { gems: 200, what: 'a bridge' }],
-    [1, { gems: 100, what: 'a ride in his submarine' }],
-    [2, { gems: 200, what: 'the lift' }],
-    [3, { gems: 100, what: 'the bridge' }],
-    [4, { gems: 500, what: 'a lesson in swimming under water' }],
-    [5, { gems: 500, what: 'a lesson in climbing' }],
-    [6, { gems: 1000, what: 'a lesson in the headbash' }],
-    [7, { gems: 400, what: 'opening the wall' }],
-    [10, { gems: 400, what: 'opening the portal' }],
-    [11, { gems: 400, what: 'opening the portal' }],
-    [12, { gems: 100, what: 'opening the portal' }],
-    [18, { gems: 200, what: 'opening the portal' }],
+    [0, { gems: 200, what: 'a bridge', level: 'crystal_glacier', thing: 43 }],
+    [1, { gems: 100, what: 'a ride in his submarine', level: 'aquaria_towers', thing: 201 }],
+    [2, { gems: 200, what: 'the lift', level: 'magma_cone', thing: 39 }],
+    [3, { gems: 100, what: 'the bridge', level: 'glimmer', thing: 9 }],
+    [4, { gems: 500, what: 'a lesson in swimming under water', level: 'summer_forest', thing: 211 }],
+    [5, { gems: 500, what: 'a lesson in climbing', level: 'autumn_plains', thing: 0 }],
+    [6, { gems: 1000, what: 'a lesson in the headbash', level: 'winter_tundra', thing: 2 }],
+    [7, { gems: 400, what: 'opening the wall', level: 'summer_forest', thing: 163 }],
+    [10, { gems: 400, what: 'opening the portal', level: 'autumn_plains', thing: 3 }],
+    [11, { gems: 400, what: 'opening the portal', level: 'autumn_plains', thing: 7 }],
+    [12, { gems: 100, what: 'opening the portal', level: 'autumn_plains', thing: 6 }],
+    [18, { gems: 200, what: 'opening the portal', level: 'winter_tundra', thing: 1 }],
 ]);
 /** The moves he teaches, each by its place in that list. */
 export const SPYRO2_MOVES = [

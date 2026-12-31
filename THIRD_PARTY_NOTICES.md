@@ -34,6 +34,7 @@ RAM symbol addresses and what their values mean, how a level's file, its faces, 
 things are laid out, and the orders in what people say, in:
 - `plugin/spyro/formats.ts`
 - `plugin/spyro-2/addresses.ts`
+- `plugin/spyro-2/notes/levels.ts`
 - `plugin/spyro-2/pins.ts`
 - `plugin/spyro-2/source.ts`
 - `plugin/spyro-2/talk.ts`
@@ -45,8 +46,10 @@ Source: https://github.com/Uroogla/S2AP
 License: MIT License
 -------------------------------------------------------------------------------
 
-What a life bottle is, by the game's number, in:
+What a life bottle is, by the game's number, which level each skill point is in, and what opens each way, in:
 - `plugin/spyro-2/pins.ts`
+- `plugin/spyro-2/notes/levels.ts`
+- `plugin/spyro-2/notes/skill-points.ts`
 were derived from https://github.com/Uroogla/S2AP (MIT).
 
 MIT License

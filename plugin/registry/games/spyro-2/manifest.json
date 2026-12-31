@@ -1,0 +1,193 @@
+{
+  "schemaVersion": 1,
+  "gameId": "spyro-2",
+  "requiresStateSchema": 2,
+  "title": "Spyro 2: Ripto’s Rage!",
+  "capabilities": [
+    "location",
+    "map_2d",
+    "objectives",
+    "stats",
+    "chat_chips"
+  ],
+  "locations": {
+    "summer_forest": {
+      "name": "Summer Forest",
+      "reachedWhen": {
+        "flag": "visited_summer_forest"
+      }
+    },
+    "glimmer": {
+      "name": "Glimmer",
+      "reachedWhen": {
+        "flag": "visited_glimmer"
+      }
+    },
+    "idol_springs": {
+      "name": "Idol Springs",
+      "reachedWhen": {
+        "flag": "visited_idol_springs"
+      }
+    },
+    "colossus": {
+      "name": "Colossus",
+      "reachedWhen": {
+        "flag": "visited_colossus"
+      }
+    },
+    "hurricos": {
+      "name": "Hurricos",
+      "reachedWhen": {
+        "flag": "visited_hurricos"
+      }
+    },
+    "aquaria_towers": {
+      "name": "Aquaria Towers",
+      "reachedWhen": {
+        "flag": "visited_aquaria_towers"
+      }
+    },
+    "sunny_beach": {
+      "name": "Sunny Beach",
+      "reachedWhen": {
+        "flag": "visited_sunny_beach"
+      }
+    },
+    "ocean_speedway": {
+      "name": "Ocean Speedway",
+      "reachedWhen": {
+        "flag": "visited_ocean_speedway"
+      }
+    },
+    "crushs_dungeon": {
+      "name": "Crush’s Dungeon",
+      "reachedWhen": {
+        "flag": "visited_crushs_dungeon"
+      }
+    },
+    "autumn_plains": {
+      "name": "Autumn Plains",
+      "reachedWhen": {
+        "flag": "visited_autumn_plains"
+      }
+    },
+    "skelos_badlands": {
+      "name": "Skelos Badlands",
+      "reachedWhen": {
+        "flag": "visited_skelos_badlands"
+      }
+    },
+    "crystal_glacier": {
+      "name": "Crystal Glacier",
+      "reachedWhen": {
+        "flag": "visited_crystal_glacier"
+      }
+    },
+    "breeze_harbor": {
+      "name": "Breeze Harbor",
+      "reachedWhen": {
+        "flag": "visited_breeze_harbor"
+      }
+    },
+    "zephyr": {
+      "name": "Zephyr",
+      "reachedWhen": {
+        "flag": "visited_zephyr"
+      }
+    },
+    "metro_speedway": {
+      "name": "Metro Speedway",
+      "reachedWhen": {
+        "flag": "visited_metro_speedway"
+      }
+    },
+    "scorch": {
+      "name": "Scorch",
+      "reachedWhen": {
+        "flag": "visited_scorch"
+      }
+    },
+    "shady_oasis": {
+      "name": "Shady Oasis",
+      "reachedWhen": {
+        "flag": "visited_shady_oasis"
+      }
+    },
+    "magma_cone": {
+      "name": "Magma Cone",
+      "reachedWhen": {
+        "flag": "visited_magma_cone"
+      }
+    },
+    "fracture_hills": {
+      "name": "Fracture Hills",
+      "reachedWhen": {
+        "flag": "visited_fracture_hills"
+      }
+    },
+    "icy_speedway": {
+      "name": "Icy Speedway",
+      "reachedWhen": {
+        "flag": "visited_icy_speedway"
+      }
+    },
+    "gulps_overlook": {
+      "name": "Gulp’s Overlook",
+      "reachedWhen": {
+        "flag": "visited_gulps_overlook"
+      }
+    },
+    "winter_tundra": {
+      "name": "Winter Tundra",
+      "reachedWhen": {
+        "flag": "visited_winter_tundra"
+      }
+    },
+    "mystic_marsh": {
+      "name": "Mystic Marsh",
+      "reachedWhen": {
+        "flag": "visited_mystic_marsh"
+      }
+    },
+    "cloud_temples": {
+      "name": "Cloud Temples",
+      "reachedWhen": {
+        "flag": "visited_cloud_temples"
+      }
+    },
+    "canyon_speedway": {
+      "name": "Canyon Speedway",
+      "reachedWhen": {
+        "flag": "visited_canyon_speedway"
+      }
+    },
+    "robotica_farms": {
+      "name": "Robotica Farms",
+      "reachedWhen": {
+        "flag": "visited_robotica_farms"
+      }
+    },
+    "metropolis": {
+      "name": "Metropolis",
+      "reachedWhen": {
+        "flag": "visited_metropolis"
+      }
+    },
+    "dragon_shores": {
+      "name": "Dragon Shores",
+      "reachedWhen": {
+        "flag": "visited_dragon_shores"
+      }
+    },
+    "riptos_arena": {
+      "name": "Ripto’s Arena",
+      "reachedWhen": {
+        "flag": "visited_riptos_arena"
+      }
+    },
+    "menus": {
+      "name": "Menus"
+    }
+  },
+  "items": {}
+}

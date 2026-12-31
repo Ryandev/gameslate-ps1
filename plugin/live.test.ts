@@ -38,6 +38,9 @@ import { withoutFf9SafeNames } from './final-fantasy-ix/pack.fixtures.js';
 import { MGS_NAMED_ANYWAY } from './metal-gear-solid/guide.js';
 import { RE1_NAMED_ANYWAY } from './resident-evil-1/guide.fixtures.js';
 import { RE2_NAMED_ANYWAY } from './resident-evil-2/things.js';
+import { SPYRO2_RAM } from './spyro-2/addresses.js';
+import { seedSpyro2Console } from './spyro-2/console.fixtures.js';
+import { SPYRO2_PLACES } from './spyro-2/places.js';
 import { SPYRO1_RAM } from './spyro-the-dragon/addresses.js';
 import { seedSpyro1Console } from './spyro-the-dragon/console.fixtures.js';
 import { SPYRO1_PLACES } from './spyro-the-dragon/places.js';
@@ -346,6 +349,9 @@ it('builds live & asset bundles, preserves license headers, and decodes all PS1 
         const spyro = seedSpyro1Console();
         for (const { at } of SPYRO1_PLACES) spyro.write(SPYRO1_RAM.visited + at, 1, 1);
         expect(unread(plugin.live.packs, 'spyro-the-dragon', polled('spyro-the-dragon', 'SCUS-94228.c56eb4ee', spyro))).toEqual([]);
+        const spyro2 = seedSpyro2Console();
+        for (const { at } of SPYRO2_PLACES) spyro2.write(SPYRO2_RAM.visited + at, 1, 1);
+        expect(unread(plugin.live.packs, 'spyro-2', polled('spyro-2', 'SCUS-94425.cdc0917c', spyro2))).toEqual([]);
 
         for (const pack of plugin.live.packs.map(asRead)) {
             expect(checkCatalogue(pack.catalogue), pack.id).toEqual([]);
