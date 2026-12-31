@@ -1,5 +1,6 @@
 import type { Bytes } from '@mabelguide/sdk';
 import { seqlockSample, type GameMemory } from '@mabelguide/sdk/plugin';
+import { bof4DeedsIn, type Bof4Deeds } from './feats.js';
 import { BOF4_CAMPS, BOF4_DRAGONS, BOF4_FIGHTER, BOF4_MODE, BOF4_NO_MAP, BOF4_NOBODY, BOF4_ONE, BOF4_RAM, BOF4_RECORD, BOF4_SAVE, BOF4_WALKER, BOF4_WALKERS } from './addresses.js';
 
 /* What one sample reads out of the console, before anything is made of it. */
@@ -44,6 +45,7 @@ export interface Bof4Raw {
     /** A bit for each chest that is opened, and for each hidden thing that is found. */
     readonly chests: readonly number[];
     readonly finds: readonly number[];
+    readonly deeds: Bof4Deeds;
 }
 
 const at = (address: number): bigint => BigInt(address >>> 0);
@@ -113,6 +115,7 @@ function readOnce(memory: GameMemory): Bof4Raw | 'title' | null {
     const fighters = mode.readUInt16LE(0) === BOF4_MODE.battle ? memory.read(at(BOF4_RAM.fighters), BOF4_FIGHTER.count * BOF4_FIGHTER.bytes) : undefined;
     if (fighters === null) return null;
     const inFight = fighters ? fightersIn(fighters) : new Map<number, Vitals>();
+    const held = heldIn(save);
     const isThere = loaded.readUInt16LE(0) === map && leader.readUInt8(0) < BOF4_WALKERS;
     return {
         mode: mode.readUInt16LE(0), map, section: where.readUInt8(2),
@@ -120,10 +123,11 @@ function readOnce(memory: GameMemory): Bof4Raw | 'title' | null {
         party: party.map(person => ({ ...person, ...inFight.get(person.who) })),
         zenny: save.readUInt32LE(BOF4_SAVE.zenny),
         minutes: save.readUInt32LE(BOF4_SAVE.hours) * MINUTES + save.readUInt8(BOF4_SAVE.minutes),
-        held: heldIn(save),
+        held,
         marks: bytesOf(save, BOF4_SAVE.marks, BOF4_SAVE.markWords * 4),
         chests: bytesOf(save, BOF4_SAVE.chests, BOF4_SAVE.chestBytes),
         finds: bytesOf(save, BOF4_SAVE.finds, BOF4_SAVE.findBytes),
+        deeds: bof4DeedsIn(save, save.readUInt32LE(BOF4_SAVE.hours), held),
     };
 }
 

@@ -69,5 +69,21 @@ export function seedBof4Console(mode: number = BOF4_MODE.field) {
     /* a chest and a hidden thing, each by its number */
     save(BOF4_SAVE.chests + 0x15, 1, 0x08);
     save(BOF4_SAVE.finds + 5, 1, 0x02);
+    /* what the masters count, no two alike */
+    save(BOF4_SAVE.hits, 1, 17);
+    save(BOF4_SAVE.combo, 4, 70_001);
+    save(BOF4_SAVE.blow, 4, 5002);
+    save(BOF4_SAVE.fights, 4, 298);
+    save(BOF4_SAVE.kinds, 1, 0x81);
+    save(BOF4_SAVE.kinds + BOF4_SAVE.kindBytes - 1, 1, 0x10);
+    save(BOF4_SAVE.fishing.at, 2, 300);
+    save(BOF4_SAVE.fishing.at + (BOF4_SAVE.fishing.count - 1) * 2, 2, 41);
+    for (const home of [0, BOF4_SAVE.faeries.count - 1]) save(BOF4_SAVE.faeries.at + home * BOF4_SAVE.faeries.bytes, 1, 3);
+    /* the first master has given twice, and the last all there is */
+    save(BOF4_SAVE.gave, 1, 2);
+    save(BOF4_SAVE.gave + BOF4_SAVE.masters - 1, 1, 0xff);
+    /* the third shape is there, and the sixth is there and has grown */
+    save(BOF4_SAVE.shapes.at + 2 * BOF4_SAVE.shapes.bytes, 1, 0x01);
+    save(BOF4_SAVE.shapes.at + 5 * BOF4_SAVE.shapes.bytes, 1, 0x81);
     return psx;
 }

@@ -1,4 +1,4 @@
-import type { Condition, Walkthrough } from '@mabelguide/sdk';
+import { guardNotNull, type Condition, type Walkthrough } from '@mabelguide/sdk';
 import { bof4MarkSet, type Bof4Mark } from './marks.ts';
 
 /*
@@ -291,3 +291,10 @@ export const BOF4_WALKTHROUGH: Walkthrough = {
         steps: steps.map(one => ({ id: one.id, title: one.title, text: one.text, locationId: one.at, ...told(one), done: over(one) })),
     })),
 };
+
+/** Whether the story is past a step, by its short name. */
+export function bof4Over(id: string): Condition {
+    const step = BOF4_STEPS.find(s => s.id === `step_${id}`);
+    guardNotNull(step, () => `no step ${id}`);
+    return bof4MarkSet(step.mark);
+}

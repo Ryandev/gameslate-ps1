@@ -4,17 +4,17 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Breath of Fire IV](README.md) | `SLUS-01324.33c88cff` (attract) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, notes | items (full)+gear; missions (main) | ref (4), chips |
+| [Breath of Fire IV](README.md) | `SLUS-01324.33c88cff` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, POIs, auto-hide, notes | items (full)+gear; missions (main+side+collectibles) | ref (2), chips |
 
-**2 stars: 40%**
+**2.5 stars: 45%**
 
-Map 11 of 27, Items 5 of 9, Missions 0 of 7, Manual 4 of 14, Chat 1 of 3
+Map 12 of 27, Items 5 of 9, Missions 0 of 7, Manual 4 of 14, Chat 1 of 3
 
 Not in this game: 3D tilt (Each place is drawn flat, seen from above); Height shading (Each place is drawn flat, with its height painted in); Enemies (Nearly every enemy is met at random, and is not there to see before the fight); Enemy pictures (Nearly every enemy is met at random, and is not there to see before the fight); Rivals and other players (Nobody races you); Timeline or best results (Nothing in the game happens at a set time)
 
 <!-- mabel:game-support:end -->
 
-The disc, all its places on the Map with their treasure, the story step by step, the masters, and what is read beside the game. `docs/specs/breath-of-fire-iv.md` has the criteria.
+The disc, all its places on the Map with their treasure and shops, the story step by step, the masters as side quests, and what is read beside the game. `docs/specs/breath-of-fire-iv.md` has the criteria.
 
 ## Builds & Asset Extraction
 
@@ -39,6 +39,7 @@ sectors, 24,373 have no sum, as is usual, and none has a wrong one.
 |---|---|---|
 | The disc's own program, read here | - | The layout of the maps, the ground rules, the ways out, the lists of what is held, and which addresses the program uses |
 | [plaught-armor/bof4-recomp](https://github.com/plaught-armor/bof4-recomp) at `8906ac0`, its `docs/` | GPL-3.0 | Facts only: where values are kept in memory, and which routine to read. No code |
+| [nadiv/bof4-recomp](https://github.com/nadiv/bof4-recomp) at `e008194`, its `docs/` | GPL-3.0 | Facts only: which counters the masters look at, then compared with thirteen saves. No code |
 | [glitch-in-the-herring/bof4-notes](https://github.com/glitch-in-the-herring/bof4-notes) at `f668731` | CC BY-SA 4.0 | Facts only: a character's record and who fights, which agree with the ones above; the order of the masters, and in which file what each asks is, then read there. No text |
 | [ChimeraGaming/BreathOfFireKnowledgeBase](https://github.com/ChimeraGaming/BreathOfFireKnowledgeBase) at `0b716d7` | Text CC BY 4.0, code MIT | Facts only: that each list of what is held has another party's behind it, then read in the program; what each master counts |
 | [rages4calm/BreathOfFire4PSXRecomp](https://github.com/rages4calm/BreathOfFire4PSXRecomp) at `e196218` | PolyForm Noncommercial 1.0.0 | Numbers only: how many chests there are, and in which order the story's marks are set, by which the steps here were checked. No text and no code |
@@ -58,6 +59,9 @@ Names of places are the game's own, as its World Map writes them ("N.Chamba").
 - **Outline:** the ground one can come to by the game's own rules, with its heights.
 - **Pins:** ways out, with where they lead, and treasure: 167 marks for chests and bags and 40 for hidden things, each read from the map that has it. What the game puts in a clearing
   by the road by chance has no mark and no pin.
+- **Shops, inns and fish traders:** one pin each where they stand, with what they sell or swap, read from the disc's own lists. Goods that change with the story change on the pin. A shop that
+  only a scene opens, and those of the faerie village, have none.
+- **The lift in the last castle:** it asks for a floor and a scene takes you there, so the hall round it has a pin for each of its three doors and none for the lift, nor for the walled-off end behind it.
 - **Which way is up:** the map lies as the game's cells do. The game's own view is turned an eighth from that and the player can turn it, so what is up on its screen is mostly to a corner here.
 
 ## What is read, and how it is known
@@ -74,13 +78,18 @@ Names of places are the game's own, as its World Map writes them ("N.Chamba").
 | Facing | `+0x4c`, 0 to 7, 0 up on the Map, clockwise | program; run: all four ways of the pad, which are 45, 135, 225 and 315 degrees here | yes |
 | Who is in the party | `0x8011ad88`, 6 bytes | documented; run: Nina alone, then Nina and Ryu | yes |
 | HP and AP, now and at most | `+0x14`, `+0x18`, `+0x38`, `+0x3c` of a record at `0x8011a94c`, `0x98` each | documented; run: 301 / 301 and 21 / 21, and 175 / 230 after a fight | yes |
-| HP and AP in a fight | six places at `0x801c79b8`, `0x1a4` each: a copy of the record at `+0x9c`; the fight goes on while bit 0 of any place's first byte is on | documented twice (bof4-recomp, bof4-notes); run: 230 fell to 175 there as the screen did, 13 seconds before the record. Not seen: somebody fallen, AP spent, a dragon's shape | yes |
-| Level and what is worn | `+0xa`, two bytes; `+0x80` to `+0x82` | documented; run: level 5, Baton (weapon 32), Fancy Dress (armor 32) and Hairband (2), as the Status page has them. Which of the first two is the weapon is told by the other six records, whose numbers are a sword for one with a sword only this way round. Not seen: a change of gear, a level over 255 | yes |
-| Zenny | `0x8011ad80` | documented; run: 500, and 512 after a fight's 12 | yes |
-| Time | `0x8011ad90` hours, `0x8011ad94` minutes | documented; run: 0:06 and 0:07. Not seen: an hour | yes |
-| What is held | five lists from `0x8011ad98`; 128 places each, the last 24 | program; run: Healing Herb 3 (1), Aurum 1 (35), King's Sword 1 (weapon 1), and 128 places. Not seen: armor, the rest, what the story gives | yes |
-| Which chests are opened, which hidden things are found | `0x8011b63c`, 22 bytes; `0x8011b65c`, 6 bytes | program: the routine that opens a chest sets its bit. No run has opened one | no |
-| The story's marks | `0x8011b7d0`, a word for each part | documented; run: the first went on in the scene where the King's Sword is given. No other seen | yes |
+| HP and AP in a fight | six places at `0x801c79b8`, `0x1a4` each: a copy of the record at `+0x9c`; the fight goes on while bit 0 of any place's first byte is on | documented twice (bof4-recomp, bof4-notes); run: 230 fell to 175 there as the screen did, 13 seconds before the record. Laptop: AP 142 to 137 by a spell and HP 1108 to 1209 by it; two fallen at 0, and 1 HP after the fight for one of them; a dragon's shape with its own HP, 1813 | yes |
+| Level and what is worn | `+0xa`, two bytes; `+0x80` to `+0x82` | documented; run: level 5, Baton (weapon 32), Fancy Dress (armor 32) and Hairband (2), as the Status page has them. Which of the first two is the weapon is told by the other six records, whose numbers are a sword for one with a sword only this way round. Laptop: weapon 12 to 4 and other 5 to 3 as they were put on; Ryu from level 2 to 3, with 254 to 284 HP and 7 to 9 AP. Not seen: a level over 255 | yes |
+| Zenny | `0x8011ad80` | documented; run: 500, and 512 after a fight's 12. Laptop: 2064 to 1814 in a shop, 24150 to 24390 by a fight | yes |
+| Time | `0x8011ad90` hours, `0x8011ad94` minutes | documented; run: 0:06 and 0:07. Thirteen saves: up to 74:36, as each save's own title has it | yes |
+| What is held | five lists from `0x8011ad98`; 128 places each, the last 24 | program; run: Healing Herb 3 (1), Aurum 1 (35), King's Sword 1 (weapon 1), and 128 places. Laptop: Ammonia 12 to 13 as one was bought, Healing Herb 44 to 43 to 42 as two were used, HP 1899 to 2199 to 2400 with them, and what was worn going back to its list | yes |
+| Which chests are opened, which hidden things are found | `0x8011b63c`, 22 bytes; `0x8011b65c`, 6 bytes | program: the routine that opens a chest sets its bit. Laptop: a chest at Chedo and a hidden thing in the last castle, each of which set its own bit and no other | yes |
+| The story's marks | `0x8011b7d0`, a word for each part | documented; run: the first went on in the scene where the King's Sword is given. Laptop: two steps of the story ended as they were done | yes |
+| What the masters look at | `0x8011b61c` (32 bytes, a bit for each kind of enemy), `0x8011b67c` fights, `0x8011b694` hits, `0x8011b734` damage in a combo, `0x8011b760` in one hit, `0x8011b95c` fishing (30 of 2 bytes), `0x8011b9fc` faeries (20 of 40 bytes) | documented; laptop: the fights rose by one with each fight. Thirteen saves: no master has given more than these allow, but for two in one save | yes |
+| How many gifts each master has given | `0x8011b6a2`, 11 bytes, `0xff` after the last | documented; the saves above | yes |
+| The dragon's shapes | `0x8011b8d8`, 6 of 6 bytes: bit 0 of the first says it is there, its HP and most HP at 2 and 4 | laptop: the four in the fight's own list in one save, all six in another, by name and in this order; in a third, the one whose bit 7 is on has another name (Mammoth for Behemoth) | yes |
+
+"Laptop" is a run of the emulator's core alone on the laptop, with no window and no sound, from a save that somebody shared; each value was read beside the picture of the same moment.
 
 ## Vitals, Inventory, Missions & Reference
 
@@ -91,24 +100,47 @@ Names of places are the game's own, as its World Map writes them ("N.Chamba").
   the one who leads, is said nowhere.
 - **A step done early:** most scripts ask for no other mark, so each step but a chapter's last was tried before its turn: Next stays where it is (`story.test.ts`). Two chapters can have their last step
   done first; those wait for the step before.
-- **Reference:** what can be had only for a time, said while it is there; the masters, with what each wants to see and how much of it, from the disc; what is worth a trip; How to Play.
+- **Masters:** each is a side quest from when the story has been there: what they want to see, how much of it the player has, and a step for each gift.
+- **Dragon shapes:** a set of six, each named once the game has it.
+- **While you can:** the one chest that the disc takes away for good is a side quest, ticked when it is opened and missed once it can't be.
+- **Reference:** what is worth a trip, the stalls that go among it; How to Play.
+
+## Caveats
+
+What is shown though no screen has borne it out, with the test that holds what can be held:
+
+- **The story as a whole (untested):** nobody has played it beside Mabel. `saves.test.ts` holds that in thirteen saves, from the first minutes to the last castle, Next has no open step behind it, and
+  `story.disc.test.ts` that each step's mark is set in its place.
+- **A master's gift as it is given (untested):** the steps tick by the game's own count of gifts, which `saves.test.ts` holds against what each has earned.
+- **Hits, damage, kinds of enemy, fishing points and faeries (untested):** nowhere on a screen that was looked at. The same test holds them.
+- **Three chests that no save has opened (untested):** marks 110, 120 and 121. `places.disc.test.ts` holds that each has a pin and a mark of its own.
+- **What a shop sells after the story has changed it (untested):** one shop's list was compared with its screen. `lists.test.ts` holds how the time is chosen, and `places.disc.test.ts` the rest.
 
 ## Limitations
 
-- **Not tracked:** which treasure is taken. Its marks are given once a run has shown one go on.
 - **Not tracked:** what `9` of what the game is doing means. Nothing is read then.
 - **Not shown:** the World Map (left out on purpose: the Map says "On the World Map" there).
-- **Not shown:** how far one is with a master, the faerie village, fish caught, and whose pupil anybody is. The masters and trips don't tick.
+- **Not shown:** the faerie village, each kind of fish caught, whose pupil anybody is, and where a dragon's shape is to be had. Trips don't tick.
 - **Not shown:** Lyta's fourth gift, for a level the disc's own list there doesn't have.
 - **Not shown:** ten rooms of six maps (`BOF4_LEFT_OUT`), to which nothing leads: their lists point outside the file, or there is next to nothing to see.
 - **Not shown:** where two ways out lead. Two doors (in Ludia's shop and the tent on the Plains) say no more, for the disc has them lead to the very room they are in.
 - **Can be wrong:** the story's advice, how to win and what helps. It is from the enemies' own records on the disc and the people's words; no whole story has been played beside it.
 - **Can be wrong:** what else can be missed for good. Only what the disc's own lists take away is told; what an enemy drops wasn't looked at.
 - **Can be wrong:** when somebody is first named. The game counts one as along a while before the player meets them, and the party's block then has their name.
+- **Can be wrong:** how far one is with Stoll. They count the different things in the bag, which comes and goes.
+- **Can be wrong:** what no run has shown ([Caveats](#caveats)).
 - **Can be wrong:** a gate that opens. A map the game changes as it runs (a gate that opens) is drawn as the file has it.
 
 ## Verification
 
+- **2026-12-31, live on the PC, from a shared save** (RetroArch, headless, silent; 53 hours, on the World Map): into Chedo, a fight as a dragon and a chest, by presses written before it. Each change
+  the reader gave had its picture: AP 176 to 134 and HP 2400 to 3600 as Ryu changed, 3426 after a blow, 2400 again at the end; Nina's 1526, 1244, 1294; 152891 to 153211 zenny; fights 1014 to 1015;
+  Healing Herb 44 to 45 from the winnings; and the chest's Taser 3 to 4 with its own mark and no other.
+- **2026-12-31, on the laptop, from shared saves:** thirteen saves out of the Internet Archive's copy of GameFAQs' (`game-faqs-saves-2024-09-05`), 0:06 to 74:36 on their clocks. They are nobody's here
+  and are not in this repo; `saves.test.ts` reads them where `BOF4_SAVES` names a folder of them. Played from them: at the start, rooms, three fights and a level gained; at 12 and 14 hours, a shop, gear, a
+  spell, two steps of the story and fights, one as a dragon and one in which Ryu fell; at 52 and 53 hours, a chest, a hidden thing, two herbs used, and fights in the last castle in which two fell.
+  Their files there and sha1: 0:33 `22470` `9bad83634e878ab54f0773a12fefe74f48a4cc45`; 12:31 and 14:05 `674` `024df99d4a455743185bedabc88648cecaeb668e` and `9d1a45d7f90033717691330d780778abb25e27bf`;
+  52:27 `842` `e806b7a2280358240a2d1cf8da69120bd28ec838`; 53:48 `807` `09ca28a14538aacfdb21e67ec0287efde9bd2ed7`, the one played on the PC too.
 - **2026-12-31, live on the PC** (RetroArch, headless; the disc above): eight starts of a new game, with no save. Six reached Nina's first steps at Crash: one walked all four ways, two opened the menu, one left
   for the World Map, where the game writes "Crash" and "Cliff" as this Map does. The menu changed the reader: with it open nothing was read. The last run
   walked a clearing by the road and fought twice: it showed that HP in a fight is kept elsewhere, and that the map's number goes away with the winnings (BOF4-13).

@@ -4,6 +4,7 @@ import { openPsxDisc } from '../psx-iso.js';
 import { BOF4_BUILD } from './addresses.js';
 import { Bof4Disc, type Bof4Map } from './disc.js';
 import { readBof4Ground, type Bof4Start } from './ground.js';
+import type { Bof4Keeper } from './keepers.js';
 import { bof4Layer, bof4Picture, type Bof4Drawn, type Bof4Level } from './map.js';
 import { BOF4_LEFT_OUT, BOF4_PLACES, type Bof4Place } from './places.js';
 import { bof4MapName } from './map-number.js';
@@ -18,6 +19,8 @@ import { bof4LootName } from './treasure.js';
 const SERIAL = /^SL(?:US-01324|ES-\d{5}|PS-\d{5}|PM-\d{5})\./;
 const PICTURE = 'picture-';
 const HYSTERESIS_MS = 250;
+/** As far as one stands from somebody over a counter, in cells. */
+const COUNTER = 2;
 
 type Section = [first: ReturnType<Bof4Map['block']['floor']>, ...rest: ReturnType<Bof4Map['block']['floor']>[]];
 const sectionsOf = (map: Bof4Map): Section[] =>
@@ -62,9 +65,13 @@ function roomLevels(disc: Bof4Disc, place: Bof4Place, { names, starts }: Survey,
     const name = `${place.name}${names.get(key)?.after ?? ''}`;
     const prizes = map.treasures(number, section.length).map(t => ({ ...t, holds: bof4LootName(disc.names, t.loot) }));
     const shared = { place, file: map.file, map: map.id, section: number, exits: map.exits(number), names, figures: map.there(number).flatMap(t => bof4FigureOf(map.program, t) ?? []) };
-    return readBof4Ground(map.block, section, starts.get(key) ?? []).filter(({ walked }) => walked.includes(1)).map((ground, level): Bof4Level => {
+    const grounds = readBof4Ground(map.block, section, starts.get(key) ?? []).filter(({ walked }) => walked.includes(1));
+    /* the list doesn't say on which floor somebody stands: the first where one can come up to them */
+    const floorOf = ({ x, z }: Bof4Keeper['at']): number => Math.max(0, grounds.findIndex(({ walked, width }) => walked.some((is, cell) => is === 1 && Math.abs((cell % width) - x) + Math.abs(Math.floor(cell / width) - z) <= COUNTER)));
+    const keepers = map.keepers(number, disc.stock, disc.names).map(k => ({ ...k, on: floorOf(k.at) }));
+    return grounds.map((ground, level): Bof4Level => {
         const floors = section.filter(f => f.cells === ground.floor.cells).map(f => f.number);
-        return { ...shared, level, name: level === 0 ? name : `${name}, floor ${level + 1}`, ground, floors, prizes: prizes.filter(({ floor }) => floors.includes(number + floor)) };
+        return { ...shared, level, name: level === 0 ? name : `${name}, floor ${level + 1}`, ground, floors, prizes: prizes.filter(({ floor }) => floors.includes(number + floor)), keepers: keepers.filter(({ on }) => on === level) };
     });
 }
 

@@ -3,10 +3,12 @@ import { BOF4_RAM, BOF4_SAVE } from './addresses.js';
 import { openRom, ROM, wholeGame } from './disc.fixtures.js';
 import { Bof4Disc } from './disc.js';
 import { BOF4_HELD_LISTS, BOF4_NAMES } from './names.js';
-import { BOF4_MASTERS } from './on-the-side.js';
+import { BOF4_MASTERS, BOF4_SHAPES } from './masters.js';
+import { BOF4_LUDIA_CHEST } from './on-the-side.js';
 import { BOF4_PLACES } from './places.js';
 import type { Bof4Program } from './program.js';
 import { BOF4_STEPS, type Bof4Step } from './story.js';
+import { BOF4_CHESTS_SET } from './treasure.js';
 
 /* The story and the lists held to the player's own disc. */
 const [SETS, CLEARS] = [0x3d, 0x3e];
@@ -65,5 +67,17 @@ describe('Breath of Fire IV’s story, on the disc', () => {
         const written = (marks: readonly number[], size: number): number[] => marks.flatMap(m => Array.from({ length: size }, (_, i) => (m >> (8 * i)) & 0xff));
         const missing = BOF4_MASTERS.filter(({ at, marks }) => !(BOF4_PLACES.find(p => p.id === at)?.files ?? []).some(file => [1, 2, 4].some(size => marks.every(m => m < 2 ** (8 * size)) && has(disc.map(file).program, written(marks, size)))));
         expect(missing.map(m => m.name)).toEqual([]);
+    }, wholeGame);
+
+    it.runIf(ROM)('BOF4-23: calls each shape what the disc does, and what it does once it has grown', () => {
+        const { names } = new Bof4Disc(openRom());
+        const SKILLS = 4;
+        for (const { skill, name, grown } of BOF4_SHAPES) expect([names.find(SKILLS, skill), ...(grown ? [names.find(SKILLS, skill + 1)] : [])]).toEqual([name, ...(grown ? [grown] : [])]);
+    });
+
+    it.runIf(ROM)('BOF4-17: the chest told of as going away is the one in Ludia by night, and only there', () => {
+        const disc = new Bof4Disc(openRom());
+        const holds = BOF4_PLACES.flatMap(p => p.files.filter(file => disc.map(file).block.sections().some(floors => floors[0] && disc.map(file).treasures(floors[0].number, floors.length).some(t => t.set === BOF4_CHESTS_SET && t.mark === BOF4_LUDIA_CHEST))).map(() => p.id));
+        expect(holds).toEqual(['ludia-night']);
     }, wholeGame);
 });

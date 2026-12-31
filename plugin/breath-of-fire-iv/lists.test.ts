@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { buildBof4Part } from './assets.js';
 import { BOF4_PARTS } from './addresses.js';
 import { Bof4Disc } from './disc.js';
-import { discOf, mapBytes, namesBytes, OPEN, programBytes, EXIT, type MadeUpFloor, type MadeUpLists } from './files.fixtures.js';
+import { discOf, mapBytes, namesBytes, OPEN, programBytes, stockBytes, EXIT, type MadeUpFloor, type MadeUpLists } from './files.fixtures.js';
+import { bof4KeepersOf, BOF4_STOCK } from './keepers.js';
 import { bof4IdOf, bof4PlaceOf } from './places.js';
 import { Bof4Program } from './program.js';
 import { bof4RoomNames, bof4WayOut, inWalkingOrder, type Bof4RoomKind } from './rooms.js';
@@ -124,6 +125,44 @@ describe('BOF4-11: what can be picked up', () => {
         expect(pins.map(p => [p.collectedBy, p.hiddenWhen])).toEqual([[undefined, undefined], [taken, taken], [taken, { not: taken }], [found, found], [found, { not: found }]]);
         /* what it holds isn't said until it is taken */
         expect(pins[1]).toMatchObject({ context: 'Holds thing 1.', contextRevealWhen: taken });
+    });
+});
+
+describe('BOF4-22: who sells, swaps and keeps an inn', () => {
+    const { shops, fish } = stockBytes();
+    const stock = { shops: new Bof4Program('shops', shops, BOF4_STOCK.shops.at), fish: new Bof4Program('fish', fish, BOF4_STOCK.fish.at) };
+    /* a kind of record, where they stand, and which list of stock is theirs */
+    const keeper = (kind: number, x: number, z: number, which: number): number[] => [kind, 9, 9, x, z, 9, 9, 9, 9, 9, 9, 9, which];
+    const keepersIn = (there: readonly number[]) => bof4KeepersOf(programOf({ there }), thereIn(there), stock, new Bof4Names(namesBytes()));
+
+    it('has each where they stand, with what they have by the disc’s own names', () => {
+        expect(keepersIn([...keeper(5, 4, 6, 0), ...keeper(5, 5, 6, 1), ...keeper(6, 1, 2, 7), ...keeper(21, 3, 3, 6), ...keeper(1, 8, 8, 0), LAST])).toEqual([
+            { trade: 'shop', at: { x: 4, z: 6 }, has: ['thing 1', 'weapon 1'], goneWhen: undefined },
+            { trade: 'shop', at: { x: 5, z: 6 }, has: ['armor 1'], goneWhen: undefined },
+            { trade: 'inn', at: { x: 1, z: 2 }, has: [], goneWhen: undefined },
+            { trade: 'fish', at: { x: 3, z: 3 }, has: Array.from({ length: 8 }, () => 'other 1 for 3 something and 1 something'), goneWhen: undefined },
+        ]);
+    });
+    it('is one where the list has them for two answers, and is gone with the last', () => {
+        const either = [IF, ...story(1, 1), ...keeper(5, 4, 6, 0), END, IF, ...story(1, 2), ...keeper(5, 4, 6, 0), END, LAST];
+        expect(keepersIn(either).map(k => k.goneWhen)).toEqual([{ all: [{ not: mark(1, 1) }, { not: mark(1, 2) }] }]);
+        /* the same spot with other stock is another shop, for another time */
+        const [before, after] = keepersIn([IF, ...story(1, 1), ...keeper(5, 4, 6, 0), ELSE, ...keeper(5, 4, 6, 1), END, LAST]);
+        expect([before?.has, before?.goneWhen, after?.has, after?.goneWhen]).toEqual([['thing 1', 'weapon 1'], { not: mark(1, 1) }, ['armor 1'], mark(1, 1)]);
+    });
+    it('is a pin that says what they have', () => {
+        const o = OPEN;
+        const room: MadeUpFloor = { tiles: [[0, 0]], cells: [[o, o, o, EXIT], [o, o, o, o]] };
+        const there = [...keeper(5, 1, 1, 1), ...keeper(6, 2, 1, 0), ...keeper(21, 0, 1, 0), LAST];
+        const disc = new Bof4Disc(discOf({ D033: mapBytes([[room]], [[{ map: 1, section: 0, at: [3, 0], count: 1 }]], { there }) }));
+        const place = buildBof4Part('near-dam', disc).find(out => out.kind === 'location');
+        guardNotNull(place, 'no place');
+        const pins = place.location.map?.layers.flatMap(l => l.landmarks).filter(p => p.category === 'trade') ?? [];
+        expect(pins.map(p => [p.id, p.label, p.world, p.context?.slice(0, 40)])).toEqual([
+            ['shop_d033-0-0_0', 'Shop', [1.5, 0, 1.5], 'Sells armor 1.'],
+            ['inn_d033-0-0_1', 'Inn', [2.5, 0, 1.5], undefined],
+            ['fish_d033-0-0_2', 'Fish trader', [0.5, 0, 1.5], 'Gives other 1 for 3 something and 1 some'],
+        ]);
     });
 });
 

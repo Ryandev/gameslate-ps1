@@ -4,6 +4,8 @@ import { BOF4_CAMPS } from './addresses.js';
 import { openRom, ROM, wholeGame } from './disc.fixtures.js';
 import { Bof4Disc } from './disc.js';
 import { BOF4_ALL_GROUPS } from './evidence.js';
+import { bof4Gave } from './feats.js';
+import { BOF4_MASTERS } from './masters.js';
 import { bof4Pack } from './pack.js';
 import { BOF4_PLACES } from './places.js';
 import { savesIn, SAVES, type Bof4SharedSave } from './saves.fixtures.js';
@@ -74,4 +76,14 @@ describe.runIf(SAVES !== undefined)('Breath of Fire IV: saves of other players',
         expect(strays).toEqual([]);
         expect(new Set(saves.flatMap(s => taken(s.raw.chests))).size).toBeGreaterThan(100);
     }, wholeGame);
+
+    it('BOF4-16: each master has given no more than what the game counted allows', () => {
+        /* what is in the bag comes and goes */
+        const masters = BOF4_MASTERS.map((m, i) => ({ ...m, i })).filter(m => m.wants !== 'bag');
+        const wrong = saves.flatMap(({ name, raw }) => masters.flatMap(({ name: who, wants, marks, i }) => (bof4Gave(raw.deeds.gave[i] ?? 0, marks.length) <= marks.filter(m => raw.deeds.feats[wants] >= m).length ? [] : [`${name} ${who}`])));
+        /* one save has two that can't be: nobody knows how it was played */
+        expect(wrong).toEqual(['27892-0-us.dat Kryrik', '27892-0-us.dat Bunyan']);
+        const given = saves.map(({ raw }) => masters.filter(({ i }) => (raw.deeds.gave[i] ?? 0) > 0).length);
+        expect([Math.min(...given), Math.max(...given)]).toEqual([0, masters.length]);
+    });
 });

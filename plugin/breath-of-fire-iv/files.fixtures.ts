@@ -1,3 +1,4 @@
+import { BOF4_STOCK } from './keepers.js';
 import { BOF4_GAME_PROGRAM, BOF4_HEADERS, BOF4_NAMES, BOF4_PARTS } from './addresses.js';
 
 /* Made-up files in the disc's own layouts: nothing of the game's is here. */
@@ -179,10 +180,21 @@ export function namesBytes(): Uint8Array {
     return out.bytes;
 }
 
+/** Every shop sells `thing 1` and `weapon 1`, but the second, which has only `armor 1`; every fish trader gives `other 1` for two kinds of fish, three and one. */
+export function stockBytes(): { shops: Uint8Array; fish: Uint8Array } {
+    const [shops, fish] = [new Writer(BOF4_STOCK.shops.count * BOF4_STOCK.shops.bytes), new Writer(BOF4_STOCK.fish.count * BOF4_STOCK.fish.bytes)];
+    for (let i = 0; i < BOF4_STOCK.shops.count; i++) shops.u8(i * BOF4_STOCK.shops.bytes, ...(i === 1 ? [1, 0, 1, 2] : [2, 0, 1, 0, 1, 1]));
+    for (let at = 0; at < fish.bytes.length; at += 8) fish.u8(at, 1, 3, 0, 0xff, 1, 3, 0, 1);
+    return { shops: shops.bytes, fish: fish.bytes };
+}
+
 export function discOf(maps: Readonly<Record<string, Uint8Array>>) {
     const files = new Map(Object.entries(maps).map(([file, bytes]) => [`BIN/WORLD/AREA${file}.EMI`, bytes]));
     files.set(BOF4_GAME_PROGRAM.path, gameBytes());
     files.set(BOF4_NAMES.path, emi(Array.from({ length: BOF4_NAMES.part + 1 }, () => ({ to: 1, bytes: namesBytes() }))));
+    const stock = stockBytes();
+    files.set(BOF4_STOCK.shops.path, emi([{ to: BOF4_STOCK.shops.at, bytes: stock.shops }]));
+    files.set(BOF4_STOCK.fish.path, emi([{ to: BOF4_STOCK.fish.at, bytes: stock.fish }]));
     const names = [...files.keys()];
     return {
         findFile: (path: string) => {

@@ -27,11 +27,15 @@ On the maintainer's list of games to add. Every place from the disc, the story, 
   takes back. A step and its chapter are told once the step before is over. One done before its turn leaves Next where it is.
 - **BOF4-15** A step says where to go and the one trick, never what happens there. It names somebody only once the player has met them, and no title names anybody. Who the other
   traveller is, is said nowhere.
-- **BOF4-16** Ref has the masters, with where each lives, what they want to see and how much of it, as the disc has it; and what is worth a trip. Each is told once the story has been there.
-- **BOF4-17** What goes away is told while it can still be had, and no longer. Only what the disc's own lists take away counts.
+- **BOF4-16** Each master is a side quest: where they live, what they want to see, how much of it for each gift, as the disc has it, how much of it the player has, and which gifts they have
+  given. Ref has what is worth a trip. Each is told once the story has been there.
+- **BOF4-17** What goes away is told while it can still be had. The one chest that goes is a side quest: ticked when it is opened, and missed once it can't be. Only what the disc's own lists take away counts.
 - **BOF4-18** What can be held is shown in the game's own lists, by the names the disc gives, while it is held.
 - **BOF4-19** The line at the top says where, who leads and their HP, and the zenny; nothing on the title. No place's name names one of the party.
 - **BOF4-20** A place counts as come to once a step that ends there is over, so a save played without Mabel names those places too.
 - **BOF4-21** Saves that other players shared, from the first minutes to the last castle, read as the game wrote them: the hours and the level are the ones
   in its own list of saves, everybody in the party is there, and so in a tent. No step before the one Next gives is open, whatever a player went past, and
   each chest and hidden thing they took is one with a pin.
+- **BOF4-22** A shop, an inn and a fish trader have a pin where they stand, which says what is sold or swapped there, read from the disc; one whose goods change with the story has the
+  goods of that time, and one the story takes away is gone.
+- **BOF4-23** The shapes a dragon can take are a set of six, each ticked when the game has it. The five that come later have no name until then.

@@ -43,7 +43,7 @@ export const [BOF4_WALKERS, BOF4_ONE] = [3, 65536];
 
 /** From the start of what a save keeps. */
 export const BOF4_SAVE = {
-    bytes: 0xf50,
+    bytes: 0x13d0,
     records: 0, recordBytes: 0x98, recordCount: 7,
     zenny: 0x434, party: 0x43c, partySlots: 6,
     /** Read: who is in the party while it camps, for the leader alone walks about there and the list above has nobody else. */
@@ -55,6 +55,14 @@ export const BOF4_SAVE = {
     marks: 0xe84, markWords: 0x33,
     /** Read: a mark for each chest that is opened, and for each hidden thing that is found, by its number. */
     chests: 0xcf0, chestBytes: 0x16, finds: 0xd10, findBytes: 6,
+    /** Documented, and the same in thirteen saves: the most hits and the most damage in one combo, the most in one hit, a mark for each kind of enemy fought, the fights. */
+    hits: 0xd48, combo: 0xde8, blow: 0xe14, kinds: 0xcd0, kindBytes: 32, fights: 0xd30,
+    /** The same: the points of each kind of fish, and who lives in the faerie village. */
+    fishing: { at: 0x1010, count: 30 }, faeries: { at: 0x10b0, bytes: 40, count: 20 },
+    /** The same: how many gifts each master has given. */
+    gave: 0xd56, masters: 11,
+    /** Seen in a fight: the shapes one can change into. The lowest bit says that it is there. */
+    shapes: { at: 0xf8c, bytes: 6, count: 6 },
 } as const;
 /** In a character's record. */
 export const BOF4_RECORD = { level: 0xa, experience: 0xc, hp: 0x14, ap: 0x18, maxHp: 0x38, maxAp: 0x3c, weapon: 0x80, armor: 0x81, other: 0x82 } as const;

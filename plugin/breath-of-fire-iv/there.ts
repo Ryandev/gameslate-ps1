@@ -16,10 +16,10 @@ export interface Bof4There {
     readonly at: number;
     readonly when: Bof4When;
 }
-/** Kinds of record: somebody who sells, who keeps an inn, a chest or a bag, a thing with a shape of its own. */
-export const BOF4_THERE = { seller: 5, innkeeper: 6, treasure: 9, figure: 11 } as const;
+/** Kinds of record: somebody who sells, who keeps an inn, a chest or a bag, a thing with a shape of its own, somebody who swaps for fish. */
+export const BOF4_THERE = { seller: 5, innkeeper: 6, treasure: 9, figure: 11, fishTrader: 21 } as const;
 /** People, of several kinds. */
-const PEOPLE: ReadonlySet<number> = new Set([0, 1, 2, 3, 4, BOF4_THERE.seller, BOF4_THERE.innkeeper, 21]);
+const PEOPLE: ReadonlySet<number> = new Set([0, 1, 2, 3, 4, BOF4_THERE.seller, BOF4_THERE.innkeeper, BOF4_THERE.fishTrader]);
 
 /** How long each kind of record is, its own number too. */
 const BYTES = [13, 13, 13, 13, 13, 13, 13, 12, 7, 10, 20, 20, 20, 3, 2, 2, 2, 2, 2, 2, 13, 13] as const;

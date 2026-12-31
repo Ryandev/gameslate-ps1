@@ -2,8 +2,9 @@ import { noLabelsContext, type Catalogue, type GamePack, type GameState, type Pa
 import { psxTheme } from '../psx-theme.js';
 import { BOF4_SAVE } from './addresses.js';
 import { BOF4_HOW_TO } from './how-to.js';
+import { BOF4_MASTER_COUNTERS, BOF4_MASTER_MISSIONS, BOF4_MASTER_SECTIONS, BOF4_SHAPES, BOF4_SHAPES_COUNTER, BOF4_SHAPES_SET } from './masters.js';
 import { BOF4_PEOPLE } from './names.js';
-import { BOF4_LAST_CHANCE_SECTION, BOF4_MASTERS_SECTION, BOF4_SIDE_SECTION } from './on-the-side.js';
+import { BOF4_LAST_CHANCE_MISSIONS, BOF4_SIDE_SECTION } from './on-the-side.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { BOF4_ELSEWHERE_ID, BOF4_GAME_ID, BOF4_MENUS_ID, BOF4_PLACES, BOF4_WORLD } from './places.js';
 import { BOF4_PERSON_KEYS, bof4PersonCounter } from './source.js';
@@ -48,6 +49,8 @@ const catalogue: Catalogue = {
         { id: 'zenny', label: 'Zenny', amount: true },
         { id: 'playtimeMs', label: 'Time', format: 'playtime' },
         ...BOF4_HELD_COUNTERS,
+        ...BOF4_MASTER_COUNTERS,
+        { id: BOF4_SHAPES_COUNTER, label: 'Dragon shapes', max: BOF4_SHAPES.length },
     ],
     flagSets: [BOF4_MARKS_SET, BOF4_CHESTS_SET, BOF4_FINDS_SET],
     counterRow: [{ kind: 'count', counter: 'zenny' }],
@@ -56,17 +59,18 @@ const catalogue: Catalogue = {
         { kind: 'counters', id: 'journey', title: 'Journey', counters: ['playtimeMs'], hideMissing: true },
         ...BOF4_THING_GRIDS,
     ],
-    collectibles: [],
-    missions: [],
+    collectibles: [BOF4_SHAPES_SET],
+    missions: [...BOF4_LAST_CHANCE_MISSIONS, ...BOF4_MASTER_MISSIONS],
+    missionSections: BOF4_MASTER_SECTIONS,
     walkthrough: BOF4_WALKTHROUGH,
-    reference: [BOF4_LAST_CHANCE_SECTION, BOF4_MASTERS_SECTION, BOF4_SIDE_SECTION, BOF4_HOW_TO],
+    reference: [BOF4_SIDE_SECTION, BOF4_HOW_TO],
     pinRules: [],
     chips: [{
         id: 'where_next',
         label: 'Where do I go next?',
         prompt: 'In Breath of Fire IV I am at {location}. Where should I go next in the story? Please don’t tell me what happens there.',
     }],
-    pinCategories: [{ id: PIN_CATEGORIES.treasure, label: 'Treasure', shownByDefault: true, icon: 'item', doneWord: 'Collected' }],
+    pinCategories: [{ id: PIN_CATEGORIES.treasure, label: 'Treasure', shownByDefault: true, icon: 'item', doneWord: 'Collected' }, { id: PIN_CATEGORIES.trade, label: 'Shops & Inns', shownByDefault: true, icon: 'npc' }],
     variants: [],
 };
 

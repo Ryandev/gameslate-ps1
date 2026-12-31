@@ -3,6 +3,7 @@ import type { PsxDisc } from '../psx-iso.js';
 import { BOF4_GAME_PROGRAM, BOF4_NAMES, BOF4_PARTS } from './addresses.js';
 import { Bof4Block } from './block.js';
 import { readEmi, type EmiPart } from './emi.js';
+import { bof4KeepersOf, BOF4_STOCK, type Bof4Keeper, type Bof4Stock } from './keepers.js';
 import { bof4IdOf } from './places.js';
 import { bof4Header, Bof4Program } from './program.js';
 import { bof4Vram } from './textures.js';
@@ -44,6 +45,10 @@ export class Bof4Map {
         return [...bof4ChestsOf(this.program, this.there(section)), ...finds];
     }
 
+    keepers(section: number, stock: Bof4Stock, names: Bof4Names): Bof4Keeper[] {
+        return bof4KeepersOf(this.program, this.there(section), stock, names);
+    }
+
     get vram(): Uint16Array {
         this.seen ??= bof4Vram(this.parts, this.block.moving());
         return this.seen;
@@ -55,6 +60,7 @@ export class Bof4Disc {
     private last: Bof4Map | null = null;
     private game: Bof4Program | null = null;
     private called: Bof4Names | null = null;
+    private sold: Bof4Stock | null = null;
 
     constructor(private readonly disc: Pick<PsxDisc, 'findFile' | 'readRange'>) {}
 
@@ -73,6 +79,17 @@ export class Bof4Disc {
         }
         this.last = new Bof4Map(file, this.parts(`BIN/WORLD/AREA${file}.EMI`), this.game);
         return this.last;
+    }
+
+    /** The part of a file that has a list of so many bytes. */
+    private program({ path, at, count, bytes }: (typeof BOF4_STOCK)[keyof typeof BOF4_STOCK]): Bof4Program {
+        const part = this.parts(path).find(p => !p.isPicture && at >= p.to && at + count * bytes <= p.to + p.bytes.length);
+        guardNotNull(part, () => `${path} has no list of stock`);
+        return new Bof4Program(path, part.bytes, part.to);
+    }
+    get stock(): Bof4Stock {
+        this.sold ??= { shops: this.program(BOF4_STOCK.shops), fish: this.program(BOF4_STOCK.fish) };
+        return this.sold;
     }
 
     get names(): Bof4Names {

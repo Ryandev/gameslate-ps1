@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BOF4_BUILD } from './addresses.js';
 import { bof4Assets, buildBof4Part } from './assets.js';
 import { isBof4Exit } from './block.js';
+import { PIN_CATEGORIES } from './pin-categories.js';
 import { openRom, ROM, romInput, wholeGame } from './disc.fixtures.js';
 import { Bof4Disc } from './disc.js';
 import { BOF4_AGAIN, BOF4_LEFT_OUT, BOF4_NO_PLACE, BOF4_PLACES, BOF4_WORLD, bof4PlaceOf } from './places.js';
@@ -105,5 +106,15 @@ describe('Breath of Fire IV’s disc', () => {
             'chests 112: D031 D027', 'chests 113: D018 D057', 'chests 114: D117 D014', 'chests 124: D106 E070', 'chests 125: D106 E070', 'chests 126: D106 E070',
             'chests 34: D015 E068', 'finds 40: D016 E069',
         ]);
+    }, wholeGame);
+
+    it.runIf(ROM)('BOF4-22: every seller and fish trader has a pin, one can come up to them, and all they have has a name', () => {
+        const disc = new Bof4Disc(openRom());
+        const traders = BOF4_PLACES.flatMap(({ id }) => pinsOf(disc, id).filter(p => p.category === PIN_CATEGORIES.trade).map(p => ({ place: id, ...p })));
+        const inPlaces = (label: string): string[] => [...new Set(traders.filter(p => p.label === label).map(p => p.place))];
+        expect(traders.filter(p => p.label !== 'Inn' && !/^(Sells|Gives) \S/.test(p.context ?? '')).map(p => p.id)).toEqual([]);
+        expect(traders.filter(p => p.context?.includes('something')).map(p => p.context)).toEqual([]);
+        expect(new Set(traders.map(p => p.id)).size).toBe(traders.length);
+        expect(inPlaces('Shop').length).toBeGreaterThan(15);
     }, wholeGame);
 });

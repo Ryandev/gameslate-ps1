@@ -5,7 +5,7 @@
     {
       "id": "SLUS-01324.33c88cff",
       "label": "US (SLUS_013.24)",
-      "verification": "attract_only"
+      "verification": "shared_save"
     }
   ],
   "map": {
@@ -28,8 +28,6 @@
   ],
   "icons": "none",
   "reference": [
-    "while_you_can",
-    "masters",
     "on_the_side",
     "how_to_play"
   ],
@@ -131,10 +129,12 @@
       "seen": "Seen in the app, on a phone and an iPad, on states from the runs and on ones made for it."
     },
     "map.pointsOfInterest": {
-      "state": "no"
+      "state": "partial",
+      "note": "Shops, inns and fish traders, with what they have. A shop only a scene opens has no pin."
     },
     "map.clearsFound": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A chest and a hidden thing each cleared as they were taken, near the end of the game."
     },
     "map.nextMarked": {
       "state": "no"
@@ -144,23 +144,23 @@
     },
     "items.carried": {
       "state": "yes",
-      "seen": "Compared with the game’s own screens on runs from a new game."
+      "seen": "Compared with the game’s own screens on runs from a new game and from shared saves, early, midway and near the end."
     },
     "items.equipment": {
       "state": "yes",
-      "seen": "Compared with the game’s own screens on runs from a new game."
+      "seen": "Compared with the game’s own screens on runs from a new game and from shared saves, early, midway and near the end."
     },
     "items.counts": {
       "state": "yes",
-      "seen": "Compared with the game’s own screens on runs from a new game."
+      "seen": "Compared with the game’s own screens on runs from a new game and from shared saves, early, midway and near the end."
     },
     "items.vitals": {
       "state": "yes",
-      "seen": "Compared with the game’s own screens on runs from a new game."
+      "seen": "Compared with the game’s own screens on runs from a new game and from shared saves, early, midway and near the end."
     },
     "items.level": {
       "state": "yes",
-      "seen": "Compared with the game’s own screens on runs from a new game."
+      "seen": "Compared with the game’s own screens on runs from a new game and from shared saves, early, midway and near the end."
     },
     "items.gamePictures": {
       "state": "no"
@@ -183,17 +183,19 @@
       "note": "The whole story, 129 steps. When a step ends comes from the disc’s own scripts; no whole story was played beside it yet."
     },
     "missions.side": {
-      "state": "no"
+      "state": "partial",
+      "note": "The eleven masters, with how far you are. Other side trips are in Ref and don’t tick."
     },
     "missions.optionalBosses": {
       "state": "no"
     },
     "missions.requirements": {
       "state": "partial",
-      "note": "What each master asks, from the disc’s own lists, in Ref. How far you are isn’t shown."
+      "note": "What each master asks and how far you are. Other quests don’t say what they need."
     },
     "missions.collectibles": {
-      "state": "no"
+      "state": "partial",
+      "note": "The six dragon shapes. Fish and faeries aren’t listed."
     },
     "missions.showOnMap": {
       "state": "no"
@@ -245,7 +247,7 @@
     },
     "ref.fillsInAsYouPlay": {
       "state": "yes",
-      "seen": "A test opens the masters and trips as the story’s marks go on."
+      "seen": "A test opens the trips as the story’s marks go on."
     },
     "chat.knowsYourGame": {
       "state": "yes",

@@ -3,6 +3,7 @@ import { VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { treasurePins } from '../treasure-pins.js';
 import { isBof4Exit, type Bof4Block, type Bof4Floor } from './block.js';
 import type { Bof4Ground } from './ground.js';
+import type { Bof4Keeper, Bof4Trade } from './keepers.js';
 import { bof4Drawing } from './outline.js';
 import { BOF4_CELL_PIXELS, paintBof4Floor, type Bof4Window } from './paint.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
@@ -44,6 +45,7 @@ export interface Bof4Level {
     readonly names: Bof4RoomNames;
     readonly prizes: readonly Bof4Prize[];
     readonly figures: readonly Bof4Figure[];
+    readonly keepers: readonly Bof4Keeper[];
 }
 export const bof4LayerId = ({ file, section, level }: Pick<Bof4Level, 'file' | 'section' | 'level'>): string => `${file.toLowerCase()}-${section}-${level}`;
 
@@ -94,6 +96,12 @@ const prizePins = (id: string, { ground, prizes }: Bof4Level): MapLandmark[] => 
     collectedBy: { bit: { set, index: mark >> 3, mask: 1 << (mark & 7) } }, contents: holds, ...(goneWhen ? { hiddenWhen: goneWhen } : {}),
 }));
 
+const TRADES: Readonly<Record<Bof4Trade, { readonly label: string; readonly says: string }>> = { shop: { label: 'Shop', says: 'Sells' }, inn: { label: 'Inn', says: '' }, fish: { label: 'Fish trader', says: 'Gives' } };
+const keeperPins = (id: string, { ground, keepers }: Bof4Level): MapLandmark[] => keepers.map(({ trade, at, has, goneWhen }, i) => ({
+    id: `${trade}_${id}_${i}`, label: TRADES[trade].label, world: spotOn(ground, at), kind: 'npc', category: PIN_CATEGORIES.trade,
+    ...(has.length > 0 ? { context: `${TRADES[trade].says} ${has.join(trade === 'fish' ? '; ' : ', ')}.` } : {}), ...(goneWhen ? { hiddenWhen: goneWhen } : {}),
+}));
+
 export interface Bof4Drawn {
     readonly layer: MapLayer;
     readonly drawing: FloorplanDrawingOutput;
@@ -103,7 +111,7 @@ export function bof4Layer(level: Bof4Level): Bof4Drawn {
     const [id, window] = [bof4LayerId(level), bof4WindowOf(ground)];
     const scale = VIEW_WIDTH / Math.max(window.width, window.height);
     const viewBox: [number, number] = [window.width * scale, window.height * scale];
-    const pins = [...exitPins(id, level), ...prizePins(id, level)];
+    const pins = [...exitPins(id, level), ...prizePins(id, level), ...keeperPins(id, level)];
     const corners: Vec3[] = [[window.x, 0, window.z], [window.x + window.width, 0, window.z], [window.x, 0, window.z + window.height]];
     const marks = corners.slice(0, Math.max(0, MIN_PINS - pins.length)).map((world, i): MapLandmark => ({ id: `cal_${id}_${i}`, label: 'Map corner', world, kind: 'calibration' }));
     const rooms = floors.map(floor => bof4Room(map, floor));

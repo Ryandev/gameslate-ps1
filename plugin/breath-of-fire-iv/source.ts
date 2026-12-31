@@ -6,6 +6,8 @@ import { BOF4_HELD_LISTS } from './names.js';
 import { BOF4_ELSEWHERE_ID, BOF4_GAME_ID, BOF4_MENUS_ID, bof4PlaceOf, bof4Room, BOF4_WORLD } from './places.js';
 import { bof4MapName } from './map-number.js';
 import { BOF4_CHESTS_SET, BOF4_FINDS_SET } from './treasure.js';
+import { BOF4_FEATS, bof4Gave } from './feats.js';
+import { BOF4_MASTERS, BOF4_SHAPES_COUNTER, bof4FeatCounter, bof4GaveCounter, bof4ShapeFlag } from './masters.js';
 import { BOF4_MARKS_SET } from './marks.js';
 import { readBof4Raw, type Bof4Person, type Bof4Raw } from './raw.js';
 
@@ -28,6 +30,11 @@ const heldCounters = ({ held }: Bof4Raw): Record<string, number> => {
 };
 const partyCounters = ({ party }: Bof4Raw, keys: readonly PersonKey[]): Record<string, number> => Object.fromEntries(party.flatMap((person, slot) => keys.map(key => [bof4PersonCounter(slot, key), person[key]])));
 
+const masterCounters = ({ deeds: { feats, gave } }: Bof4Raw): Record<string, number> => Object.fromEntries<number>([
+    ...BOF4_FEATS.map((feat): [string, number] => [bof4FeatCounter(feat), feats[feat]]),
+    ...BOF4_MASTERS.map(({ marks }, i): [string, number] => [bof4GaveCounter(i), bof4Gave(gave[i] ?? 0, marks.length)]),
+]);
+
 /** The state, or null while the place isn't proven yet. */
 export function bof4State(raw: Bof4Raw | 'title', asOf: number, tracked: Tracked = BOF4_TRACKED): GameState | null {
     if (!tracked.has('place')) return null;
@@ -47,7 +54,7 @@ export function bof4State(raw: Bof4Raw | 'title', asOf: number, tracked: Tracked
         position: place && leader && tracked.has('position') ? { x: leader.x, y: leader.height, z: leader.z, headingDeg: leader.facingDeg, roomId: bof4Room(raw.map, raw.section + leader.floor) } : null,
         inventory: Object.keys(held),
         objectives: {},
-        flags: { inBattle: raw.mode === BOF4_MODE.battle },
+        flags: { inBattle: raw.mode === BOF4_MODE.battle, ...(tracked.has('shapes') ? Object.fromEntries(raw.deeds.shapes.map((has, i) => [bof4ShapeFlag(i), has])) : {}) },
         ...(Object.keys(flagSets).length > 0 ? { flagSets } : {}),
         counters: {
             ...(tracked.has('zenny') ? { zenny: raw.zenny } : {}),
@@ -55,6 +62,8 @@ export function bof4State(raw: Bof4Raw | 'title', asOf: number, tracked: Tracked
             ...(tracked.has('party') ? partyCounters(raw, HEALTH) : {}),
             ...(tracked.has('gear') ? partyCounters(raw, GEAR) : {}),
             ...held,
+            ...(tracked.has('masters') ? masterCounters(raw) : {}),
+            ...(tracked.has('shapes') ? { [BOF4_SHAPES_COUNTER]: raw.deeds.shapes.filter(Boolean).length } : {}),
         },
     };
 }

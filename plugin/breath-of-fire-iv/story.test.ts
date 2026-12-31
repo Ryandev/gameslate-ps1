@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { seedBof4Console } from './console.fixtures.js';
 import { BOF4_ALL_GROUPS } from './evidence.js';
 import { BOF4_PEOPLE } from './names.js';
-import { BOF4_LAST_CHANCE_SECTION, BOF4_MASTERS, BOF4_MASTERS_SECTION, BOF4_SIDE_SECTION } from './on-the-side.js';
+import { BOF4_MASTER_MISSIONS, BOF4_MASTERS, bof4GaveCounter } from './masters.js';
+import { BOF4_CHESTS_SET } from './treasure.js';
+import { BOF4_LAST_CHANCE_MISSIONS, BOF4_LUDIA_CHEST, BOF4_SIDE_SECTION } from './on-the-side.js';
 import { bof4Pack } from './pack.js';
 import { BOF4_PLACES } from './places.js';
 import { readBof4Raw } from './raw.js';
@@ -95,18 +97,33 @@ describe('Breath of Fire IV’s Ref', () => {
     const upTo = (id: string): GameState => after(BOF4_STEPS.slice(0, BOF4_STEPS.findIndex(s => s.id === `step_${id}`) + 1));
 
     it('BOF4-16: tells of no master and no trip in a new game, and of all in the end', () => {
-        for (const section of [BOF4_MASTERS_SECTION, BOF4_SIDE_SECTION]) {
-            expect(openIn(section, after([]))).toEqual([]);
-            expect(openIn(section, after(BOF4_STEPS))).toEqual(section.entries.filter(e => e.revealWhen).map(e => e.id));
-        }
-        expect(BOF4_MASTERS_SECTION.entries.filter(e => !e.revealWhen).map(e => e.id)).toEqual(['masters_how']);
-        expect(BOF4_SIDE_SECTION.entries.filter(e => !e.revealWhen)).toEqual([]);
+        expect(openIn(BOF4_SIDE_SECTION, after([]))).toEqual([]);
+        expect(openIn(BOF4_SIDE_SECTION, after(BOF4_STEPS))).toEqual(BOF4_SIDE_SECTION.entries.map(e => e.id));
+        const known = (state: GameState): number => BOF4_MASTER_MISSIONS.filter(m => m.revealWhen && evaluate(m.revealWhen, state) === 'met').length;
+        expect([known(after([])), known(after(BOF4_STEPS))]).toEqual([0, BOF4_MASTERS.length]);
     });
 
-    it('BOF4-17: says what goes away only while it is there', () => {
-        const seen = (id: string): string[] => openIn(BOF4_LAST_CHANCE_SECTION, upTo(id));
-        expect([seen('causeway'), seen('ymechaf'), seen('raft'), seen('sandflier')]).toEqual([[], ['last_kyoin'], ['last_kyoin'], []]);
-        expect([seen('nursed'), seen('night_escape')]).toEqual([['last_kyoin', 'last_ludia'], ['last_kyoin']]);
-        expect(openIn(BOF4_LAST_CHANCE_SECTION, after(BOF4_STEPS))).toEqual([]);
+    it('BOF4-16: ticks each gift of a master as it is given, and the master with the last', () => {
+        for (const [i, mission] of BOF4_MASTER_MISSIONS.entries()) {
+            const gifts = mission.steps?.length ?? 0;
+            expect(gifts).toBeGreaterThan(1);
+            for (let given = 0; given <= gifts; given++) {
+                const state = { ...after(BOF4_STEPS), counters: { [bof4GaveCounter(i)]: given } };
+                expect(mission.steps?.filter(s => evaluate(s.done, state) === 'met').length, mission.title).toBe(given);
+                expect(evaluate(mission.done, state), mission.title).toBe(given === gifts ? 'met' : 'unmet');
+            }
+        }
+    });
+
+    it('BOF4-17: tells of the chest that goes away while it is there, then whether it was opened or missed', () => {
+        const [chest] = BOF4_LAST_CHANCE_MISSIONS;
+        const chests = Array.from({ length: 22 }, (_, i) => (i === BOF4_LUDIA_CHEST >> 3 ? 1 << (BOF4_LUDIA_CHEST & 7) : 0));
+        const at = (step: string, opened = false) => {
+            const state = upTo(step);
+            const has = { ...state, flagSets: { ...state.flagSets, ...(opened ? { [BOF4_CHESTS_SET]: chests } : { [BOF4_CHESTS_SET]: chests.map(() => 0) }) } };
+            return [chest?.revealWhen, chest?.done, chest?.failed].map(when => when && evaluate(when, has) === 'met');
+        };
+        expect([at('causeway'), at('nursed'), at('nursed', true)]).toEqual([[false, false, false], [true, false, false], [true, true, false]]);
+        expect([at('night_escape'), at('night_escape', true)]).toEqual([[true, false, true], [true, true, false]]);
     });
 });
