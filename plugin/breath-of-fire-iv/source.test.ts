@@ -74,8 +74,8 @@ describe('BOF4-08: what is read, and from where', () => {
             feat_hits: 17, feat_hours: 3, feat_kinds: 3, feat_faeries: 2, feat_fishing: 341, feat_bag: 3, feat_combo: 70_001, feat_blow: 5002, feat_level: 10, feat_fights: 298,
             gave_1: 2, gave_2: 0, gave_3: 0, gave_4: 0, gave_5: 0, gave_6: 0, gave_7: 0, gave_8: 0, gave_9: 0, gave_10: 0, gave_11: 4,
             shapes: 2,
-            /* three the game has marked, two more that are held, and three weapons that are worn: the other numbers worn here have no name */
-            thingsHad: 8,
+            /* three the game has marked, two more that are held, one in the other party's bag, and three weapons that are worn: the other numbers worn here have no name */
+            thingsHad: 9,
         });
         expect(state?.flags).toEqual({ inBattle: false, shape_1: false, shape_2: false, shape_3: true, shape_4: false, shape_5: false, shape_6: true });
         expect(state?.inventory).toEqual(['item_5', 'weapon_9', 'other_6', 'key_3']);

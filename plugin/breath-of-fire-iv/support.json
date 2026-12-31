@@ -30,7 +30,7 @@
   "reference": [
     "on_the_side",
     "how_to_play",
-      "enemies"
+    "enemies"
   ],
   "links": [],
   "features": {
@@ -165,15 +165,18 @@
     },
     "items.gamePictures": {
       "state": "partial",
-      "note": "The game’s own signs, in the list of things. One stands for a whole kind, so what is held keeps its name."
+      "note": "The game’s own signs, in the list of things. One stands for a whole kind, so what is held keeps its name.",
+      "seen": "A test reads the signs from the disc: one for each of the 359 things."
     },
     "items.details": {
       "state": "partial",
-      "note": "What each does, in the game’s own words, in the list under Journey; not on the thing’s own tile."
+      "note": "What each does, in the game’s own words, in the list under Journey; not on the thing’s own tile.",
+      "seen": "A test reads the words of all 359 from the disc, each with its numbers in place."
     },
     "items.whereToFind": {
       "state": "partial",
-      "note": "The first place that has it, once the story has been there. What a scene, a master or fishing gives has none."
+      "note": "The first place that has it, once the story has been there. What a scene, a master or fishing gives has none.",
+      "seen": "A test goes through the story step by step, and through shared saves: no row names a shop that isn’t open then."
     },
     "items.showOnMap": {
       "state": "no"

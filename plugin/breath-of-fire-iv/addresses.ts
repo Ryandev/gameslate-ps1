@@ -51,6 +51,7 @@ export const BOF4_SAVE = {
     hours: 0x444, minutes: 0x448,
     /** Read: the program's own table of what is held: things, weapons, armor, the rest and what the story gives, each a number and how many. After each of the first four lies the other party's. */
     held: [[0x44c, 128], [0x64c, 128], [0x84c, 128], [0xa4c, 128], [0xc4c, 24]],
+    laidBy: [[0x54c, 128], [0x74c, 128], [0x94c, 128], [0xb4c, 128]],
     /** The story's marks: a word for each part of the story. */
     marks: 0xe84, markWords: 0x33,
     /** Read: a mark for each chest that is opened, and for each hidden thing that is found, by its number. */

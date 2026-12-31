@@ -293,9 +293,11 @@ export const BOF4_WALKTHROUGH: Walkthrough = {
     })),
 };
 
-/** Whether the story is past a step, by its short name. */
-export function bof4Over(id: string): Condition {
+/** A step, by its short name. */
+export function bof4StepNamed(id: string): Bof4Step {
     const step = BOF4_STEPS.find(s => s.id === `step_${id}`);
     guardNotNull(step, () => `no step ${id}`);
-    return bof4MarkSet(step.mark);
+    return step;
 }
+/** Whether the story is past a step. */
+export const bof4Over = (id: string): Condition => bof4MarkSet(bof4StepNamed(id).mark);

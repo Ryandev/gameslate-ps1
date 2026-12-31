@@ -47,6 +47,6 @@ On the maintainer's list of games to add. Every place from the disc, the story, 
   for some maps open only at a second visit; it is never a later one, and the card says so where it isn't known. The first of a name has it alone, so nothing tells of another. Whom the
   game gives no name, or who can't be beaten, isn't there; every file of a story fight on the disc is in the list or left out by its number with a reason.
 - **BOF4-25** All there is to use and to wear is one list, built from the player's disc and in the game's own order: each thing's sign, and what it does in the game's own words with its own
-  numbers in them. Each is ticked once the game has marked it as held, or it is held or worn now. The tiles of what is held keep its name and not the sign, which is the same for 88 things.
+  numbers in them. Each is ticked once the game has marked it as held, or it is held or worn now, by those who are played or by the others who have come along. The tiles of what is held keep its name and not the sign, which is the same for 88 things.
 - **BOF4-26** A thing's row says where it is once the story has been there: the first place that has it, and where that is an enemy that may leave one, the first sure place from its own time
-  on. Never a later place, and nothing where the time isn't known. Who can wear it, and words that name one of the party, are told once everybody is met; the other traveller is never named.
+  on. Never a later place, nothing where the time isn't known, and nobody who isn't there now: when a shop shuts, the next place takes its turn. Who can wear it, and words that name somebody, are told once they are met; the other traveller is never named.

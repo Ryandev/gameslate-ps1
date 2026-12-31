@@ -8,7 +8,7 @@ import { BOF4_MENUS_ID } from './places.js';
 import { Bof4Program } from './program.js';
 import { readBof4Raw } from './raw.js';
 import { bof4State } from './source.js';
-import { BOF4_STEPS } from './story.js';
+import { bof4Over, BOF4_STEPS } from './story.js';
 import { bof4EverHad, bof4HadCount, BOF4_HAD_SET, bof4ThingList, type Bof4ThingFacts, type Bof4WayTo } from './thing-list.js';
 import { bof4PriceOf, bof4SignOf, BOF4_THINGS, bof4WearersOf, Bof4Words } from './thing-rows.js';
 import { bof4TurnOf } from './turns.js';
@@ -89,6 +89,8 @@ function rowsOf(facts: Bof4ThingFacts, ways: readonly Bof4WayTo[]) {
     const isThere = (when: Condition | undefined, state: GameState) => when === undefined || evaluate(when, state) !== 'unmet';
     return (state: GameState) => rows.filter(row => isThere(row.when, state));
 }
+/** How many steps are over once this one is. */
+const turnAfter = (id: string): number => BOF4_STEPS.findIndex(step => step.id === `step_${id}`) + 1;
 const [SARAI, SYNESTA, WORENT, ROAD] = ['S001', 'M002', 'M006', 'E008'];
 
 describe('BOF4-26: where a thing is, once the story has been there', () => {
@@ -109,6 +111,32 @@ describe('BOF4-26: where a thing is, once the story has been there', () => {
         const at = rowsOf(PLAIN, [{ ...herb, how: 'foe', at: SARAI }, { ...herb, how: 'foe', at: WORENT }, { ...herb, how: 'hidden', at: WORENT }]);
         const told = [...new Set(EVERY_TIME.map(steps => at(after(steps))[0]?.where))];
         expect(told).toEqual([undefined, 'Sarai, left by an enemy. Elsewhere too', 'Worent, hidden. Elsewhere too']);
+    });
+    it('names a shop only while it trades there, and another way meanwhile', () => {
+        const closed: Condition = { not: bof4Over('repair') };
+        const at = rowsOf(PLAIN, [{ ...herb, how: 'fish', at: SARAI, goneWhen: closed }, { ...herb, how: 'bag', at: SYNESTA }]);
+        const [visit, opens] = [turnAfter('look_for_parts'), turnAfter('repair')];
+        const told = EVERY_TIME.map(steps => at(after(steps))[0]?.where);
+        expect(opens).toBeGreaterThan(visit);
+        expect(new Set(told.slice(0, opens))).toEqual(new Set([undefined]));
+        expect(new Set(told.slice(opens))).toEqual(new Set(['Sarai, for fish, from a trader. Elsewhere too']));
+    });
+    it('goes on to the next place when a shop shuts for good, says before that it will, and keeps one row at every time', () => {
+        const at = rowsOf(PLAIN, [{ ...herb, how: 'shop', at: SARAI, goneWhen: bof4Over('chamba') }, { ...herb, how: 'chest', at: SYNESTA }]);
+        const told = EVERY_TIME.map(steps => at(after(steps)).map(row => row.where));
+        expect(told.map(rows => rows.length)).toEqual(EVERY_TIME.map(() => 1));
+        expect([...new Set(told.flat())]).toEqual([undefined, 'Sarai, for 30 zenny in a shop, until the story goes on. Elsewhere too', 'Synesta, in a chest. Elsewhere too']);
+        expect(told[turnAfter('chamba')]).toEqual([undefined]);
+    });
+    it('is one way where one trades after another in the same shop', () => {
+        const then = bof4Over('chamba');
+        const at = rowsOf(PLAIN, [{ ...herb, how: 'shop', at: SARAI, goneWhen: then }, { ...herb, how: 'shop', at: SARAI, goneWhen: { not: then } }]);
+        expect([...new Set(EVERY_TIME.map(steps => at(after(steps))[0]?.where))]).toEqual([undefined, 'Sarai, for 30 zenny in a shop']);
+    });
+    it('holds back words that name whom the player meets later in the story', () => {
+        const at = rowsOf({ ...PLAIN, words: 'Made by Mami.' }, []);
+        const met = turnAfter('nursed');
+        expect([at(after(met - 1))[0]?.reward, at(after(met))[0]?.reward]).toEqual([undefined, 'Made by Mami.']);
     });
     it('says nothing of a place whose time isn’t known', () => {
         expect(bof4TurnOf(ROAD)).toBeUndefined();
@@ -156,8 +184,23 @@ describe('BOF4-25: what was ever held', () => {
     });
     it('is what is held and worn now too, which the game marks later or never, and not what the story gives', () => {
         const worn = { who: 0, level: 1, experience: 0, hp: 1, maxHp: 1, ap: 1, maxAp: 1, weapon: 3, armor: 0, other: 9 };
-        const all = bof4EverHad({ had: had([ITEM, 5]), held: [{ list: ITEM, item: 2, count: 1 }, { list: 4, item: 3, count: 1 }], party: [worn] });
+        const all = bof4EverHad({ had: had([ITEM, 5]), held: [{ list: ITEM, item: 2, count: 1 }, { list: 4, item: 3, count: 1 }], laidBy: [], party: [worn], everybody: [], marks: [] });
         expect(all).toEqual(had([ITEM, 5], [ITEM, 2], [WEAPON, 3], [ARMOR, 0], [OTHER, 9]));
+    });
+    it('is what the others wear and what lies in their bag too, while somebody else is played, but nothing of whom nobody has met', () => {
+        const everybody = Array.from({ length: 7 }, (_, who) => ({ who, level: 1, experience: 0, hp: 1, maxHp: 1, ap: 1, maxAp: 1, weapon: 10 + who, armor: 0, other: 0 }));
+        const during = (steps: number) => {
+            const marks = after(steps).flagSets?.[BOF4_MARKS_SET];
+            const all = bof4EverHad({ had: had(), held: [], laidBy: [{ list: OTHER, item: 80, count: 1 }], party: everybody.slice(6), everybody, marks: Array.isArray(marks) ? marks : [] });
+            expect((all[OTHER * 16 + 10] ?? 0) & 1).toBe(1);
+            return everybody.filter(({ weapon }) => ((all[WEAPON * 16 + (weapon >> 3)] ?? 0) >> (weapon & 7)) & 1).map(({ who }) => who);
+        };
+        expect(during(0)).toEqual([1, 6]);
+        expect(during(turnAfter('ledge'))).toEqual([0, 1, 6]);
+        expect(during(turnAfter('mist') - 1)).toEqual([0, 1, 6]);
+        expect(during(turnAfter('mist'))).toEqual([0, 1, 2, 5, 6]);
+        expect(during(turnAfter('crane'))).toEqual([0, 1, 2, 3, 5, 6]);
+        expect(during(turnAfter('back_to_ludia'))).toEqual([0, 1, 2, 3, 4, 5, 6]);
     });
     it('ticks each row by its own mark, in the order of the lists of what is held', () => {
         const [built] = bof4ThingList(() => PLAIN, []);

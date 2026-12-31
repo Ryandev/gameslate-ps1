@@ -38,9 +38,13 @@ export interface Bof4Raw {
     /** Null while the map isn't the one whose files are there. */
     readonly leader: Bof4Walker | null;
     readonly party: readonly Bof4Person[];
+    /** All seven, by the game's order, met or not. */
+    readonly everybody: readonly Bof4Person[];
     readonly zenny: number;
     readonly minutes: number;
     readonly held: readonly Bof4Held[];
+    /** What the party that isn't played now has in its bag. */
+    readonly laidBy: readonly Bof4Held[];
     readonly marks: readonly number[];
     /** A bit for each chest that is opened, and for each hidden thing that is found. */
     readonly chests: readonly number[];
@@ -94,7 +98,7 @@ function fightersIn(fighters: Bytes): Map<number, Vitals> {
     }));
 }
 
-const heldIn = (save: Bytes): Bof4Held[] => BOF4_SAVE.held.flatMap(([from, slots], list) =>
+const heldIn = (save: Bytes, lists: readonly (readonly [from: number, slots: number])[]): Bof4Held[] => lists.flatMap(([from, slots], list) =>
     Array.from({ length: slots }, (_, i): Bof4Held => ({ list, item: save.readUInt8(from + i * 2), count: save.readUInt8(from + i * 2 + 1) })).filter(({ item, count }) => item !== 0 && count !== 0));
 
 const bytesOf = (save: Bytes, from: number, length: number): number[] => Array.from({ length }, (_, i) => save.readUInt8(from + i));
@@ -119,7 +123,7 @@ function readOnce(memory: GameMemory): Bof4Raw | 'title' | null {
     const fighters = mode.readUInt16LE(0) === BOF4_MODE.battle ? memory.read(at(BOF4_RAM.fighters), BOF4_FIGHTER.count * BOF4_FIGHTER.bytes) : undefined;
     if (fighters === null) return null;
     const inFight = fighters ? fightersIn(fighters) : new Map<number, Vitals>();
-    const held = heldIn(save);
+    const held = heldIn(save, BOF4_SAVE.held);
     const isThere = loaded.readUInt16LE(0) === map && leader.readUInt8(0) < BOF4_WALKERS;
     return {
         mode: mode.readUInt16LE(0), map, section: where.readUInt8(2),
@@ -127,7 +131,8 @@ function readOnce(memory: GameMemory): Bof4Raw | 'title' | null {
         party: party.map(person => ({ ...person, ...inFight.get(person.who) })),
         zenny: save.readUInt32LE(BOF4_SAVE.zenny),
         minutes: save.readUInt32LE(BOF4_SAVE.hours) * MINUTES + save.readUInt8(BOF4_SAVE.minutes),
-        held,
+        held, laidBy: heldIn(save, BOF4_SAVE.laidBy),
+        everybody: Array.from({ length: BOF4_SAVE.recordCount }, (_, who) => personAt(save, who)),
         marks: bytesOf(save, BOF4_SAVE.marks, BOF4_SAVE.markWords * 4),
         chests: bytesOf(save, BOF4_SAVE.chests, BOF4_SAVE.chestBytes),
         finds: bytesOf(save, BOF4_SAVE.finds, BOF4_SAVE.findBytes),

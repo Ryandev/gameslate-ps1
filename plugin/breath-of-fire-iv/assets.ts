@@ -133,8 +133,8 @@ function waysOn(disc: Bof4Disc, map: Bof4Map): Bof4WayTo[] {
     const { file: at } = map;
     const inRooms = sectionsOf(map).flatMap((section): Bof4WayTo[] => {
         const [{ number }] = section;
-        const lying = map.treasures(number, section.length).flatMap(({ look, loot }) => ('item' in loot ? [{ list: loot.list, item: loot.item, how: look, at }] : []));
-        const traded = map.keepers(number, disc.stock, disc.names).flatMap(({ trade, gives }) => (trade === 'inn' ? [] : gives.map(thing => ({ ...thing, how: trade, at }))));
+        const lying = map.treasures(number, section.length).flatMap(({ look, loot, goneWhen }) => ('item' in loot ? [{ list: loot.list, item: loot.item, how: look, at, goneWhen }] : []));
+        const traded = map.keepers(number, disc.stock, disc.names).flatMap(({ trade, gives, goneWhen }) => (trade === 'inn' ? [] : gives.map(thing => ({ ...thing, how: trade, at, goneWhen }))));
         return [...lying, ...traded];
     });
     return [...inRooms, ...map.fights.flatMap(fight => leftBy(disc.foes('chance', fight), at))];
