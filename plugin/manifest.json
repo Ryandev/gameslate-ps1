@@ -2,7 +2,7 @@
   "id": "ps1",
   "name": "PlayStation",
   "author": "Ryandev",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "sdkApi": 5,
   "minSdk": "0.59.0",
   "games": [
@@ -451,7 +451,7 @@
       "id": "final-fantasy-viii",
       "title": "Final Fantasy VIII",
       "aliases": ["ff8"],
-      "mapsSince": "0.17.0",
+      "mapsSince": "0.19.0",
       "inputs": [
         {
           "label": "Final Fantasy VIII (US Discs 1 to 4, SLUS-00892 / 00908 / 00909 / 00910)",
@@ -515,7 +515,7 @@
           "sha1s": ["cf3ce6bedeb89dfbc40990336180f3b9b0f40d9f", "1e08ae8df01acf7ee5d9cb6931b5f8c1bc905fcb"]
         }
       ],
-      "mapsSince": "0.17.0"
+      "mapsSince": "0.19.0"
     }
   ],
   "credits": [
