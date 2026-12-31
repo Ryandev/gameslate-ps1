@@ -116,7 +116,10 @@ describe('BOF4-26: where a thing is, once the story has been there', () => {
         expect(EVERY_TIME.flatMap(steps => at(after(steps))).filter(row => row.where !== undefined)).toEqual([]);
     });
     it('says who can wear it once everybody is met, never the other traveller, and nothing where all can', () => {
-        const wearers = (names: readonly string[]) => [...new Set(EVERY_TIME.map(steps => rowsOf({ ...PLAIN, wearers: names }, [])(after(steps))[0]?.needs?.flat().join()))];
+        const wearers = (names: readonly string[]) => {
+            const at = rowsOf({ ...PLAIN, wearers: names }, []);
+            return [...new Set(EVERY_TIME.map(steps => at(after(steps))[0]?.needs?.flat().join()))];
+        };
         expect(wearers(['Ryu', 'Scias', 'Fou-Lu'])).toEqual([undefined, 'Ryu,Scias']);
         expect(wearers(['Fou-Lu'])).toEqual([undefined]);
         expect(wearers(['Ryu', 'Nina', 'Cray', 'Scias', 'Ursula', 'Ershin', 'Fou-Lu'])).toEqual([undefined]);
@@ -125,7 +128,10 @@ describe('BOF4-26: where a thing is, once the story has been there', () => {
         expect([at(after(met - 1))[0]?.needs, at(after(met))[0]?.needs]).toEqual([undefined, [['Ursula']]]);
     });
     it('holds back words that name somebody till everybody is met, but for the one the game begins with, and tells none that name the other traveller', () => {
-        const said = (words: string) => [...new Set(EVERY_TIME.map(steps => rowsOf({ ...PLAIN, words }, [])(after(steps))[0]?.reward))];
+        const said = (words: string) => {
+            const at = rowsOf({ ...PLAIN, words }, []);
+            return [...new Set(EVERY_TIME.map(steps => at(after(steps))[0]?.reward))];
+        };
         expect(said('Ursula’s own.')).toEqual([undefined, 'Ursula’s own.']);
         expect(said('Nina’s own.')).toEqual(['Nina’s own.']);
         expect(said('Was Fou-lu’s.')).toEqual([undefined]);
