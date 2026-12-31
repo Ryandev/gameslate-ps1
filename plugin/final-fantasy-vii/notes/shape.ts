@@ -55,6 +55,8 @@ export interface QuestEntry {
     readonly needs?: string;
     readonly reward?: string;
     readonly missable?: true;
+    /** What is true of it later on, by what the line is called: each told from its own story number. */
+    readonly later?: readonly { readonly label: string; readonly how: string; readonly from: number }[];
     /** gives away a turn of the story: shown only when the player asks for it */
     readonly spoiler?: string;
 }

@@ -110,7 +110,12 @@ describe.skipIf(!file)('Final Fantasy VII: where things are from, on the disc', 
             const everywhere = silent.filter(id => new Set(ff7SourcesOf(id).filter(s => s.how === 'sold').map(s => s.place)).size > 5);
             expect(silent).toEqual(everywhere);
             /* and what only an enemy has is had from one */
-            const onlyFoe = FF7_ITEMS.map(i => i.id).filter(id => id.startsWith('item_') && ff7SourcesOf(id).length === 0 && ff7WordsOf(id)?.foe !== undefined && ff7WordsOf(id)?.where === undefined);
+            const fromFoe = (id: string): boolean => {
+                const words = ff7WordsOf(id);
+                return words?.where === undefined ? words?.foe !== undefined : /to steal|^Morph/.test(words.where);
+            };
+            const onlyFoe = FF7_ITEMS.map(i => i.id).filter(id => id.startsWith('item_') && ff7SourcesOf(id).length === 0 && fromFoe(id));
+            expect(onlyFoe.length).toBeGreaterThan(30);
             expect(onlyFoe.filter(id => !carried.has(id))).toEqual([]);
         });
     });

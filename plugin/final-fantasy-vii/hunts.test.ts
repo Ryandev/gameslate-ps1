@@ -55,8 +55,20 @@ describe('Final Fantasy VII: things to hunt, with what is left', () => {
         expect(entries.find(e => e.name === 'Shiva')).toMatchObject({ locationId: 'field-431', pinId: 'find_f431_134_3' });
     });
 
+    it('FF7-43: lists a thing once it can be had, and in the end every one', () => {
+        const listed = (id: string, story: number): number => {
+            const state = stateAt(story);
+            const entries = catalogue.collectibles.find(s => s.id === id)?.entries ?? [];
+            return entries.filter(e => e.when && evaluate(e.when, state, createEvaluationContext(catalogue, state)) === 'met').length;
+        };
+        const ids = ['enemy_skills', 'summon_materia', 'last_limit_breaks'];
+        expect(ids.map(id => listed(id, 334))).toEqual([0, 0, 0]);
+        expect(ids.map(id => listed(id, 469))).toEqual([10, 5, 1]);
+        expect(ids.map(id => listed(id, LATE))).toEqual([24, 16, 8]);
+    });
+
     it('FF7-43: tells of no hunt before it can begin', () => {
         const told = (story: number): string[] => catalogue.collectibles.filter(s => s.revealWhen && evaluate(s.revealWhen, stateAt(story), createEvaluationContext(catalogue, stateAt(story))) === 'met').map(s => s.id);
-        expect([1, 257, 385, 436].map(story => told(story).length)).toEqual([0, 1, 2, 3]);
+        expect([1, 335, 385, 469].map(story => told(story).length)).toEqual([0, 1, 2, 3]);
     });
 });

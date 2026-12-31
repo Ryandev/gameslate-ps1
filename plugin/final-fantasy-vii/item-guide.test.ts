@@ -67,9 +67,14 @@ describe('Final Fantasy VII: what a tap on a thing says', () => {
         /* an enemy may have given it before its first place: then that waits as well */
         expect(cardOf('Edincoat').where).toBeUndefined();
         expect([rowsAt('Edincoat', 1007), rowsAt('Edincoat', 1008)]).toEqual([[], ['Rocket Town']]);
-        /* one is in the first line for good, so nothing names a place in it that comes late and that an enemy's gift comes before */
+        /* one is in the first line for good, so nothing that lies anywhere names a place in it that comes late and that an enemy's gift comes before */
         const tooSoon = FF7_ITEM_GUIDE.filter(e => e.where?.includes('Northern Cave') && !['Save Crystal'].includes(e.title)).map(e => e.title);
-        expect(tooSoon.filter(title => (ff7SourcesOf(cardOf(title).item ?? '')[0]?.from ?? 0) < 1604)).toEqual([]);
+        expect(tooSoon.filter(title => (ff7SourcesOf(cardOf(title).item ?? '')[0]?.from ?? 1604) < 1604)).toEqual([]);
+    });
+
+    it('FF7-35: what is stolen or had by Morph is said under Where, for the disc’s own drops take the place of the other line', () => {
+        expect(FF7_ITEM_GUIDE.filter(e => /steal|Morph/.test(e.droppedBy ?? '') && !/ drops? it/.test(e.droppedBy ?? '')).map(e => e.title)).toEqual([]);
+        expect(cardOf('Smoke Bomb').where).toBe('Smoggers in Midgar’s fifth reactor have it to steal.');
     });
 
     it('FF7-35: Show on map leads to one that is reached and not taken, and to nothing else', () => {

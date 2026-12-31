@@ -10,10 +10,10 @@ export const SIDE_QUESTS: readonly QuestList[] = [
             {
                 id: 'party-yuffie',
                 name: 'Yuffie',
-                where: 'Forests on the world map, around Junon at first and Gongaga later',
+                where: 'Forests on the world map, from the country round Junon on',
                 when: 'Any time after the Mythril Mine.',
                 how: 'Walk in the woods and fight until a ninja turns up in a battle, and beat her. Afterwards, don’t open the menu and don’t use the save point, or she runs off with some of your money. Give the second answer, then the first, the second, the first and the second: you aren’t interested, you are scared stiff, you ask her to wait, you agree with her, and you want to get going.',
-                reward: 'Yuffie joins, and Wutai opens up later',
+                reward: 'Yuffie joins, and brings a quest of her own later',
             },
             {
                 id: 'party-vincent',
@@ -55,7 +55,7 @@ export const SIDE_QUESTS: readonly QuestList[] = [
                 id: 'quest-great-gospel',
                 name: 'The sleeping man and the weapon seller',
                 where: 'A cave over the river near Junon, then the hut near Gongaga',
-                when: 'Once the buggy or the plane can take you over the river, and before you finish the Temple of the Ancients.',
+                when: 'Once the buggy or the plane can take you over the river. It is lost for good late on disc 1, so don’t leave it.',
                 how: 'The weapon seller wants Mythril, and the sleeping man has some. He gives it to you when your count of battles ends in the same odd figure twice, such as 33 or 77. Sometimes he tells you your count, so you know how many are missing. The weapon seller then lets you open one of two boxes: take the small one, upstairs.',
                 needs: 'Mythril from the sleeping man',
                 reward: 'Great Gospel, Aeris’ last limit break',
@@ -261,7 +261,7 @@ export const SIDE_QUESTS: readonly QuestList[] = [
     {
         id: 'materia-caves',
         title: 'The four materia caves',
-        intro: 'No airship can land by these caves. You need a chocobo you bred, or the gold one from Kalm. Take it along on the Highwind.',
+        intro: 'You can only ride to these caves, on a chocobo you bred or a gold one you are given.',
         entries: [
             {
                 id: 'cave-mime',

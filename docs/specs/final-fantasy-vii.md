@@ -76,7 +76,9 @@ Side quests, asked by the maintainer on 2026-12-29:
 - **FF7-27** Each side quest in Missions ticks by its own thing in the save and by no other; one nothing in the save shows
   isn't listed there.
 - **FF7-28** A side quest, its heading and its line in Reference are told only from the point of the story where it can be
-  done. One that is lost for good says so from the point where it is, and not before.
+  done. One that is lost for good says so from the point where it is, and not before. The summons, the skills, the last limit
+  breaks and the small things lost for good are named from the start, and say where they are only from that point. No line on
+  these pages names a place before the story opens it.
 - **FF7-29** A side quest whose reward lies in a place shows it there on the Map.
 
 From shared saves loaded beside the app, 2026-12-29:
@@ -124,7 +126,7 @@ Four stars, asked by the maintainer on 2026-12-31. First, that Next can't be lef
   place, a boss once it is beaten, and a boss's card says how to win.
 - **FF7-43** Missions lists what a player hunts through the whole game, with what is left: the enemy skills, the summons and
   the last limit breaks. Each ticks by the save, says where it is and how to get it, and opens the Map where it lies in one
-  place. A hunt is told once it can begin.
+  place. A hunt is told once it can begin, and lists each thing once it can be had.
 - **FF7-44** Every side quest says what it needs, opens its place on the Map where it has one, and is lost only once it
   really is. Whoever a quest turns on has a pin there, from when the quest may be told until it can't be done.
 - **FF7-45** A way out that a field's scripts make (a door, a ladder, a lift) is marked as those of the field's own table are,

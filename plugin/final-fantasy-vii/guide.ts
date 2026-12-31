@@ -7,7 +7,7 @@ import { HOW_TO } from './notes/how-to.js';
 import { SKILLS_DO, SUMMONS_DO } from './notes/moves.js';
 import type { Fight, GuideStep, QuestEntry, QuestList } from './notes/shape.js';
 import { SIDE_QUESTS } from './notes/side-quests.js';
-import { FF7_SIDE_MISSIONS, ff7SideStatus } from './side-missions.js';
+import { FF7_PLACE_TOLD_FROM, FF7_SIDE_MISSIONS, ff7SideStatus, fromStory } from './side-missions.js';
 import { WALKTHROUGH } from './notes/walkthrough.js';
 import { ff7FieldLocation } from './places.js';
 import { FF7_STEP_GOALS, ff7GoalPin } from './step-goals.js';
@@ -80,17 +80,33 @@ const walkthrough: Walkthrough = {
     })),
 };
 
-function questEntry(entry: QuestEntry): ReferenceEntry {
+const laterRows = ({ later = [] }: QuestEntry): NonNullable<ReferenceEntry['rows']> => later.map(({ label, how, from }) => ({ label, detail: how, revealWhen: fromStory(from) }));
+
+/** Its name and what it does, and from `told` on where it is and how to get it. */
+function namedEntry(entry: QuestEntry, told: number): ReferenceEntry {
     const does = SKILLS_DO[entry.id] ?? SUMMONS_DO[entry.id];
+    const needs = entry.needs === undefined ? '' : ` Needs: ${entry.needs}.`.replace('..', '.');
     return {
         id: entry.id,
         title: entry.name,
         ...(entry.missable ? { badge: 'Can be lost' } : {}),
-        summary: does ?? entry.when,
+        ...(does === undefined ? {} : { summary: does }),
+        rows: [{ label: entry.where, detail: `${entry.when} ${entry.how}${needs}`, revealWhen: fromStory(told) }, ...laterRows(entry)],
+    };
+}
+
+function questEntry(entry: QuestEntry): ReferenceEntry {
+    const told = FF7_PLACE_TOLD_FROM[entry.id];
+    if (told !== undefined) return namedEntry(entry, told);
+    return {
+        id: entry.id,
+        title: entry.name,
+        ...(entry.missable ? { badge: 'Can be lost' } : {}),
+        summary: entry.when,
         where: entry.where,
         ...(entry.needs === undefined ? {} : { needsText: entry.needs }),
         ...(entry.reward === undefined ? {} : { reward: entry.reward }),
-        notes: does === undefined ? [entry.how] : [`${entry.when} ${entry.how}`],
+        notes: [entry.how],
         ...ff7SideStatus(entry.id),
     };
 }

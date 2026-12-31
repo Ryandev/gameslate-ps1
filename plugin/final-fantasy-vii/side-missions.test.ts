@@ -1,10 +1,12 @@
-import { createEvaluationContext, evaluate, getMissionStatus, type GameState } from '@mabelguide/sdk';
+import { createEvaluationContext, evaluate, getMissionStatus, type Condition, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { peopleBytes, u16 } from './field.fixtures.js';
 import { stateAt } from './guide.fixtures.js';
+import { FF7_ITEM_PLACES } from './item-places.js';
 import { ff7Pack } from './pack.js';
 import { FF7_MARKS_SET } from './places.js';
 import { ff7QuestPins } from './quest-pins.js';
+import { FF7_PLACE_TOLD_FROM } from './side-missions.js';
 
 const { catalogue } = ff7Pack;
 const placed = (x: number, y: number, z: number): number[] => [0xa5, 0, 0, ...u16(x, y, z, 0)];
@@ -149,11 +151,53 @@ describe('Final Fantasy VII: the side quests in Missions', () => {
         const entries = new Map(catalogue.reference.flatMap(s => s.entries).map(e => [e.id.replaceAll('-', '_'), e]));
         /* those nothing ticks, whose text tells of what is to come */
         const start = saveWith(NEW_GAME);
-        for (const id of ['quest_gelnika', 'limit_tifa', 'boss_midgar_zolom']) {
+        for (const id of ['quest_gelnika', 'quest_huge_materia', 'boss_midgar_zolom', 'breed_first_pair']) {
             const gate = entries.get(id)?.revealWhen;
             expect(gate && evaluate(gate, start, createEvaluationContext(catalogue, start)), id).toBe('unmet');
         }
         for (const m of catalogue.missions) expect(entries.get(m.id), m.id).toMatchObject({ revealWhen: m.revealWhen, done: m.done });
+    });
+
+    it('FF7-28: names a summon, a skill or a thing from the start, and says where it is only once it can be had', () => {
+        const entries = new Map(catalogue.reference.flatMap(s => s.entries).map(e => [e.id, e]));
+        expect(Object.keys(FF7_PLACE_TOLD_FROM)).toHaveLength(58);
+        for (const [id, from] of Object.entries(FF7_PLACE_TOLD_FROM)) {
+            const entry = entries.get(id);
+            const places = [entry?.where, ...(entry?.notes ?? []), ...(entry?.rows ?? []).filter(r => !r.revealWhen).map(r => r.label)];
+            expect(places.filter(Boolean), id).toEqual([]);
+            const [gate] = (entry?.rows ?? []).map(r => r.revealWhen);
+            if (!gate) throw new Error(`${id} never says where it is`);
+            const at = (story: number): string => evaluate(gate, saveWith(story), createEvaluationContext(catalogue, saveWith(story)));
+            expect([at(from - 1), at(from)], id).toEqual(['unmet', 'met']);
+            expect(entry?.revealWhen, `${id}: its name is kept back nowhere`).toBeUndefined();
+        }
+    });
+
+    it('FF7-28: names no place of a later part of the story in a line, on any page, before the story opens it', () => {
+        const NAMED: readonly (readonly [string, number])[] = [
+            ...FF7_ITEM_PLACES.map(({ name, from }) => [name.replace(/^The /, ''), from] as const),
+            /* its country is reached first, and the forest too, by chocobo */
+            ['Junon', 387], ['Ancient Forest', 1033], ['Northern Crater', 1604], ['Huge Materia', 1108], ['Bugenhagen', 469], ['pagoda', 566],
+        ];
+        /* the first place of each name: some are named again for a later visit, and the story begins in Midgar */
+        const opens = (name: string): number => name === 'Midgar' ? 0 : Math.min(...NAMED.filter(([n]) => n === name).map(([, from]) => from));
+        const storyOf = (c: Condition | undefined): number => (c && 'counter' in c && c.gte !== undefined ? c.gte : 0);
+        const PAGES = ['side-quests', 'optional-bosses', 'chocobo-breeding', 'best-weapons', 'last-limits', 'summons', 'small-missables', 'enemy-skills'];
+        const sections = catalogue.reference.filter(s => PAGES.includes(s.id));
+        expect(sections.map(s => s.id).sort()).toEqual([...PAGES].sort());
+        const lines = [
+            ...sections.flatMap(s => [
+                { id: s.id, from: 0, text: s.intro ?? '' },
+                ...s.entries.map(e => ({ id: e.id, from: storyOf(e.revealWhen), text: [e.title, e.summary, e.where, e.needsText, JSON.stringify(e.reward ?? ''), ...(e.notes ?? [])].join(' ') })),
+                ...s.entries.flatMap(e => (e.rows ?? []).map(r => ({ id: `${e.id} later`, from: storyOf(r.revealWhen), text: `${r.label} ${r.detail}` }))),
+            ]),
+            ...catalogue.missions.map(m => ({ id: m.id, from: storyOf(m.revealWhen), text: [m.title, m.where, m.needsText, m.detail].join(' ') })),
+            ...catalogue.collectibles.flatMap(s => (s.entries ?? []).map(e => ({ id: `${s.id} ${e.id}`, from: storyOf(e.when), text: `${e.name} ${e.where}` }))),
+        ];
+        const early = lines.flatMap(({ id, from, text }) => NAMED.filter(([name]) => text.includes(name) && opens(name) > from).map(([name]) => `${id} (${from}): ${name}`));
+        expect([...new Set(early)]).toEqual([]);
+        /* and it did read the lines that are told later */
+        expect(lines.filter(l => l.id.endsWith(' later')).length).toBeGreaterThan(10);
     });
 
     it.each([

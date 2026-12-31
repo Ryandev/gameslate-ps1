@@ -27,7 +27,8 @@ const anyBit = (index: number, mask: number): Condition => ({ bit: { set: FF7_MA
 
 const pinAt = ({ index, bit, field }: Place): Pick<Shown, 'pin'> =>
     field === undefined ? {} : { pin: { locationId: ff7FieldLocation(field), pinId: `find_f${field}_${index}_${bit}` } };
-const fromStory = (gte: number): Condition => ({ counter: 'storyProgress', gte });
+/** Once the story has come this far. */
+export const fromStory = (gte: number): Condition => ({ counter: 'storyProgress', gte });
 
 const taken = (from: number, place: Place): Shown => ({ from, done: ff7Marked(place), ...pinAt(place) });
 /** Taken where the script marks it, or held: some shared saves were edited to hold everything. */
@@ -54,17 +55,33 @@ const keeps = (...kinds: readonly number[]): Condition => ({
 });
 
 /* story numbers from which each can be done */
-const SECTOR_5 = 158;
+const GRAVEYARD = 212;
+const SHINRA = 257;
+const MIDGAR_LEFT = 335;
 const MARSH = 385;
+const FORT_CONDOR = 387;
+const JUNON = 400;
+const SHIP = 409;
+const GOLD_SAUCER = 436;
+const PRISON = 446;
 const BUGGY = 469;
+const GI_CAVE = 502;
+const NIBELHEIM = 523;
+const ROCKET_TOWN = 535;
 const WUTAI = 566;
+const TEMPLE = 604;
+const SLEEPING_FOREST = 652;
+const SNOWFIELD = 677;
 const TEMPLE_GONE = 641;
 const HIGHWIND = 1033;
 const MIDEEL = 1033;
+const COREL_TRAIN = 1116;
 const PARTY_WHOLE_AGAIN = 1120;
 const SUBMARINE = 1299;
+const HUGE_MATERIA_LEFT = 1391;
 const AFTER_DIAMOND = 1580;
 const RAID = 1602;
+const LAST_CAVE = 1604;
 const DISC_3 = 1620;
 
 /** The first of these the player can read, and the one that hangs where nobody comes back to. */
@@ -109,7 +126,8 @@ const FF7_SIDE_SHOWN: Readonly<Record<string, Shown>> = {
     'weapon-vincent': weapon(254, HIGHWIND, { index: 51, bit: 4 }),
     'weapon-cid': weapon(214, 1389, { index: 1108, bit: 5, field: 551 }),
     'quest-flyers': {
-        ...taken(SECTOR_5, { index: FLYERS, bit: FLYERS_PAID }),
+        /* the steps tell of each flyer on the way: the list of them all names towns still to come */
+        ...taken(WUTAI, { index: FLYERS, bit: FLYERS_PAID }),
         lost: { all: [fromStory(DISC_3), { not: ff7Marked({ index: FLYERS, bit: SHINRA_FLYER }) }] },
     },
     'quest-great-gospel': { ...taken(BUGGY, { index: 51, bit: 1 }), lost: fromStory(TEMPLE_GONE) },
@@ -126,17 +144,89 @@ const FF7_SIDE_SHOWN: Readonly<Record<string, Shown>> = {
     'quest-special-battle': { from: AFTER_DIAMOND, done: { not: { byte: { set: FF7_MARKS_SET, index: SPECIAL_BATTLES, eq: 0 } } } },
 };
 
-/** Lines nothing in the save ticks, that would tell of what is to come: told from this story number. */
-const NAMES_LATER: Readonly<Record<string, number>> = {
+/** Lines Missions doesn't have, for nothing ticks them there: each is told from the story number its place opens at. */
+const TOLD_FROM: Readonly<Record<string, number>> = {
     'boss-midgar-zolom': MARSH,
     'quest-gelnika': SUBMARINE,
+    'quest-fort-condor': FORT_CONDOR,
+    'quest-pagoda': WUTAI,
+    'quest-lucrecia': HIGHWIND,
+    'quest-ancient-forest': HIGHWIND,
+    'quest-huge-materia': HUGE_MATERIA_LEFT,
+    'breed-first-pair': HIGHWIND,
+    'breed-feed-race': HIGHWIND,
+    'breed-wonderful': HIGHWIND,
+};
+
+/**
+ * Lines named from the start, whose place and way are told from this story number. A name held back is held back on every page, and
+ * these are the names of things too: with Titan kept, the bag would not name the Titan Bangle.
+ */
+export const FF7_PLACE_TOLD_FROM: Readonly<Record<string, number>> = {
+    'limit-aeris': BUGGY,
+    'limit-red-xiii': NIBELHEIM,
+    'limit-cloud': TEMPLE,
+    'limit-barret': COREL_TRAIN,
+    'limit-yuffie': WUTAI,
     'limit-tifa': PARTY_WHOLE_AGAIN,
+    'limit-cid': SUBMARINE,
+    'limit-vincent': HIGHWIND,
+    'summon-choco-mog': MARSH,
+    'summon-shiva': FORT_CONDOR,
+    'summon-ifrit': SHIP,
+    'summon-ramuh': PRISON,
+    'summon-titan': BUGGY,
+    'summon-odin': NIBELHEIM,
+    'summon-leviathan': WUTAI,
+    'summon-bahamut': TEMPLE,
+    'summon-kjata': SLEEPING_FOREST,
+    'summon-alexander': SNOWFIELD,
+    'summon-neo-bahamut': SNOWFIELD,
+    'summon-phoenix': COREL_TRAIN,
+    'summon-hades': SUBMARINE,
+    'summon-typoon': HIGHWIND,
+    'summon-bahamut-zero': HUGE_MATERIA_LEFT,
+    'summon-knights': HIGHWIND,
+    'lost-ghost-hand': GRAVEYARD,
+    'lost-shinra-beta': SHIP,
+    'lost-vagyrisk-claw': FORT_CONDOR,
+    'lost-umbrella': GOLD_SAUCER,
+    'lost-shop-weapons': ROCKET_TOWN,
+    'lost-earth-mallet': SNOWFIELD,
+    'es-materia-1': SHINRA,
+    'es-materia-2': JUNON,
+    'es-materia-3': SLEEPING_FOREST,
+    'es-materia-4': HIGHWIND,
+    'es-frog-song': BUGGY,
+    'es-l4-suicide': MARSH,
+    'es-magic-hammer': WUTAI,
+    'es-white-wind': FORT_CONDOR,
+    'es-big-guard': BUGGY,
+    'es-angel-whisper': LAST_CAVE,
+    'es-dragon-force': LAST_CAVE,
+    'es-death-force': WUTAI,
+    'es-flame-thrower': MARSH,
+    'es-laser': PRISON,
+    'es-matra-magic': MIDGAR_LEFT,
+    'es-bad-breath': SNOWFIELD,
+    'es-beta': MARSH,
+    'es-aqualung': BUGGY,
+    'es-trine': NIBELHEIM,
+    'es-magic-breath': SNOWFIELD,
+    'es-question-marks': NIBELHEIM,
+    'es-goblin-punch': HIGHWIND,
+    'es-chocobuckle': MARSH,
+    'es-l5-death': LAST_CAVE,
+    'es-death-sentence': GI_CAVE,
+    'es-roulette': LAST_CAVE,
+    'es-shadow-flare': AFTER_DIAMOND,
+    'es-pandoras-box': LAST_CAVE,
 };
 
 /** What Reference says of a line by the save: whether it's done, and when it may be told. */
 export function ff7SideStatus(id: string): Pick<ReferenceEntry, 'done' | 'revealWhen'> {
     const shown = FF7_SIDE_SHOWN[id];
-    const from = shown?.from ?? NAMES_LATER[id];
+    const from = shown?.from ?? TOLD_FROM[id];
     return { ...(shown ? { done: shown.done } : {}), ...(from === undefined ? {} : { revealWhen: fromStory(from) }) };
 }
 
