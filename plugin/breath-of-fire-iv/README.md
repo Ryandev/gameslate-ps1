@@ -125,7 +125,8 @@ Names of places are the game's own, as its World Map writes them ("N.Chamba").
   fight belongs to is read off the maps' own lists. Ten have no place, for no list names their fights, and for two it can’t be told which place comes first. Three more had been beaten in a save that had not come to their one place, the Cove, so none is named: each card says so.
 - **Pictures of the enemies:** 154 of the 172, each as it stands in a fight, on its card and on the Map (`looks.test.ts`, `foes.disc.test.ts`).
 - **Faces:** each of the fifteen people in Who is who has the face the game gives them: the party's from the menu, the others' from a map where they talk. Whose each is was read off the talk: who answers when
-  a name is called, who gives it as their own, and for the chief in the camp who talks most there (`faces.disc.test.ts`).
+  a name is called, who gives it as their own, and for the chief in the camp who talks most there (`faces.disc.test.ts`). Ryu's and Ershin's
+  rest on the order of the game's own records, which the rest of the party's bear out, and on a look.
 - **How a boss is beaten:** a line on the card of each fight of the story, from what the disc says harms its enemies (`foes.disc.test.ts`). The card is there in the fight itself.
 - **Reference:** a manual in our own words: what came before, the story so far, who is who, How to Play, the screen of a fight in a picture drawn for Mabel, the enemies, and what is worth a trip. Each
   chapter waits for its end and each person until they are met (`manual.test.ts`). The stalls in Kyoin that go for good are told in the step before they do.

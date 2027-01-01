@@ -5,8 +5,9 @@ import { buildBof4Part } from './assets.js';
 import { openRom, ROM, wholeGame } from './disc.fixtures.js';
 import { Bof4Disc } from './disc.js';
 import { readEmiSome, type EmiPart } from './emi.js';
-import { bof4FaceIcon, BOF4_FACES_ASSET, BOF4_IN_TALK, BOF4_SPEAKERS, isBof4Talk } from './faces.js';
+import { bof4FaceIcon, BOF4_FACES_ASSET, BOF4_IN_MENU, BOF4_IN_TALK, BOF4_SPEAKERS, isBof4Talk } from './faces.js';
 import { BOF4_FACE } from './manual-text.js';
+import { BOF4_PEOPLE } from './names.js';
 import { BOF4_PLACES } from './places.js';
 import { bof4Vram } from './textures.js';
 
@@ -15,12 +16,16 @@ import { bof4Vram } from './textures.js';
  * Two maps keep the same face in different places, so faces are told apart by what they look like.
  */
 const [WORDS_AT, SAID_BY, OF_THE_PARTY, NUMBER] = [0x80010000, 0x17, 0x40, 0x1f];
+/** The party's names are not written out: an order, and which of the seven. Here `<4>` is the fifth's. */
+const NAME = new RegExp(`${String.fromCharCode(4)}([^ -~])`, 'g');
 /** What isn't a letter is an order: a new line, a wait. */
 const ORDERS = /[^ -~]+/g;
 interface Line {
     readonly said: string;
     /** What the face looks like, or null for one of the party. */
     readonly face: string | null;
+    /** Which of the menu's faces it is said with, for one of the party. */
+    readonly party: number | null;
 }
 const lookOf = (out: AssetOutput | undefined): string => (out?.kind === 'image' ? createHash('sha256').update(out.pixels).digest('hex') : 'none');
 
@@ -41,7 +46,7 @@ function linesOf(parts: readonly EmiPart[]): Line[] {
                 looks.set(key, 'nothing there');
             }
         }
-        return { said: words.toString('latin1', at + 3, starts[i + 1] ?? words.length).replace(ORDERS, ' '), face: who & OF_THE_PARTY ? null : (looks.get(key) ?? null) };
+        return { said: words.toString('latin1', at + 3, starts[i + 1] ?? words.length).replace(NAME, (_, which: string) => `<${which.charCodeAt(0)}>`).replace(ORDERS, ' '), face: who & OF_THE_PARTY ? null : (looks.get(key) ?? null), party: who & OF_THE_PARTY ? who & NUMBER : null };
     });
 }
 
@@ -57,9 +62,9 @@ function readAll() {
     const icons = new Map(buildBof4Part(BOF4_FACES_ASSET, new Bof4Disc(rom)).map(out => [out.id.slice(BOF4_FACE.length), lookOf(out)]));
     return { talks, icons };
 }
-/** How often each face of nobody in the party is one of these, the most first. */
-const mostOf = (faces: readonly (string | null)[]): string[] => {
-    const often = new Map<string, number>();
+/** Each of these but null, the most frequent first. */
+const mostOf = <Face>(faces: readonly (Face | null)[]): Face[] => {
+    const often = new Map<Face, number>();
     for (const face of faces) if (face !== null) often.set(face, (often.get(face) ?? 0) + 1);
     return [...often].sort(([, a], [, b]) => b - a).map(([face]) => face);
 };
@@ -80,6 +85,20 @@ describe.runIf(ROM)('BOF4-35: the faces, on the disc', () => {
         const { talks, icons } = all();
         const who = new Set([...talks.values()].flatMap(lines => lines.filter(({ said }) => own.test(said)).map(({ face }) => face)));
         expect([...who]).toEqual([icons.get(name.toLowerCase())]);
+    }, wholeGame);
+    /* The menu's faces lie in the order of the records, which is that of the names too. Two are left to that order and a look: the one who leads hardly speaks, and Ershin's name is mostly called by those who talk to somebody else. */
+    const menuFace = (number: number): string => lookOf(bof4FaceIcon('x', bof4Vram(new Bof4Disc(openRom()).signs, []), BOF4_IN_MENU, number, number));
+    it.each(['Nina', 'Ursula'])('is %s’s in the menu by who of the party gives that name as their own', name => {
+        const { talks, icons } = all();
+        const own = new RegExp(`(name is|I am) <${BOF4_PEOPLE.findIndex(who => who === name)}>`);
+        const who = new Set([...talks.values()].flat().filter(({ said, party }) => party !== null && own.test(said)).map(({ party }) => party));
+        expect([...who].map(number => menuFace(number ?? -1))).toEqual([icons.get(name.toLowerCase())]);
+    }, wholeGame);
+    it.each(['Cray', 'Scias', 'Ursula'])('is %s’s in the menu by who of the party answers most when that name is called', name => {
+        const { talks, icons } = all();
+        const called = new RegExp(`(["]|[,.!] ?)<${BOF4_PEOPLE.findIndex(who => who === name)}>[?!.,]`);
+        const [most] = mostOf([...talks.values()].flatMap(lines => lines.flatMap(({ said }, i) => (called.test(said) ? [lines[i + 1]?.party ?? null] : []))));
+        expect(menuFace(most ?? -1)).toBe(icons.get(name.toLowerCase()));
     }, wholeGame);
     it('is the chief’s in the camp by who talks most there: nobody calls that one by name', () => {
         const { talks, icons } = all();

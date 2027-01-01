@@ -64,5 +64,5 @@ On the maintainer's list of games to add. Every place from the disc, the story, 
   hint names anybody sooner than the steps do. What a hint or a step says of a harm in a fight is what the disc says of it.
 - **BOF4-33** Each fight of the story has a line on how it is won, on its enemies' cards, in our own words and held to what the disc says harms them.
 - **BOF4-34** The one fight of the disc's own that can be passed by is a side quest from when its place can be entered again, ticked by the game's own mark.
-- **BOF4-35** Each person in Who is who has the face the game gives them, held to who speaks with it on the disc, from when their name is told and no sooner; the other traveller has none. Each enemy that the disc has a
+- **BOF4-35** Each person in Who is who has the face the game gives them, held to who speaks with it on the disc (two of the party, Ryu and Ershin, to the order of the records and a look), from when their name is told and no sooner; the other traveller has none. Each enemy that the disc has a
   drawing of has it on its card, by the rule its card has, and on the Map, as it stands in a fight. One that is a model has none, and the README names it. All are cut from the player's disc.
