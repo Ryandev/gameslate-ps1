@@ -580,9 +580,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@mabelguide/sdk@npm:^0.60.0":
-  version: 0.60.0
-  resolution: "@mabelguide/sdk@npm:0.60.0"
+"@mabelguide/sdk@npm:^0.67.0":
+  version: 0.67.0
+  resolution: "@mabelguide/sdk@npm:0.67.0"
   dependencies:
     "@jitl/quickjs-wasmfile-release-sync": "npm:0.31.0"
     esbuild: "npm:^0.24.0"
@@ -591,7 +591,7 @@ __metadata:
     zod: "npm:^3.24.1"
   bin:
     mabel-plugin: ./bin/mabel-plugin.mjs
-  checksum: 10c0/f8d331c5243a269d7069936055a31cb612d1425f9980d4905b53f24aa2874664ae3653ec2e9516074d7290afc1461d774f531d1d8d469ff2b9101e18eca516bd
+  checksum: 10c0/470afac6692ef043ded9da538cc3972252870f8fbda71258888b1ba921741de4f42066ed951d2248862da7ac3d3a92e514e738feda92feb3d913a322131767f3
   languageName: node
   linkType: hard
 
@@ -1802,7 +1802,7 @@ __metadata:
   resolution: "mabelguide-ps1@workspace:."
   dependencies:
     "@eslint/js": "npm:^9"
-    "@mabelguide/sdk": "npm:^0.60.0"
+    "@mabelguide/sdk": "npm:^0.67.0"
     "@types/node": "npm:^22.10.0"
     "@vitest/coverage-v8": "npm:~5.1.2"
     eslint: "npm:^9"

@@ -11,7 +11,7 @@ yarn run check   # typecheck, lint:caps, tests (in the core's own sandbox), buil
 yarn check-and-commit -m "type(scope): description" <path>...
 ```
 
-Built against `@mabelguide/sdk` ^0.59.0, which is also its `minSdk`: an app with an older sdk doesn't take this version, for any of
+Built against `@mabelguide/sdk` ^0.67.0, which is also its `minSdk`: an app with an older sdk doesn't take this version, for any of
 its games. It says to update the app, and keeps the version it has.
 
 Each game's registry entry (title, capabilities, location names, hints) is committed in
