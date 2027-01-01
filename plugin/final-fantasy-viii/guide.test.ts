@@ -67,6 +67,11 @@ describe('Final Fantasy VIII’s story in steps', () => {
         }
     });
 
+    it('FF8-31: opens its place on the Map from Next, but for the two done out on the World Map with nowhere to go in', () => {
+        expect(drawn.filter(s => s.pinId === undefined).map(s => s.id)).toEqual(['step_orphanage_sea', 'step_ram']);
+        expect(FF8_STEPS.filter(s => s.place === 'world' && s.way === undefined).map(s => s.id)).toEqual(['step_orphanage_sea', 'step_ram']);
+    });
+
     it('FF8-15: has short words, and none that tells who is fought', () => {
         const enemies = FF8_STEPS.flatMap(s => (s.fight ? s.fight.name.split(/, then | and |, /) : [])).map(n => n.replace(/^(?:Two|two|The) /, ''));
         expect(enemies.length).toBeGreaterThan(25);
@@ -109,6 +114,20 @@ describe('Final Fantasy VIII’s side quests', () => {
         expect(ticked(stateAt(0, ['guardian_0', 'guardian_1']))).toEqual(['side_desk']);
         expect(ticked(stateAt(0, [`card_${FF8_CARDS.indexOf('Zell')}`]))).toEqual(['side_card_zell']);
         expect(ticked(stateAt(0, [`item_${FF8_ITEMS.indexOf('Weapons Mon Apr')}`]))).toEqual(['side_weapons_april']);
+    });
+
+    it('FF8-38: each of the sixteen bosses nobody has to fight is a side quest that ticks once it is beaten', () => {
+        const FOUGHT = ['diablos', 'brothers', 'odin', 'tonberry', 'cerberus', 'cactuar', 'bahamut', 'ultima_weapon', 'omega_weapon', 'tri_point', 'trauma', 'red_giant', 'krysta', 'gargantua', 'catoblepas', 'tiamat'];
+        /* these two come out by a bit of their own, and the win takes another away */
+        const CAME_OUT: Readonly<Record<string, readonly [cameOut: Record<number, number>, stands: Record<number, number>]>> = { trauma: [{ 375: 8 }, { 375: 8, 372: 0x10 }], red_giant: [{ 373: 8 }, { 373: 8, 372: 0x40 }] };
+        for (const id of FOUGHT) {
+            const side = FF8_SIDES.find(s => s.id === id);
+            guardNotNull(side, `no side quest ${id}`);
+            const [cameOut, stands] = CAME_OUT[id] ?? [];
+            if (stands) expect(ticked(stateAt(0, [], stands)), id).toEqual([]);
+            const won = cameOut ? stateAt(0, [], cameOut) : side.marks ? stateAt(0, [], Object.fromEntries(side.marks.map(m => [m.variable, m.bit]))) : stateAt(0, [`guardian_${FF8_GUARDIANS.findIndex(name => name.toLowerCase() === id)}`]);
+            expect(ticked(won), id).toEqual([`side_${id}`]);
+        }
     });
 
     it('FF8-17: titles nothing by a thing that can be held: the app would hold the whole line back until it is', () => {

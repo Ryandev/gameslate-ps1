@@ -4,13 +4,13 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Final Fantasy VIII](README.md) | `SLUS-00892.0c172592` (shared saves), `SLUS-00908.0c172592` (unit), `SLUS-00909.0c172592` (unit), `SLUS-00910.0c172592` (shared saves) | Textured 2D · per-room | pan/zoom | player (heading) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (8), chips |
+| [Final Fantasy VIII](README.md) | `SLUS-00892.0c172592` (shared saves), `SLUS-00908.0c172592` (shared saves), `SLUS-00909.0c172592` (unit), `SLUS-00910.0c172592` (shared saves) | Textured 2D · per-room | pan/zoom | player (heading) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (9), chips |
 
-**2.5 stars: 45%**
+**3.5 stars: 68%**
 
-Map 8 of 24, Items 4 of 9, Missions 0 of 7, Manual 5 of 14, Chat 1 of 3
+Map 13 of 28, Items 7 of 9, Missions 4 of 7, Manual 13 of 14, Chat 1 of 3
 
-Not in this game: 3D tilt (Each place is one painting, seen from one side); Height shading (Each place is one painting, with its height painted in); Floor names as in the game (Places have no floors to name); Other floors shown faintly (Places have no floors to show); Enemies (Nearly every enemy is met at random, and is not there to see before the fight); Enemy pictures (Nearly every enemy is met at random, and is not there to see before the fight); Rivals and other players (Nobody races you); Tap a stair to change floor (Places have no floors to change); Timeline or best results (Nothing in the game happens at a set time)
+Not in this game: Floor names as in the game (Places have no floors to name); Other floors shown faintly (Places have no floors to show); Rivals and other players (Nobody races you); Tap a stair to change floor (Places have no floors to change); Timeline or best results (Nothing in the game happens at a set time)
 
 <!-- mabel:game-support:end -->
 
@@ -57,7 +57,7 @@ file, compared here; it was not built here.
   back, as often as a dozen times in one script; in the other six a scene changes them the same way. No count or mark in the
   save says which one is up, so none can be told. A sky that slides is laid as it is with the screen at the middle.
 - **Names:** what the disc's menu calls the place. 123 fields name none, and take their neighbours'. "???" is the game's own.
-- **Pins:** ways out, by the lines on the ground and by scripts that lead away; draw points, each with its spell from the boot
+- **Pins:** ways out, by the lines on the ground and by scripts that lead away, a ladder's or a lift's too, whose line asks somebody else to leave, and a door's or a hatch's that is used (fifteen let nobody through until the save has a certain bit, and are marked from then on: six hatches under the sea, the red ship's lift and eight lines); draw points, each with its spell from the boot
   program's list, kept back; places where the script allows saving; and what a script gives once, with a bit to remember it.
   One past the picture's edge is put on the nearest ground that shows.
 - **Bosses:** 48 marks, each in the field whose script begins the fight. Where nobody stands there as the field opens, it is in the
@@ -89,10 +89,18 @@ file, compared here; it was not built here.
   for the story's count, and Almar's Guides says he can be had then. Not seen in play.
 - Faces, Guardian Forces and cards are the menu's own pictures. Items have none in the game but a sign for their kind, and are named.
 - **Item pages** are in our words. A test holds what each says it does to the disc's tables: what it heals or cures, the ability it teaches, the move Quistis learns, and
-  what every Guardian Force likes. Where a shop sells it is the disc's list; the enemies that drop it are the enemies' own tables. How an item is refined is told by the wiki's list alone.
+  what every Guardian Force likes. Where a shop sells it is the disc's list; the enemies that drop it are the enemies' own tables, and a page whose thing no enemy has says nothing of them. How an item is refined is told by the wiki's list alone.
 - **The Manual's story** is told a chapter at a time, by the count of the step that ends it: 14 parts, 25 people, four pages of what came before.
 - **Limit breaks:** the buttons of Zell's ten moves and what each gunblade adds are the disc's.
-- An enemy's HP goes by its level, which follows the party's: two levels are given as examples. What it drops, and what can be
+- **What a side quest needs** is said for 36 of the 96. Tests hold 18 of them to the discs: the card club's seven, the dog's, the statue's hand and Ultima Weapon to their scripts, three of the last castle's
+  guardians to the scripts of their locks and lamp, and five Guardian Forces to the enemies they are drawn from. Of the 60 that say nothing, 37 are ticked by a script. Thirty of those scripts ask for nothing; the other seven ask for the quest's own count, which begins with whoever asks for it: the six chocobo forests and the sculptor's stones. **Not proven by the discs**, and by the guides' pages alone:
+  the other 18 that ask (the lamp, the ring, Eden, two of Zell's magazines, the second strange one, the vase, ten rare cards and Omega Weapon), and that the other 23 need nothing.
+- **The card club** goes by its scripts: fifteen games won, then Jack, Club, the Diamonds, Spade and Heart, each after the one before. The Joker asks for any one member beaten and the Battle Meter; the King comes after Spade, not Heart.
+- **What can be had only for a time:** the headmaster gives the Battle Meter on the evening of the results and until the first train, by the scripts of his office, its lift and the hall before it; his lamp goes the same way. A line for the Meter and a step say so then, and the Joker, the lamp, the train's card and Zell's last magazine say that it is over. The four chests in the last castle begin with the first and the fourth open, and each touched once opens all four, in any order: a test plays them by their own scripts.
+- **Counted against the whole game:** Jegged's own list of side quests has 18, in 14 of which Missions leads. Not among them: Obel Lake, Phoenix, the two far islands and the SeeD rank. No boss is missing: sixteen can be left alone
+  (Diablos, the Brothers, Odin, the Tonberry King, Cerberus, the Jumbo Cactuar, Bahamut, Ultima Weapon, Omega Weapon and seven of the last castle's eight guardians), and each is a side quest. By the discs there is a way from
+  the castle's hall to its master past none of the seven, and no place on it asks after them; Sphinxaur's mark alone is asked for, in the hall. The machine that chases the team in Dollet can be beaten too, and isn't one.
+- An enemy's HP goes by its level, which follows the party's: two levels are given as examples. The red ship's four share one page, which says what each colour leaves: the colours are two fight lists', not the discs'. What it drops, and what can be
   mugged and drawn, is all it has at any level.
 - **How to beat each enemy** is in our words, by the disc's own number for it. A test holds what a line says of an element, an ill, a spell
   or a Guardian Force to that enemy's own table: it showed that Edea can't be silenced, as an earlier version said.
@@ -114,6 +122,9 @@ file, compared here; it was not built here.
 - **Not shown:** the draw points already found: the save says only whether each was drawn from lately, not that it was ever seen.
 - **Not shown:** where in its place a side quest is, for those whose script puts somebody there only later: the May magazine, the first one, two of the strange ones, the chocobo
   forests, the Shumi errands, one copy of Timber Maniacs, the club's Heart, three rare cards (Rinoa, Selphie and Edea), and the magazine Zone wants. They lead to the way in on the World Map, or say the place in words.
+- **Not shown:** a way out in 140 of the 855 places. By the discs' scripts, each followed back to what sets it off (2026-12-31), 101 are left only by a scene or by nothing at all, and so are 27 more
+  whose script looked like the player's own. In nine what the player sets off begins a scene, so it is no way out: fields 209, 222, 229, 264, 501, 640, 722, 801 and 803. Three can't be marked: whoever takes the player away in 539 is
+  given no place by the script, and in 594 and 724 the way out and all the ground by it lie off the picture.
 - **Not shown:** the World Map's own draw points: the disc has a list of 128, and where each lies isn't known.
 - **Not shown:** what moves in a picture: water, smoke, people. Two places are all black by design, and a few have a black edge where the
   disc has no picture.
@@ -156,6 +167,9 @@ then the game asked for disc 4. The saves and pictures are not here.
 | `cards` | The first page, eleven names and numbers, from Geezard 16 to Cockatrice 7, and the total of 606 |
 | `fights` | One, from its first page to the World Map again. No HP was given in it; Squall ended it on 9918, and had 9918 after |
 | `finds` | "Received [Weapons Monthly, April Issue]!" in Squall's room: its mark went on, and one in the bag became two |
+| `weapons` | Status pages from three saves and the Junk Shop's page of all six people: Maverick, Punishment, Chain Whip; Shooting Star, Lion Heart, Strange Vision; Ehrgeiz, Valiant, Save the Queen. In the dream the game names Machine Gun, Harpoon and Katal, one each: the record still holds the dreamer's, so the reader of that run gave none. They are given since, by the disc's own table of weapons, and that has not been on the game |
+| `nextLevel` | The same Status pages: 333, 655, 442; 49, 705, 229; in the dream 500, 1000, 1000. A fight won gave 290 EXP each, and Zell's page went from 333 to 43 with the reader |
+| `maxHp` | 544/1944, 529/529 and 501/1901 on the menu's first page, read before the menu was opened; 390/447, 428/558 and 438/438 in the dream; and six at full health |
 
 But for that magazine, each list was seen on one page and never changing: one table gives the names and one loop reads them all.
 
@@ -172,6 +186,31 @@ What the run showed wrong, and what was changed, by ff8-decomp's names and the m
 - **The Junction page:** while Zell's own was open the game's list of the party had only him, and Squall and Irvine left Inventory. The party stays as
   last seen now: held by a test, and right on the memory kept from this run, played through in its order.
 - **The card club's scene** took one load; the bit that starts it was cleared for the next.
+
+**On the game, four shared saves (2026-12-31).** RetroArch with Beetle PSX HW, headless, its sound sent to an output that goes nowhere, each from a list of presses written before it. The saves are four of
+the 134 below; on our copies Scan was put first in everybody's magic, the cursor's memory was turned off and the fight's clock set to wait (disc 2, the middle one), and the buttons put back as the
+game has them (disc 1).
+
+What agreed is in the table above, under `weapons`, `nextLevel` and `maxHp`. The lead, who didn't build it, looked at the pictures of the game's screens beside the reader's values on 2026-12-31: level, HP, most HP, EXP to the next level
+and weapon, on discs 1, 2 and 4. It was a look at pictures, not at the game running. **Not seen:** anything on disc 3; the most HP changing with a junction while the menu is open.
+
+**What the one fight showed (disc 2, the World Map; two of kind 45, level 34).** The party's HP on the screen, 7120, 4147 and 3932, is what was read. Two enemies stood there and two were read, 1418 of 1418 each and then 0,
+but the game never printed their HP: Odin ended the fight before Scan could be cast. In its first second the fight's places still held something else (three enemies, one of 218,897,962 HP): the
+party's places fill first, then the enemies'. Nobody is taken from it now until all of it is set up.
+
+**A second fight, with Scan (disc 2, the World Map, 2026-12-31).** The game's Scan page said "Gayla, LEVEL 36, HP 3016/3016"; two of 3016 of 3016 at level 36 were read. The name we gave was wrong, Iron Giant: in memory an
+enemy's number is 16 more than the disc's, as in the disc's own list of fights, and the reader now takes the 16 off. By the disc's HP rule a Gayla has 3016 at level 36, and the two of the first fight (Jelleyes, by the same 16)
+1418 at level 34. The party's three had 9999 on the screen and in memory. No blow landed there.
+
+**A third fight (disc 2, the World Map, 2026-12-31).** One Mesmerize at level 54 with 2448 of 2448 was read, and one stood on the screen, alone; by the disc's HP rule it has just that, and the Life Ring the game then gave is one of its drops. 25 seconds later it fell,
+and 0 was read, with nobody left. The game never printed its HP. So nothing in between, an enemy hurt and still standing, has been compared on any screen, and a fight's HP stays off until somebody has looked.
+
+**A fourth fight (disc 2, the World Map, 2026-12-31).** Two Mesmerizes were read, level 36 with 1458 of 1458 and level 54 with 2448 of 2448. The one that was scanned shows LEVEL 54 and HP 2448/2448 on the game's own page. Each fell to one blow, so again none was seen
+hurt and standing. In the Magic list the small mark stands by the one spell the save has junctioned for that person, which is what the Manual's page says of it.
+
+**Shared saves, read off their cards (2026-12-31).** 134 saves out of the Internet Archive's copy of GameFAQs' (`game-faqs-saves-2024-09-05`), a new game to the last disc, each with its sum right by
+the game's own way of adding. They are nobody's here: not kept in this repo, and but for four never on the game. In each of the 108 with somebody in the party's first place, that person's level and HP are what
+the game wrote at the save's head. Everybody awake holds a weapon of their own; in the dream the record has the dreamer's (Kiros with Zell's Metal Knuckle), so each of those three is given the one weapon the disc's table has for them.
 
 **The same save, read off the card (2026-12-30).** One card from [MemCard-Pro-Packs](https://github.com/Pezz82/MemCard-Pro-Packs) (MIT by its own licence file; its save by
 Space Ace, 2000, from GameFAQs), its `SLUS-00892` card, sha1 `c463f4c07b84963c2e14077e0a0d1424e9d3f453`, read by this decoder, never on the game (2026-12-30). Its sum is right by the game's own way
@@ -191,10 +230,10 @@ the disc tests read every field, the World Map, the enemies and the scripts' mar
 
 | Group | What | What would lift it |
 |---|---|---|
-| None | Every group ships | |
+| `battle` | Who is in a fight, their HP and level, and the party's HP meanwhile. On the Map the enemies stand in a ring round where the player left: that they are there is the game's, how they stand is ours | An enemy hurt but not beaten, scanned, and a fight with a boss. Four fights have been seen (above): who was there, and an enemy at its full HP. Its counters and its block in Inventory ship with it: until then they are left out of the pack, for each of four places has every enemy's name (9,700 letters of the plugin's 3.3 million) |
 
 ### Next
 
 1. The World Map from a late save, on disc 4.
-2. Early and middle saves, one from the dream among them, and discs 2 and 3 in the emulator.
+2. A save on disc 3 in the emulator, and the dream's weapons beside the game's Status page.
 3. How many units a metre is (`unitsPerMeter` in `pack.ts` is a stand-in).

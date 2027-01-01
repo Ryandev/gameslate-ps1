@@ -1,5 +1,6 @@
 import { consolePsx } from '../fake-psx.js';
-import { FF8_PROGRAM, FF8_RAM, FF8_SAVE, FF8_WALKER } from './addresses.js';
+import { FF8_FIGHTER, FF8_PARTY_NOW, FF8_PROGRAM, FF8_RAM, FF8_SAVE, FF8_WALKER } from './addresses.js';
+import { ff8WeaponsOf } from './names.js';
 
 /* A console with made-up values in it: no save, dump or table of the game's is here. Values that could be read
  * from two places differ between them, so a test tells which was read. */
@@ -19,6 +20,7 @@ export function seedSave(write: (offset: number, size: 1 | 2 | 4, value: number)
         write(base + people.hp, 2, 300 + who);
         write(base + people.exp, 4, 7000 + 1000 * who + 999);
         write(base + people.actsAs, 1, who);
+        write(base + people.weapon, 1, ff8WeaponsOf(who).at(-1) ?? 0);
         /* spells 1 and 21, and a slot whose count has run out */
         for (const [slot, [spell, count]] of ([[1, 10 + who], [21, 30], [5, 0]] as const).entries()) {
             write(base + people.spells + 2 * slot, 1, spell);
@@ -53,6 +55,28 @@ export function seedSave(write: (offset: number, size: 1 | 2 | 4, value: number)
     write(cards.at + cards.common + 2, 1, 200);
 }
 
+interface MadeUpFighter {
+    readonly slot: number;
+    readonly hp: number;
+    readonly maxHp: number;
+    readonly kind: number;
+    readonly level?: number;
+    readonly isThere?: boolean;
+}
+/** The party's two, a Bite Bug, a beaten Geezard, and a third enemy's place that holds what an earlier fight left. */
+const FIGHTERS: readonly MadeUpFighter[] = [
+    { slot: 0, hp: 211, maxHp: 911, kind: 3 }, { slot: 1, hp: 212, maxHp: 912, kind: 0 },
+    { slot: 3, hp: 40, maxHp: 77, kind: 28, level: 9 }, { slot: 4, hp: 0, maxHp: 88, kind: 4, level: 10 }, { slot: 5, hp: 66, maxHp: 99, kind: 1, level: 11, isThere: false },
+];
+export function putFighter({ write }: ReturnType<typeof consolePsx>, { slot, hp, maxHp, kind, level = 8, isThere = true }: MadeUpFighter): void {
+    const base = FF8_RAM.fighters + slot * FF8_FIGHTER.stride;
+    write(base + FF8_FIGHTER.hp, 4, hp);
+    write(base + FF8_FIGHTER.maxHp, 4, maxHp);
+    write(base + FF8_FIGHTER.flags, 4, isThere ? FF8_FIGHTER.isThere : 0);
+    write(base + FF8_FIGHTER.kind, 1, slot < FF8_FIGHTER.firstEnemy ? kind : kind + FF8_FIGHTER.enemyKinds);
+    write(base + FF8_FIGHTER.level, 1, level);
+}
+
 export function seedFf8Console(program: number = FF8_PROGRAM.field, previous: number = FF8_PROGRAM.field) {
     const psx = consolePsx('test');
     const { write, writeU32 } = psx;
@@ -72,6 +96,12 @@ export function seedFf8Console(program: number = FF8_PROGRAM.field, previous: nu
         write(walkerAt(i) + FF8_WALKER.height, 4, -(17 + i) * FF8_WALKER.whole);
         write(walkerAt(i) + FF8_WALKER.facing, 1, 61 + i);
     }
+    /* the empty place still has what somebody left in it */
+    for (const [slot, who] of [...MEMBERS.slice(0, 2), 5].entries()) {
+        write(FF8_RAM.partyNow + slot * FF8_PARTY_NOW.stride + FF8_PARTY_NOW.who, 1, who);
+        write(FF8_RAM.partyNow + slot * FF8_PARTY_NOW.stride + FF8_PARTY_NOW.maxHp, 2, 900 + who);
+    }
+    if (program === FF8_PROGRAM.battle) FIGHTERS.forEach(f => { putFighter(psx, f); });
     write(FF8_RAM.worldPlayer, 4, 4000);
     write(FF8_RAM.worldPlayer + 4, 4, -9000);
     write(FF8_RAM.worldPlayer + 8, 4, -120);

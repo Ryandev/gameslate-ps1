@@ -10,7 +10,7 @@
     {
       "id": "SLUS-00908.0c172592",
       "label": "US Disc 2 (SLUS_009.08)",
-      "verification": "unit_only"
+      "verification": "shared_save"
     },
     {
       "id": "SLUS-00909.0c172592",
@@ -48,6 +48,7 @@
     "people",
     "backstory",
     "moves",
+    "on_screen",
     "magic",
     "story-fights",
     "enemies"
@@ -72,13 +73,14 @@
       "state": "no"
     },
     "map.tilt3d": {
-      "state": "na"
+      "state": "no"
     },
     "map.rotate": {
       "state": "no"
     },
     "map.heightShading": {
-      "state": "na"
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a shared save on disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "map.floors": {
       "state": "no"
@@ -90,7 +92,8 @@
       "state": "na"
     },
     "map.wholeMap": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a real point of disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "map.everyArea": {
       "state": "yes",
@@ -111,10 +114,10 @@
       "state": "no"
     },
     "map.enemies": {
-      "state": "na"
+      "state": "no"
     },
     "map.enemyPictures": {
-      "state": "na"
+      "state": "no"
     },
     "map.enemyHealthBars": {
       "state": "no"
@@ -123,13 +126,16 @@
       "state": "no"
     },
     "map.bosses": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a shared save on disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "map.bossTips": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a shared save on disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "map.people": {
-      "state": "no"
+      "state": "partial",
+      "note": "Those who play for a rare card or are part of a side quest. Nobody else has a mark."
     },
     "map.rivals": {
       "state": "na"
@@ -139,8 +145,8 @@
       "note": "What a script gives in one plain way. What people hand you, shops and card players have no pin."
     },
     "map.exits": {
-      "state": "partial",
-      "note": "Ways out, and the ways in on the World Map from when the story opens each. A few have only a name."
+      "state": "yes",
+      "seen": "A test: “marks the ladders, lifts and hatches whose leaving another script does, and no scene”."
     },
     "map.stairLinks": {
       "state": "na"
@@ -166,7 +172,7 @@
     },
     "items.equipment": {
       "state": "partial",
-      "note": "Guardian Forces and magic, by who has them. Not what each weapon is."
+      "note": "Each one's weapon, Guardian Forces and magic. Not the commands and abilities they have set."
     },
     "items.counts": {
       "state": "yes",
@@ -174,52 +180,55 @@
     },
     "items.vitals": {
       "state": "yes",
-      "seen": "Compared with the game’s own screens on one shared save, on disc 4."
+      "seen": "Compared with pictures of the game’s own screens on four shared saves, on discs 1, 2 and 4, on 2026-12-31."
     },
     "items.level": {
       "state": "yes",
-      "seen": "Compared with the game’s own screens on one shared save, on disc 4."
+      "seen": "Compared with pictures of the game’s own screens on four shared saves, on discs 1, 2 and 4, on 2026-12-31."
     },
     "items.gamePictures": {
       "state": "partial",
       "note": "Everyone’s face, the Guardian Forces and the cards. Items have only a name, as in the game."
     },
     "items.details": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a real point of disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "items.whereToFind": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a real point of disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "items.showOnMap": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a real point of disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "missions.main": {
       "state": "partial",
       "note": "The story’s chapters stand in for a list of missions: the walkthrough ticks them as you go."
     },
     "missions.walkthrough": {
-      "state": "partial",
-      "note": "116 steps, each over at a count the story sets. No whole story was played beside it yet."
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a real point of disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "missions.side": {
       "state": "partial",
       "note": "Guardian Forces, cards, magazines and errands. A rare card ticks while you hold it: one lost again reads as open."
     },
     "missions.optionalBosses": {
-      "state": "partial",
-      "note": "Two, ticked like the other side quests."
+      "state": "yes",
+      "seen": "A test: “each of the sixteen bosses nobody has to fight is a side quest that ticks once it is beaten”. For the castle’s seven: “every guardian of the last castle that the way to its master leads past is a side quest”."
     },
     "missions.requirements": {
       "state": "partial",
-      "note": "Side quests say what they need, where they need something."
+      "note": "Told for 36 side quests. The discs bear out 18 of them; the other 18 are by the guides alone."
     },
     "missions.collectibles": {
-      "state": "partial",
-      "note": "Guardian Forces, cards, magazines, Timber Maniacs. Not looked at yet by anybody who didn’t build it."
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a real point of disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "missions.showOnMap": {
-      "state": "partial",
-      "note": "The next step and side quests. A dozen quests have only the way in on the World Map, or the place in words."
+      "state": "yes",
+      "seen": "114 of the story’s 116 steps open their place, held by a test (2026-12-31); the other two are done out on the World Map, with nowhere to go in. About a dozen side quests lead only to the way in."
     },
     "missions.timeline": {
       "state": "na"
@@ -233,17 +242,20 @@
       "seen": "Seen in the app, on a phone and an iPad, on states made from a shared save."
     },
     "ref.onScreen": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Most of the words compared with pictures of a run on 2027-01-01, by somebody who didn’t build it. A test: “has its four pages with every line of each, from the start, and names nobody”."
     },
     "ref.howToPlay": {
       "state": "yes",
       "seen": "Seen in the app, on a phone and an iPad, on states made from a shared save."
     },
     "ref.moves": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a real point of disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "ref.moveButtons": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A test: “names the buttons of each move that has some of its own, and how the others are chosen”."
     },
     "ref.enemies": {
       "state": "yes",
@@ -258,20 +270,24 @@
       "seen": "From the player’s own discs, seen in the app."
     },
     "ref.enemyFilters": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a shared save on disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "ref.storySoFar": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a real point of disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "ref.backstory": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a real point of disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "ref.people": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a real point of disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "ref.fillsInAsYouPlay": {
-      "state": "partial",
-      "note": "The story’s fights and the enemies appear as you come past them. How to Play is open from the start."
+      "state": "yes",
+      "seen": "Looked at in pictures of the app at a real point of disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "chat.knowsYourGame": {
       "state": "partial",
@@ -287,13 +303,9 @@
   },
   "pictures": [],
   "notInGameReasons": {
-    "map.tilt3d": "Each place is one painting, seen from one side",
-    "map.heightShading": "Each place is one painting, with its height painted in",
     "map.floorsBelow": "Places have no floors to show",
     "map.stairLinks": "Places have no floors to change",
     "map.rivals": "Nobody races you",
-    "map.enemies": "Nearly every enemy is met at random, and is not there to see before the fight",
-    "map.enemyPictures": "Nearly every enemy is met at random, and is not there to see before the fight",
     "missions.timeline": "Nothing in the game happens at a set time",
     "map.floorNames": "Places have no floors to name"
   }

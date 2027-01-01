@@ -1,6 +1,6 @@
 import { guard, type ReferenceEntry } from '@mabelguide/sdk';
 import { ff8CardSide, ff8WhereCard, FF8_CARD_LEVEL } from './card-words.js';
-import { FF8_ITEM_WORDS, type Ff8ItemWords } from './item-words.js';
+import { FF8_ITEM_WORDS, FF8_NO_ENEMY_HAS, FF8_ONLY_MUGGED, type Ff8ItemWords } from './item-words.js';
 import { FF8_CARDS, FF8_COMMON_CARDS, FF8_GUARDIANS } from './names.js';
 import { ff8CardId } from './places.js';
 import { FF8_SHOP_PINS, type Ff8SoldBy } from './shops.js';
@@ -32,11 +32,17 @@ const shopOf = (name: string, where: string): Ff8SoldBy | null => {
     return starts.find(([line]) => where.startsWith(line))?.[1] ?? null;
 };
 
+/** The app names who drops a thing once one is met; this is what it says until then, where there is somebody to look for. */
+const droppedBy = (name: string): Pick<ReferenceEntry, 'droppedBy'> => {
+    if (FF8_NO_ENEMY_HAS.has(name)) return {};
+    return { droppedBy: FF8_ONLY_MUGGED.has(name) ? 'Nobody, but Mug takes it from some enemies.' : 'No enemy you have met yet.' };
+};
+
 function itemPage({ name, does, where, uses }: Ff8ItemWords, i: number): ReferenceEntry {
     const id = `item_${i + 1}`;
     const shop = where === undefined ? null : shopOf(name, where);
     return {
-        id: `about_${id}`, title: name, item: id, summary: does, droppedBy: 'No enemy you have met yet.',
+        id: `about_${id}`, title: name, item: id, summary: does, ...droppedBy(name),
         ...(where === undefined ? {} : { where }),
         ...(uses === undefined ? {} : { uses: [...uses] }),
         ...(shop === null ? pinsAt(ff8SideFor(name)) : { pins: [...FF8_SHOP_PINS[shop]] }),

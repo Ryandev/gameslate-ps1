@@ -86,7 +86,7 @@ describe('FF8-30: where a side quest is done, on the Map', () => {
         expect(shut.length).toBeGreaterThan(10);
         expect(shut.filter(s => !/Only (?:until|while) /.test(catalogue.missions.find(m => m.id === `side_${s.id}`)?.detail ?? '')).map(s => s.id)).toEqual([]);
         /* each end in the words that are true of it */
-        const ENDS: Readonly<Record<number, string>> = { 280: 'Only until you leave the train for the city.', 450: 'Only while you are in the prison.', 1900: 'Only while the dream lasts.', 3855: 'Only until disc 4 begins.' };
+        const ENDS: Readonly<Record<number, string>> = { 216: 'Only until your first ride on a train.', 280: 'Only until you leave the train for the city.', 450: 'Only while you are in the prison.', 655: 'Only until the trouble in the town is over.', 1900: 'Only while the dream lasts.', 3855: 'Only until disc 4 begins.' };
         expect(new Set(shut.map(s => `${s.lostFrom}`))).toEqual(new Set(Object.keys(ENDS)));
         expect(shut.filter(({ id, lostFrom = 0 }) => !catalogue.missions.find(m => m.id === `side_${id}`)?.detail?.endsWith(ENDS[lostFrom] ?? '-')).map(s => s.id)).toEqual([]);
     });

@@ -6,6 +6,10 @@ export interface Ff8Person {
     readonly who: number;
     readonly level: number;
     readonly hp: number;
+    /** The weapon they hold, by its number. */
+    readonly weapon: number;
+    /** What is missing to the next level; null at the last. */
+    readonly toNext: number | null;
     /** How many of each spell they hold, by its number. */
     readonly spells: ReadonlyMap<number, number>;
     /** The Guardian Forces they have junctioned, by number. */
@@ -55,9 +59,13 @@ function personIn(save: Bytes, record: number): Ff8Person | null {
     const who = save.readUInt8(at + people.actsAs);
     if (who >= party.all) return null;
     const junctioned = save.readUInt16LE(at + people.guardians);
+    const exp = save.readUInt32LE(at + people.exp);
+    const level = Math.min(FF8_LEVEL.most, Math.floor(exp / FF8_LEVEL.exp) + 1);
     return {
         who,
-        level: Math.min(FF8_LEVEL.most, Math.floor(save.readUInt32LE(at + people.exp) / FF8_LEVEL.exp) + 1),
+        level,
+        weapon: save.readUInt8(at + people.weapon),
+        toNext: level === FF8_LEVEL.most ? null : FF8_LEVEL.exp - (exp % FF8_LEVEL.exp),
         hp: save.readUInt16LE(at + people.hp),
         spells: countsIn(save, at + people.spells, people.spellSlots),
         guardians: upTo(FF8_SAVE.guardians.count).filter(id => ((junctioned >> id) & 1) === 1),

@@ -27,12 +27,20 @@ export const FF8_EVIDENCE_GROUPS = [
     'fights',
     /* The marks the scripts leave of what was taken */
     'finds',
+    /* The weapon each of the party holds */
+    'weapons',
+    /* What is missing to the next level */
+    'nextLevel',
+    /* The most HP each of the party can have */
+    'maxHp',
+    /* Who is in a fight, their HP, and the party's while it lasts */
+    'battle',
 ] as const;
 
 export type Ff8EvidenceGroup = (typeof FF8_EVIDENCE_GROUPS)[number];
 
 export const FF8_TRACKED: ReadonlySet<Ff8EvidenceGroup> = new Set<Ff8EvidenceGroup>([
-    'place', 'position', 'worldMap', 'party', 'spells', 'guardians', 'junctions', 'gil', 'playtime', 'seed', 'story', 'items', 'cards', 'fights', 'finds',
+    'place', 'position', 'worldMap', 'party', 'spells', 'guardians', 'junctions', 'gil', 'playtime', 'seed', 'story', 'items', 'cards', 'fights', 'finds', 'weapons', 'nextLevel', 'maxHp',
 ]);
 
 /** Every group on: for decoder tests, and for the runs that will prove them. */

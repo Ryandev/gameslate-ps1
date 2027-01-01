@@ -5,11 +5,13 @@ import { extent, type MapLandmark } from '@mabelguide/sdk';
 import { paintedCameraMatrix, paintedFloor, seenThrough, type PaintedFloor, type PaintedFrame } from '../painted-room.js';
 import type { Vec3 } from '../topdown.js';
 import { ff8ShopPinId, ff8ShopWords } from './shops.js';
+import { ff8MarkOf } from './side-quests.js';
 import { ff8NextPins, ff8QuestPins } from './quest-marks.js';
 import { treasurePins } from '../treasure-pins.js';
 import type { Ff8Ware } from './archive.js';
 import type { Ff8Field } from './field-file.js';
 import type { Ff8Exit, Ff8Finds } from './finds.js';
+import { FF8_BITS, type Ff8Opens } from './script-ways.js';
 import { FF8_ITEMS } from './names.js';
 import { FF8_MARKS_SET, ff8FieldLocation, FF8_WORLD_ID } from './places.js';
 
@@ -66,14 +68,20 @@ function ontoPicture({ field: { camera, ground }, frame }: Ff8FieldParts): (worl
     };
 }
 
+/** A hatch or a lift that does nothing yet is no way out yet. */
+function shutUntil(opens: readonly Ff8Opens[] = []): Pick<MapLandmark, 'hiddenWhen'> {
+    const bits = opens.flatMap(({ variable, mask, isEvery }) => (isEvery ? FF8_BITS.filter(bit => (mask & bit) !== 0) : [mask]).map(bit => ff8MarkOf({ variable, bit })));
+    return bits.length === 0 ? {} : { hiddenWhen: { not: { all: bits } } };
+}
 function exitPins(number: number, parts: Ff8FieldParts, onto: ReturnType<typeof ontoPicture>, nameOf: Ff8Naming['nameOf']): MapLandmark[] {
     const kept: { readonly exit: Ff8Exit; readonly world: Vec3; readonly spot: Spot }[] = [];
     for (const exit of parts.finds.exits) {
         const at = onto(exit.at);
-        const isThere = at && kept.some(k => k.exit.toField === exit.toField && Math.hypot(k.spot[0] - at.spot[0], k.spot[1] - at.spot[1]) < ONE_WAY * parts.frame.width);
+        /* one that is always open isn't told by one that may be shut */
+        const isThere = at && kept.some(k => k.exit.toField === exit.toField && (k.exit.opens === undefined || exit.opens !== undefined) && Math.hypot(k.spot[0] - at.spot[0], k.spot[1] - at.spot[1]) < ONE_WAY * parts.frame.width);
         if (at && !isThere) kept.push({ exit, ...at });
     }
-    return kept.map(({ exit, world }) => ({ id: `exit_f${number}_${exit.key}`, ...wayOut(parts.name, exit.toField, nameOf), world, kind: 'exit' }));
+    return kept.map(({ exit, world }) => ({ id: `exit_f${number}_${exit.key}`, ...wayOut(parts.name, exit.toField, nameOf), world, kind: 'exit', ...shutUntil(exit.opens) }));
 }
 
 /** The middle of the ground, for a fight that begins with nobody standing there: the piece nearest to it. */

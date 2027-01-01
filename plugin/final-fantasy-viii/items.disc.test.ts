@@ -1,8 +1,8 @@
-import { guardNotNull } from '@mabelguide/sdk';
+import { ActorNotesFileSchema, guard, guardNotNull } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { Ff8Archive } from './archive.js';
 import { DISCS, openDisc } from './disc.fixtures.js';
-import { FF8_SAVE } from './addresses.js';
+import { FF8_LEVEL, FF8_SAVE } from './addresses.js';
 import { readFf8Field, type Ff8Field } from './field-file.js';
 import { ff8DiscsOf } from './assets.js';
 import { ff8CountsAsked, ff8Finds, type Ff8Finds } from './finds.js';
@@ -11,11 +11,14 @@ import { FF8_QUEST_MARKS, type Ff8QuestMark } from './quest-marks.js';
 import { FF8_SIDES } from './side-quests.js';
 import { FF8_STEPS, FF8_TOWNS_SHUT } from './steps.js';
 import { FF8_GUARDIAN_WORDS, FF8_ITEM_GUIDE } from './item-guide.js';
-import { FF8_ITEM_WORDS } from './item-words.js';
+import { ff8FightsOn } from './foes.js';
+import { FF8_ITEM_WORDS, FF8_NO_ENEMY_HAS, FF8_ONLY_MUGGED } from './item-words.js';
 import { FF8_DUEL } from './manual-text.js';
-import { FF8_CARDS, FF8_GUARDIANS, FF8_ITEMS } from './names.js';
+import { FF8_CARDS, FF8_GUARDIANS, FF8_ITEMS, FF8_PEOPLE, FF8_WEAPONS, ff8WeaponsOf } from './names.js';
 import { OP, readFf8Script, type Ff8Thing } from './script.js';
 import { ff8Opening, runFf8Script, scanFf8Script } from './script-run.js';
+import { FF8_ENEMY_NAMES } from './enemy-names.js';
+import { readFf8Text } from './text.js';
 import { ff8ShopPinId, FF8_SHOP_PINS, ff8ShopWords } from './shops.js';
 
 /* What the item pages say, against a player's own disc. */
@@ -35,7 +38,14 @@ const DUEL = { at: 0x48b8, bytes: 32, buttons: 0x10, presses: 5, none: 0xffff } 
 /** The two bits between are the press itself, not a button. */
 const PRESSED = 0xf0ff;
 const BUTTONS: Readonly<Record<number, string>> = { 4: 'L1', 8: 'R1', 0x10: 'Triangle', 0x20: 'Circle', 0x40: 'Cross', 0x80: 'Square', 0x1000: 'Up', 0x2000: 'Right', 0x4000: 'Down', 0x8000: 'Left' };
-const WEAPONS = { at: 0x35b8, bytes: 12, blows: 2 } as const;
+const WEAPONS = { at: 0x35b8, bytes: 12, blows: 2, holder: 4 } as const;
+/** Where the program's list of its own parts has the place of the weapons' names. */
+const WEAPON_NAMES = 4 + 4 * 35;
+/** How the EXP for a level is made, for each person: where the list of parts has them, and where in each. */
+const CURVES = { listed: 4 + 4 * 6, bytes: 36, each: 6 } as const;
+const ENEMIES = 160;
+/** So many of them have a file. */
+const ENEMY_FILES = 144;
 /** The disc's numbers for the abilities the pages name; a lesson's own are beside its words. */
 const ABILITIES: Readonly<Record<string, number>> = {
     ...Object.fromEntries(FF8_ITEM_WORDS.flatMap(w => { const name = /Force (?:the )?(.*?)(?: command)?:/.exec(w.does)?.[1]; return w.teaches === undefined || name === undefined ? [] : [[name, w.teaches]]; })),
@@ -136,6 +146,55 @@ describe.skipIf(DISCS.length < 4)('Final Fantasy VIII’s things, on the four di
         const view = new DataView(kernel.buffer, kernel.byteOffset, kernel.byteLength);
         const buttonsOf = (move: number): string[] => Array.from({ length: DUEL.presses }, (_, n) => view.getUint16(DUEL.at + DUEL.bytes * move + DUEL.buttons + 2 * n, true)).filter(b => b !== DUEL.none).map(b => b & PRESSED).map(b => BUTTONS[b] ?? `${b}`);
         expect(FF8_DUEL.map((_, i) => buttonsOf(i))).toEqual(FF8_DUEL.map(m => m.buttons));
+    });
+    it('FF8-35: a weapon has the disc’s name for its number, and is somebody’s', () => {
+        const kernel = file(LISTED.kernel);
+        const view = new DataView(kernel.buffer, kernel.byteOffset, kernel.byteLength);
+        const names = view.getUint32(WEAPON_NAMES, true);
+        const nameOf = (weapon: number) => readFf8Text(kernel, names + view.getUint16(WEAPONS.at + WEAPONS.bytes * weapon, true));
+        /* Edea has none, and the disc says so in a word */
+        expect(FF8_WEAPONS.map((_, i) => nameOf(i))).toEqual(FF8_WEAPONS.map(name => name || 'None'));
+        const holder = (weapon: number) => kernel[WEAPONS.at + WEAPONS.bytes * weapon + WEAPONS.holder];
+        expect(new Set(FF8_WEAPONS.map((_, i) => holder(i))).size).toBe(FF8_PEOPLE.length);
+        /* each person's are one holder's, all of them, and nobody else's */
+        for (const [who, name] of FF8_PEOPLE.entries()) {
+            const own = ff8WeaponsOf(who);
+            if (own.length > 0) expect(FF8_WEAPONS.flatMap((_, i) => (holder(i) === who ? [i] : [])), name).toEqual(own);
+        }
+        expect(FF8_PEOPLE.filter((_, who) => ff8WeaponsOf(who).length === 0)).toEqual(['Edea']);
+        expect([8, 9, 10].map(who => `${FF8_PEOPLE[who] ?? ''}: ${ff8WeaponsOf(who).map(i => FF8_WEAPONS[i] ?? '').join()}`)).toEqual(['Laguna: Machine Gun', 'Kiros: Katal', 'Ward: Harpoon']);
+    });
+    it('FF8-35: a level is a thousand EXP for everybody', () => {
+        const kernel = file(LISTED.kernel);
+        const people = new DataView(kernel.buffer, kernel.byteOffset, kernel.byteLength).getUint32(CURVES.listed, true);
+        /* ten times the first for a level, and more each time by the second */
+        const curves = FF8_PEOPLE.map((_, who) => [kernel[people + CURVES.bytes * who + CURVES.each], kernel[people + CURVES.bytes * who + CURVES.each + 1]]);
+        expect(curves).toEqual(FF8_PEOPLE.map(() => [FF8_LEVEL.exp / 10, 0]));
+    });
+    it('FF8-36: an enemy in a fight has the name of its own page', { timeout: SWEEP_MS }, () => {
+        const all = ff8DiscsOf(discs());
+        expect(Array.from({ length: ENEMIES }, (_, i) => FF8_ENEMY_NAMES[i] ?? null)).toEqual(Array.from({ length: ENEMIES }, (_, i) => all.foeOf(i)?.name ?? null));
+    });
+    it('FF8-26: a page speaks of enemies only where one has the thing', () => {
+        const fights = ff8FightsOn(new Ff8Archive(firstDisc()));
+        /* the one the makers tried things with is never met */
+        const foes = Array.from({ length: ENEMY_FILES }, (_, i) => fights.foe(i)).flatMap(f => (f === null || f.name === 'Dummy' ? [] : [f]));
+        expect(foes.length).toBeGreaterThan(120);
+        const [dropped, mugged] = [new Set(foes.flatMap(f => f.drops)), new Set(foes.flatMap(f => f.mugs))];
+        const undropped = FF8_ITEMS.flatMap((name, n) => (n === 0 || dropped.has(n) ? [] : [{ name, isMugged: mugged.has(n) }]));
+        expect([...FF8_ONLY_MUGGED]).toEqual(undropped.filter(t => t.isMugged).map(t => t.name));
+        expect([...FF8_NO_ENEMY_HAS]).toEqual(undropped.filter(t => !t.isMugged).map(t => t.name));
+    });
+    it('FF8-26: whoever a page says to look for is in the list of enemies, with the thing named', { timeout: SWEEP_MS }, () => {
+        const [list] = ff8DiscsOf(discs()).enemies();
+        guard(list?.kind === 'notes', 'no list of enemies');
+        const actors = Object.values(ActorNotesFileSchema.parse(JSON.parse(list.json)).actors);
+        const left = new Set(actors.flatMap(a => (a.drops ?? []).map(d => d.item)));
+        expect(FF8_ITEM_GUIDE.filter(e => e.droppedBy === 'No enemy you have met yet.' && !left.has(e.title)).map(e => e.title)).toEqual([]);
+        /* four colours share a name and a page, and each leaves its own */
+        const colours = actors.find(a => a.name === 'Propagator')?.stats?.filter(s => s.label.endsWith(' one leaves'));
+        const fights = ff8FightsOn(new Ff8Archive(firstDisc()));
+        expect(colours).toEqual(([['Purple', 89], ['Green', 97], ['Yellow', 98], ['Red', 111]] as const).map(([colour, enemy]) => ({ label: `${colour} one leaves`, value: fights.foe(enemy)?.drops.map(n => FF8_ITEMS[n]).join(', ') })));
     });
     it('FF8-29: a gunblade adds the last blows its line says', () => {
         const kernel = file(LISTED.kernel);

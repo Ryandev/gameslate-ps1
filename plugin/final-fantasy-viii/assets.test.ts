@@ -1,10 +1,11 @@
 import { ActorNotesFileSchema, guardNotNull, LocationMetaSchema, type AssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
-import { ff8FoeBook, ff8SeenIn } from './foe-notes.js';
+import { FF8_BOSS_FOES } from './bosses.js';
+import { FF8_FOES_REFERENCE, ff8FoeBook, ff8SeenIn } from './foe-notes.js';
 import { seenThrough } from '../painted-room.js';
-import { FF8_BUILDS } from './addresses.js';
+import { FF8_BUILDS, FF8_SAVE } from './addresses.js';
 import { buildFf8Part, ff8DiscsOf, ff8ExtractorFor, ff8Parts, type Ff8Discs } from './assets.js';
-import { CHANGED, discOf, END, gives, leaves, leavesForWorld, menuPictureBytes, pieceBytes, push, stands, watches, type MadeUpDisc, type MadeUpThing } from './files.fixtures.js';
+import { CHANGED, discOf, END, gives, leaves, leavesForWorld, menuPictureBytes, pieceBytes, push, stands, watches, type Line, type MadeUpDisc, type MadeUpThing } from './files.fixtures.js';
 import { FF8_CARDS } from './names.js';
 import { ff8CardId, FF8_WORLD_ID } from './places.js';
 import { OP } from './script.js';
@@ -103,6 +104,53 @@ describe('FF8-07: what a field has, from its own files', () => {
     it('follows the script of a line that leads somewhere', () => {
         const led = made({ 110: { place: INN, things: [{ kind: 'line', scripts: [[...watches([0, 0, 0], [10, 0, 0]), END], NOTHING, leaves(111)] }] }, 111: { code: 'mill1', place: MILL } });
         expect(placeOf(led.fieldMap(110)).layer.landmarks.filter(p => p.kind === 'exit').map(p => [p.label, p.world])).toEqual([['To Mill', [5, 0, 0]]]);
+    });
+
+    const [SAYS, CHOOSES, TAKES]: [Line[], Line[], Line[]] = [[[OP.sayAndWait]], [[OP.chooseIn]], [[OP.takeControls]]];
+    const exitsWith = (things: readonly MadeUpThing[], gateways: MadeUpDisc['fields'][number]['gateways'] = []) =>
+        placeOf(made({ 110: { place: INN, things, gateways }, 111: { code: 'mill1', place: MILL } }).fieldMap(110)).layer.landmarks.filter(p => p.kind === 'exit').map(p => [p.label, p.world]);
+    const [ladder, itsMiddle] = [watches([0, 0, 0], [10, 0, 0]), ['To Mill', [5, 0, 0]]];
+    /* a field's lines are counted first, so somebody's third script is the sixth of all, after the line's three */
+    const askedToLeave = (...before: Line[]): MadeUpThing[] => [
+        { kind: 'line', scripts: [[...ladder, END], NOTHING, [...push(1, 5), [OP.askAndWait], END]] },
+        { kind: 'other', scripts: [NOTHING, NOTHING, [...before, ...leaves(111)]] },
+    ];
+    const movesTheStory: Line[] = [...push(12), [OP.popWord, FF8_SAVE.story]];
+    it.each([
+        ['a line that has somebody climb', askedToLeave(), true],
+        ['one that says a word first', askedToLeave(...SAYS), true],
+        ['one where people talk', askedToLeave(...SAYS, ...SAYS), false],
+        ['one that moves the story on', askedToLeave(...movesTheStory), false],
+        ['a lift that asks where to, and tells the story you used it', askedToLeave(...CHOOSES, ...movesTheStory), true],
+    ])('FF8-07: marks the way out of %s, unless it is a scene', (_, things, isMarked) => {
+        expect(exitsWith(things)).toEqual(isMarked ? [itsMiddle] : []);
+    });
+    const door = (...before: Line[]): MadeUpThing => ({ kind: 'other', scripts: [[...stands(10, 20), END], NOTHING, [...before, ...leaves(111)]] });
+    it.each([
+        ['a door that is used', [door(...TAKES)], true],
+        ['somebody who talks and takes the player along', [door(...TAKES, ...SAYS)], false],
+        ['what begins a scene, the controls still in hand', [door()], false],
+        ['what only another script asks for', [{ kind: 'other' as const, scripts: [[...stands(10, 20), END], NOTHING, NOTHING, NOTHING, [...TAKES, ...leaves(111)]] }], false],
+    ])('FF8-07: takes %s for a way out, or not', (_, things, isMarked) => {
+        expect(exitsWith(things).map(([label]) => label)).toEqual(isMarked ? ['To Mill'] : []);
+    });
+    /* "if this byte of the save is at least so much, or has all of it": what hangs on it is jumped over */
+    const asks = (variable: number, value: number, how: number, skips: number): Line[] => [[OP.pushByte, variable], ...push(value), [OP.calculate, how], [OP.jumpUnless, skips]];
+    const [EQUAL, AT_LEAST] = [6, 8];
+    const bit = (index: number, mask: number) => ({ bit: { set: 'marks', index, mask } });
+    it.each([
+        ['a lift that needs every bit of a byte', [door(...asks(446, 255, EQUAL, 99), ...TAKES)], { not: { all: [1, 2, 4, 8, 16, 32, 64, 128].map(b => bit(446, b)) } }],
+        ['a hatch that needs a count', [door(...asks(614, 64, AT_LEAST, 99), ...TAKES)], { not: { all: [bit(614, 192)] } }],
+        ['a line whose climber is asked only then', askedToLeave().map((t): MadeUpThing => (t.kind === 'line' ? { kind: 'line', scripts: [[...ladder, END], NOTHING, [...asks(614, 64, AT_LEAST, 99), ...push(1, 5), [OP.askAndWait], END]] } : t)), { not: { all: [bit(614, 192)] } }],
+        ['a line walked over', [{ kind: 'line' as const, scripts: [[...ladder, END], NOTHING, [...asks(373, 16, AT_LEAST, 99), ...leaves(111)]] }], { not: { all: [bit(373, 240)] } }],
+        ['a door that does more once a bit is set, but leads away either way', [door(...asks(446, 255, EQUAL, 1), ...TAKES)], undefined],
+        ['one that asks a variable of the field’s own', [door(...asks(1030, 1, EQUAL, 99), ...TAKES)], undefined],
+    ])('FF8-07: holds back %s until the save says it opens', (_, things, hiddenWhen) => {
+        const exits = placeOf(made({ 110: { place: INN, things }, 111: { code: 'mill1', place: MILL } }).fieldMap(110)).layer.landmarks.filter(p => p.kind === 'exit');
+        expect(exits.map(p => [p.label, p.hiddenWhen])).toEqual([['To Mill', hiddenWhen]]);
+    });
+    it('FF8-07: has a door only where nothing the player walks over leads to the same place', () => {
+        expect(exitsWith([door(...TAKES)], [{ line: [[-30, 0, 0], [-30, 10, 0]], to: 111 }])).toEqual([['To Mill', [-30, 0, 5]]]);
     });
 });
 
@@ -254,6 +302,25 @@ describe('FF8-19: the enemies, from the player’s own discs', () => {
             fields: [{ field: 131, code: 'bdin1', place: 'Cavern', random: [1], scripted: [2] }], world: [{ region: 'Balamb', from: 20, numbers: [3] }],
         });
         expect(Object.values(all).map(a => a.name).sort()).toEqual(['Foe 1', 'Foe 2', 'Foe 3', 'Foe 51', 'Foe 52']);
+    });
+
+    it('FF8-19: “Bosses” leaves each boss of the Map’s marks and nobody met only by chance', () => {
+        const foe = (n: number) => ({ name: `Foe ${n}`, health: [1, 0, 0, 1] as const, isHpHidden: false, draws: [1], mugs: [], drops: [], elements: [], ills: [], isUndead: false, guardians: [] });
+        const everyFoe = Array.from({ length: 144 }, (_, n) => n);
+        const { notes: { actors: all } } = ff8FoeBook({
+            fights: { enemiesIn: n => (n < 144 ? [n] : []), laterIn: () => [], foe }, world: [],
+            fields: [{ field: 131, code: 'bdin1', place: 'Cavern', random: [], scripted: everyFoe }],
+        });
+        const [filter] = FF8_FOES_REFERENCE.filters ?? [];
+        const [choice] = filter?.choices ?? [];
+        expect([filter?.label, choice?.label]).toEqual(['Kind', 'Bosses']);
+        const left = Object.values(all).filter(a => a.filters?.[filter?.id ?? '']?.includes(choice?.id ?? '')).map(a => a.name);
+        expect(Object.keys(all)).toHaveLength(everyFoe.length);
+        expect(left.sort()).toEqual([...FF8_BOSS_FOES].map(n => `Foe ${n}`).sort());
+        /* Ifrit, Ultima Weapon and Adel are; a Geezard and a Bite Bug aren't */
+        expect(left).toEqual(expect.arrayContaining(['Foe 61', 'Foe 90', 'Foe 112']));
+        expect(left).not.toEqual(expect.arrayContaining(['Foe 4']));
+        expect(left).not.toEqual(expect.arrayContaining(['Foe 28']));
     });
 
     it('have their card’s picture', () => {

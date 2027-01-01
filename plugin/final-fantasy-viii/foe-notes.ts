@@ -1,5 +1,5 @@
 import { actorLabelToSlug, type ActorFacts, type ActorNotesFile, type ActorNotesReference, type Condition } from '@mabelguide/sdk';
-import { FF8_BOSSES } from './bosses.js';
+import { FF8_BOSSES, FF8_BOSS_FOES } from './bosses.js';
 import { FF8_FOE_TIPS } from './foe-tips.js';
 import { FF8_ELEMENTS, FF8_ILLS, ff8HealthAt, type Ff8Fights, type Ff8Foe } from './foes.js';
 import { FF8_CARDS, FF8_ITEMS, FF8_SPELLS } from './names.js';
@@ -47,6 +47,7 @@ const TOWN = 2;
 const ELSEWHERE = [
     { fight: 811, place: 'In the headmaster’s lamp', seen: 205 },
     { fight: 712, place: 'Cactuar Island', seen: FREE_TO_FLY },
+    { fight: 749, place: 'Above the Chocobo Sanctuary', seen: FREE_TO_FLY },
 ] as const;
 /**
  * Set fights that the story comes to at another time than its step in their field, or than its last in their town: each
@@ -60,7 +61,6 @@ const FIGHT_OVER_AT: ReadonlyMap<number, number> = new Map([
 const AFTER_THE_LAST = 5000;
 /** A boss is named from where its mark on the Map is. */
 const BOSS_FROM: ReadonlyMap<number, number> = new Map(FF8_BOSSES.filter(b => b.foes.length > 0).map(({ fight, since }) => [fight, since]));
-const BOSS_FOES: ReadonlySet<number> = new Set(FF8_BOSSES.flatMap(b => b.foes));
 
 type Room = Pick<Ff8FieldFights, 'field' | 'code' | 'place'>;
 /** From when a field's enemies may be named: those of a set fight once it is over, or for a boss from the step it is met in, or else once every step there is; those by chance once the town has first been left behind. */
@@ -84,7 +84,7 @@ export function ff8SeenIn(fields: readonly Room[]): (room: Room, setFight: numbe
 interface Kind {
     readonly foe: Ff8Foe;
     /** Its numbers on the disc: the same thing can have several. */
-    readonly enemies: Set<number>;
+    readonly enemies: Map<number, Ff8Foe>;
     /** Where it is, each with the count from which one may know it. */
     readonly places: Map<string, number>;
     readonly regions: Map<string, number>;
@@ -107,8 +107,8 @@ function kindsOf({ fights, fields, world }: Ff8FoeSources): Kind[] {
         for (const enemy of new Set(enemies)) {
             const foe = fights.foe(enemy);
             if (foe === null || !carries(foe) || NOBODY.includes(foe.name)) continue;
-            const kind = kinds.get(sameAs(foe)) ?? { foe, enemies: new Set(), places: new Map(), regions: new Map(), seen };
-            kind.enemies.add(enemy);
+            const kind = kinds.get(sameAs(foe)) ?? { foe, enemies: new Map(), places: new Map(), regions: new Map(), seen };
+            kind.enemies.set(enemy, foe);
             kind.seen = Math.min(kind.seen, seen);
             note(kind);
             kinds.set(sameAs(foe), kind);
@@ -172,7 +172,12 @@ function illsOf({ ills, isUndead }: Ff8Foe): { label: string; value: string }[] 
     return [...(taken.length > 0 ? [{ label: 'Can be hit by', value: listed(taken, MOST_VALUE) }] : []), ...(isUndead ? [{ label: 'Undead', value: 'Healing magic and Phoenix Downs harm it' }] : [])];
 }
 
+/** Four that the game calls by one name, told apart by their colour alone: two lists of fights, made apart from each other, name the colour of each. */
+const COLOURS: Readonly<Record<number, string>> = { 89: 'Purple', 97: 'Green', 98: 'Yellow', 111: 'Red' };
+
 function factsOf({ foe, enemies, places, regions, seen }: Kind, name: string): ActorFacts {
+    const drops = [...new Set([...enemies.values()].flatMap(e => e.drops))];
+    const colours = [...enemies].sort(([a], [b]) => a - b).flatMap(([enemy, one]) => (COLOURS[enemy] === undefined ? [] : [{ label: `${COLOURS[enemy]} one leaves`, value: listed(named(FF8_ITEMS, one.drops), MOST_VALUE) }]));
     const [near, countries] = [known(places, seen), known(regions, Math.max(seen, FREE_TO_SAIL))];
     const [card, draws, mugs] = [ff8CardOf(foe.name), listed(named(FF8_SPELLS, foe.draws), MOST_VALUE), listed(named(FF8_ITEMS, foe.mugs), MOST_VALUE)];
     const how = FF8_FOE_TIPS.find(t => enemies.has(t.enemy))?.tip;
@@ -181,10 +186,10 @@ function factsOf({ foe, enemies, places, regions, seen }: Kind, name: string): A
         seenWhen: { all: [NOT_ON_THE_TITLE, { counter: 'story', gte: seen }] },
         where: [...(near.length > 0 ? [listed(near, LONGEST_LINE)] : []), ...(countries.length > 0 ? [`World Map: ${listed(countries, LONGEST_LINE)}`] : [])],
         ...(card === -1 ? {} : { picture: ff8FoePicture(card) }),
-        stats: [...healthOf(foe), ...(draws === '' ? [] : [{ label: 'Draw', value: draws }]), ...(mugs === '' ? [] : [{ label: 'Mug', value: mugs }]), ...illsOf(foe)],
+        stats: [...healthOf(foe), ...(draws === '' ? [] : [{ label: 'Draw', value: draws }]), ...(mugs === '' ? [] : [{ label: 'Mug', value: mugs }]), ...colours, ...illsOf(foe)],
         ...elementsOf(foe),
-        ...(foe.drops.length > 0 ? { drops: foe.drops.flatMap(n => (FF8_ITEMS[n] ? [{ item: FF8_ITEMS[n], itemId: `item_${n}` }] : [])) } : {}),
-        ...([...enemies].some(e => BOSS_FOES.has(e)) ? { filters: { kind: ['boss'] } } : {}),
+        ...(drops.length > 0 ? { drops: drops.flatMap(n => (FF8_ITEMS[n] ? [{ item: FF8_ITEMS[n], itemId: `item_${n}` }] : [])) } : {}),
+        ...([...enemies.keys()].some(e => FF8_BOSS_FOES.has(e)) ? { filters: { kind: ['boss'] } } : {}),
         ...(how === undefined ? {} : { tip: how }),
     };
 }
@@ -213,7 +218,7 @@ export function ff8FoeBook(sources: Ff8FoeSources): Ff8FoeBook {
         const title = nth === 1 ? name : `${name} ${nth}`;
         const key = actorLabelToSlug(title) || `enemy-${Object.keys(actors).length}`;
         actors[key] = factsOf(kind, title);
-        for (const enemy of kind.enemies) pages.set(enemy, { key, name: title });
+        for (const enemy of kind.enemies.keys()) pages.set(enemy, { key, name: title });
     }
-    return { notes: { actors }, pageOf: enemy => pages.get(enemy), enemies: kinds.flatMap(k => [...k.enemies].slice(0, 1)) };
+    return { notes: { actors }, pageOf: enemy => pages.get(enemy), enemies: kinds.flatMap(k => [...k.enemies.keys()].slice(0, 1)) };
 }

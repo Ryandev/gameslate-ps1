@@ -173,6 +173,19 @@ export const FF8_MOVES: readonly { readonly id: string; readonly title: string; 
     { id: 'guests', title: 'Those who come along for a while', summary: 'Each has one limit break of their own.', from: 228, lines: [['Desperado (Laguna)', 'every enemy'], ['Blood Pain (Kiros)', 'one enemy, many cuts'], ['Massive Anchor (Ward)', 'every enemy, from above']] },
 ];
 
+/** What the game draws over play, each looked at in pictures of a run (README, Look and layout). */
+export const FF8_SCREEN: readonly { readonly id: string; readonly title: string; readonly lines: Lines }[] = [
+    { id: 'battle', title: 'In a fight', lines: [
+        ['Number by a name', 'the HP they have left'], ['Bar by a name', 'fills until they may act: yellow is ready'], ['White mark over somebody', 'whose commands are open'],
+        ['Number by a spell', 'how many are left to cast'], ['Small mark by a spell', 'it is junctioned: each one you cast makes you weaker'], ['Small arrows on a list', 'more pages: Left and Right'],
+    ] },
+    { id: 'scan', title: 'After Scan', lines: [
+        ['LEVEL and HP', 'its level, then the HP it has and the most it can have'], ['Bars at the top', 'how strong it is in each: the longer, the more'],
+    ] },
+    { id: 'won', title: 'After a fight', lines: [['Next LEVEL', 'the EXP still to win; none at level 100'], ['AP', 'goes to what each Guardian Force is learning']] },
+    { id: 'world', title: 'World Map and menu', lines: [['Arrow on the globe', 'you, and the way you face'], ['SeeD', 'your level as a SeeD'], ['Number with a G', 'your gil']] },
+];
+
 /** What each spell does, by the game's own number for it; the first is none. */
 export const FF8_SPELL_WORDS: readonly { readonly id: string; readonly title: string; readonly summary: string; readonly lines: Lines }[] = [
     { id: 'attack', title: 'Magic that harms', summary: 'Look up what an enemy is weak to under Enemies.', lines: [

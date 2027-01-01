@@ -1,5 +1,5 @@
 import type { Condition } from '@mabelguide/sdk';
-import { ff8Joined, ff8MarkOf } from './side-quests.js';
+import { ff8CameOutAndFell as cameOutAndFell, ff8Joined, ff8MarkOf } from './side-quests.js';
 
 /*
  * The fights with a mark on the Map: which one it is and in which field, from when it may be told, and what says it
@@ -26,8 +26,6 @@ export interface Ff8Boss {
 }
 const wonBy = (gte: number): Condition => ({ counter: 'story', gte });
 const mark = (variable: number, bit: number): Condition => ff8MarkOf({ variable, bit });
-/** A bit that a scene sets as the guardian comes out, and the win takes away again. */
-const cameOutAndFell = (cameOut: Condition, stands: Condition): Condition => ({ all: [cameOut, { not: stands }] });
 
 const STORY: readonly Ff8Boss[] = [
     { id: 'ifrit', label: 'Ifrit', field: 130, fight: 94, foes: [61], since: 20, beaten: wonBy(30) },
@@ -91,3 +89,5 @@ const OPTIONAL: readonly Ff8Boss[] = [
 ];
 
 export const FF8_BOSSES: readonly Ff8Boss[] = [...STORY, ...RED_SHIP, ...CASTLE, ...OPTIONAL];
+/** Everybody one of those fights is with, by the discs' number. */
+export const FF8_BOSS_FOES: ReadonlySet<number> = new Set(FF8_BOSSES.flatMap(b => b.foes));
