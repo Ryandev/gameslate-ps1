@@ -86,6 +86,19 @@ describe('LOAD-04: a condition several places share is told once', () => {
         expect(catalogue.missions[0]?.pins).toEqual([{ pinId: 'p', locationId: 'l', when: { ref: 'c0' } }, { pinId: 'q', locationId: 'l' }]);
     });
 
+    it('names one a quest is missed by, and one a thing of a set is had or waits by; one asked once stays as it is', () => {
+        const once: Condition = { all: [b as Condition, { not: c as Condition }] };
+        const pack = packOf([]);
+        const [mission] = ff8Pack.catalogue.missions;
+        if (!mission) throw new Error('no mission');
+        const missions = [later, once].map((failed, i) => ({ id: `quest_${i}`, title: mission.title, group: mission.group, done: { flag: 'over' } as const, failed }));
+        const entries = [{ id: 'rope', name: 'Rope', collectedBy: later, revealWhen: later }, { id: 'bell', name: 'Bell', collectedBy: { has: 'bell' } }];
+        const { catalogue } = withNamedConditions({ ...pack, catalogue: { ...pack.catalogue, missions, collectibles: [{ id: 'set', title: 'Set', noun: 'thing', entries }, { id: 'bare', title: 'Bare', noun: 'thing' }] } });
+        expect(catalogue.conditions).toEqual({ c0: later });
+        expect(catalogue.missions.map(m => m.failed)).toEqual([{ ref: 'c0' }, once]);
+        expect(catalogue.collectibles).toEqual([{ id: 'set', title: 'Set', noun: 'thing', entries: [{ ...entries[0], collectedBy: { ref: 'c0' }, revealWhen: { ref: 'c0' } }, entries[1]] }, { id: 'bare', title: 'Bare', noun: 'thing' }]);
+    });
+
     it('leaves the pack it is given alone, and hands on one that shares nothing', () => {
         const pack = packOf([later, later]);
         const before = structuredClone(pack.catalogue);

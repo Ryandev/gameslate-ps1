@@ -15,15 +15,21 @@ interface Gated {
 
 type Entry = NonNullable<Catalogue['itemGuide']>[number];
 type Step = NonNullable<Catalogue['walkthrough']>['chapters'][number]['steps'][number];
+type Mission = Catalogue['missions'][number];
+type Collection = NonNullable<Catalogue['collectibles']>[number];
 type Pinned = Pick<Entry, 'pins'>;
 const gatesOfPins = ({ pins = [] }: Pinned): Gated[] => pins.map(({ when }) => ({ revealWhen: when }));
 /** A thing's card asks in its later places and its pins too: a shop's pin waits for the same on each of its goods. */
 const gatesOfCard = (entry: Entry): Gated[] => [...(entry.rows ?? []), ...gatesOfPins(entry)];
 
-function gatesIn({ items, counters = [], missions, walkthrough, reference, itemGuide = [] }: Catalogue): Gated[] {
+/** A quest is over for good by one too, and a thing of a set is had by one. */
+const gatesOfMission = (mission: Mission): Gated[] => [...gatesOfPins(mission), { done: mission.failed }];
+const gatesOfSet = ({ entries = [] }: Collection): Gated[] => entries.map(({ revealWhen, collectedBy }) => ({ revealWhen, done: collectedBy }));
+
+function gatesIn({ items, counters = [], missions, walkthrough, reference, itemGuide = [], collectibles = [] }: Catalogue): Gated[] {
     const chapters = walkthrough?.chapters ?? [];
     const steps = chapters.flatMap(c => c.steps);
-    return [...items, ...counters, ...missions, ...missions.flatMap(gatesOfPins), ...chapters, ...steps, ...steps.map(({ when }) => ({ done: when })), ...reference.flatMap(s => s.entries), ...itemGuide, ...itemGuide.flatMap(gatesOfCard)];
+    return [...items, ...counters, ...missions, ...missions.flatMap(gatesOfMission), ...chapters, ...steps, ...steps.map(({ when }) => ({ done: when })), ...reference.flatMap(s => s.entries), ...itemGuide, ...itemGuide.flatMap(gatesOfCard), ...collectibles.flatMap(gatesOfSet)];
 }
 
 /** The conditions a condition is made of; none for a single test. */
@@ -108,7 +114,9 @@ export function withNamedConditions(pack: GamePack): GamePack {
         ...(entry.rows ? { rows: entry.rows.map(gated) } : {}),
     });
     const stepped = (step: Step): Step => (step.when ? { ...gated(step), when: told(step.when) } : gated(step));
-    const { items, counters, missions, walkthrough, reference, itemGuide, conditions = {} } = catalogue;
+    const quest = (mission: Mission): Mission => ({ ...pinned(mission), ...(mission.failed ? { failed: told(mission.failed) } : {}) });
+    const collection = (set: Collection): Collection => (set.entries ? { ...set, entries: set.entries.map(e => ({ ...gated(e), ...(e.collectedBy ? { collectedBy: told(e.collectedBy) } : {}) })) } : set);
+    const { items, counters, missions, walkthrough, reference, itemGuide, collectibles, conditions = {} } = catalogue;
     const named = shared.map((one, i): [string, Condition] => {
         const name = `c${i}`;
         guard(!Object.hasOwn(conditions, name), () => `${pack.id} has a condition of its own called ${name}`);
@@ -121,10 +129,11 @@ export function withNamedConditions(pack: GamePack): GamePack {
             conditions: { ...conditions, ...Object.fromEntries(named) },
             items: items.map(gated),
             ...(counters ? { counters: counters.map(gated) } : {}),
-            missions: missions.map(pinned),
+            missions: missions.map(quest),
             ...(walkthrough ? { walkthrough: { ...walkthrough, chapters: walkthrough.chapters.map(c => ({ ...gated(c), steps: c.steps.map(stepped) })) } } : {}),
             reference: reference.map(section => ({ ...section, entries: section.entries.map(gated) })),
             ...(itemGuide ? { itemGuide: itemGuide.map(card) } : {}),
+            ...(collectibles ? { collectibles: collectibles.map(collection) } : {}),
         },
     };
 }
