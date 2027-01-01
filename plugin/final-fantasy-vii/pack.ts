@@ -99,7 +99,7 @@ const catalogue: Catalogue = {
         reference: {
             id: FF7_ENEMY_LIST,
             title: 'Enemies',
-            intro: 'Read from your own disc. An enemy is named here once you have come to where it lives, and a great one once you have beaten it.',
+            intro: 'Read from your own disc. An enemy is named here once you have come to where it lives, and a great one once it is behind you. A tick says the game has the win on record: of a few it keeps none.',
             filters: FF7_ENEMY_FILTERS,
         },
     },

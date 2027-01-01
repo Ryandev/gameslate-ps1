@@ -4,7 +4,7 @@ import { Ff8Archive } from './archive.js';
 import { ff8DiscsOf } from './assets.js';
 import { DISCS, openDisc } from './disc.fixtures.js';
 import { readFf8Field } from './field-file.js';
-import { FF8_BOSSES, type Ff8Boss } from './bosses.js';
+import { FF8_BOSSES, FF8_BOSS_FOES, type Ff8Boss } from './bosses.js';
 import { ff8ScriptedFights } from './finds.js';
 import { ff8SeenIn } from './foe-notes.js';
 import { FF8_FOE_TIPS } from './foe-tips.js';
@@ -18,6 +18,7 @@ import { OP, readFf8Script, type Ff8Instruction, type Ff8Thing } from './script.
 import { FF8_SIDE_SECTIONS, FF8_SIDES, type Ff8Mark } from './side-quests.js';
 import { FF8_STEPS, FF8_STORY_END, FF8_TOWNS_SHUT } from './steps.js';
 import { FF8_WORLD_REDRAWN_AT } from './places.js';
+import { Ff8WorldFiles } from './world-files.js';
 import { readFf8Text } from './text.js';
 import { FF8_WAYS, readFf8WayFields } from './world-ways.js';
 
@@ -345,6 +346,17 @@ describe.skipIf(DISCS.length < 4)('Final Fantasy VIII’s guide, on the four dis
         });
         expect(wrong).toEqual([]);
         expect(FF8_FOE_TIPS.filter(t => /ha(?:s|ve) [^.]* to draw/.test(t.tip)).length).toBeGreaterThan(3);
+    });
+
+    it('FF8-24: nobody else marked as a boss in a fight is met by chance, but for the eight the README names', { timeout: SWEEP_MS }, () => {
+        const [first] = discs;
+        guardNotNull(first, 'no first disc');
+        const fights = ff8FightsOn(first.archive);
+        const byChance = [...ff8DiscsOf(discs.map(d => d.disc)).fieldFights().flatMap(room => room.random), ...new Ff8WorldFiles(first.archive).fights().flatMap(part => part.numbers)];
+        const met = new Set(byChance.flatMap(fight => [...fights.enemiesIn(fight), ...fights.laterIn(fight)]));
+        expect(met.size).toBeGreaterThan(50);
+        expect([...FF8_BOSS_FOES].filter(enemy => met.has(enemy)).map(enemy => fights.foe(enemy)?.name).sort()).toEqual(['Anacondaur', 'Elite Soldier', 'GIM52A', 'Granaldo', 'Oilboyle', 'Raldo', 'Ruby Dragon', 'Vysage']);
+        expect(FF8_BOSSES.flatMap(b => b.also ?? []).filter(enemy => met.has(enemy))).toEqual([]);
     });
 
     it('FF8-19: an enemy of a set fight is named no sooner than the count its own script sets after it, but for a boss with a mark on the Map', { timeout: SWEEP_MS }, () => {

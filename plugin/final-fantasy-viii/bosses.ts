@@ -14,7 +14,7 @@ export interface Ff8Boss {
     readonly fight: number;
     /** The enemies whose cards it opens, by the discs' number, the one to look at first; none where a name would tell. */
     readonly foes: readonly number[];
-    /** Whoever else is in it, whose cards it doesn't open: a name that would tell, or a part of somebody. */
+    /** Whoever else is in it, whose cards it doesn't open: a name that would tell, or a part of somebody. Nobody who is met by chance too. */
     readonly also?: readonly number[];
     /** The story's count from which the player is on the way to it: the end of the step before. */
     readonly since: number;
@@ -72,7 +72,7 @@ const CASTLE: readonly Ff8Boss[] = [
     { id: 'catoblepas', label: 'Catoblepas', field: 587, fight: 410, foes: [133], since: INSIDE, beaten: mark(372, 0x04) },
     { id: 'tri_point', label: 'Tri-Point', field: 592, fight: 377, foes: [30], since: INSIDE, beaten: mark(372, 0x08) },
     { id: 'trauma', label: 'Trauma', field: 557, fight: 431, foes: [109], since: INSIDE, beaten: cameOutAndFell(mark(375, 0x08), mark(372, 0x10)) },
-    { id: 'gargantua', label: 'Vysage, then Gargantua', field: 560, fight: 436, foes: [94, 54], also: [39, 40], since: INSIDE, beaten: mark(372, 0x20) },
+    { id: 'gargantua', label: 'Vysage, then Gargantua', field: 560, fight: 436, foes: [94, 54], since: INSIDE, beaten: mark(372, 0x20) },
     { id: 'red_giant', label: 'Red Giant', field: 572, fight: 441, foes: [130], since: INSIDE, beaten: cameOutAndFell(mark(373, 0x08), mark(372, 0x40)) },
     { id: 'tiamat', label: 'Tiamat', field: 564, fight: 483, foes: [132], since: INSIDE, beaten: mark(372, 0x80) },
     { id: 'omega_weapon', label: 'Omega Weapon', field: 593, fight: 462, foes: [114], since: INSIDE, beaten: mark(374, 0x80) },

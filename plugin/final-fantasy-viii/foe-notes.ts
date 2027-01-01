@@ -14,7 +14,7 @@ export const ff8FoePicture = (card: number): string => `foe-card-${card}`;
 export const FF8_FOES_REFERENCE: ActorNotesReference = {
     id: 'enemies',
     title: 'Enemies',
-    intro: 'What each enemy is weak to, what to draw from it, what it carries and how to beat it. One is named here once the story is past the place it lives in, or, for a boss, once you are on your way to it. A boss is ticked once it is beaten: the game keeps no record of the others.',
+    intro: 'What each enemy is weak to, what to draw from it, what it carries and how to beat it. One is named here once the story is past the place it lives in, or, for a boss, once you are on your way to it. A boss is ticked once it is beaten, but for a few whose win the game doesn’t keep. Of the others it keeps no record at all.',
     filters: [{ id: 'kind', label: 'Kind', choices: [{ id: 'boss', label: 'Bosses' }] }],
 };
 
