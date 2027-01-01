@@ -63,7 +63,7 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
 - **FF8-25** Every enemy in the list has a line on how to beat it, in our own words, and what it can be hit by from the player's disc. What a line says of an
   element, an ill, a spell to draw or a Guardian Force is what the enemy's own table has.
 - **FF8-26** A held item, Guardian Force or card opens a page: what it does, what it is good for and where to get it, in our own words, and what drops it from the
-  player's disc. "Show on Map" leads to a place that has it, and only while that place can be reached. What a page says an item does is what the disc's own tables have.
+  player's disc. "Show on Map" leads to a place that has it, and only while that place can be reached. What a page says an item does is what the disc's own tables have. It speaks of enemies only where the disc gives one the thing, and where it can only be had by Mug it says so.
 - **FF8-27** Each shop is a mark on the Map at its counter, one for each where a counter opens several, and its card lists all that the player's disc has it sell: a
   list too long for a card stops the build. What only the Familiar ability brings out is told apart. The mark is there whenever its place is on the Map; the story
   decides only when "Show on Map" leads to it.

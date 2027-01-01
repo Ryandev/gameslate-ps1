@@ -94,7 +94,7 @@ export const FF8_ITEM_WORDS: readonly Ff8ItemWords[] = [
     lesson(21, 'GF Scroll', 'the GF command', 'one that already has it needs no scroll', PETS, ['Tool-RF makes ten Wizard Stones from one']),
     lesson(22, 'Draw Scroll', 'the Draw command', 'one that already has it needs no scroll', PETS, ['Tool-RF makes ten Wizard Stones from one']),
     lesson(23, 'Item Scroll', 'the Item command', 'one that already has it needs no scroll', PETS, ['Tool-RF makes ten Wizard Stones from one']),
-    lesson(25, 'Gambler Spirit', 'the Card command', 'a weakened enemy can be turned into its card'),
+    lesson(25, 'Gambler Spirit', 'the Card command', 'a weakened enemy can be turned into its card', 'Card Mod makes one from five Shumi Tribe Cards.'),
     lesson(31, 'Healing Ring', 'the Recover command', 'all the HP of one of you, for nothing', 'GFAbl Med-RF makes one from 100 Whispers.'),
     lesson(33, 'Phoenix Spirit', 'the Revive command', 'one of you gets up with all their HP, for nothing', 'Card Mod makes three from the Phoenix Card.'),
     lesson(28, 'Med Kit', 'the Treatment command', 'every ill of one of you is cured, for nothing', 'GFAbl Med-RF makes one from 100 Dragon Fangs.'),
@@ -196,7 +196,7 @@ export const FF8_ITEM_WORDS: readonly Ff8ItemWords[] = [
     thing('Dead Spirit', 'Refines into 20 Death with L Mag-RF.', { where: 'Card Mod makes 100 from the Odin Card.' }),
     liked('Chef’s Knife', 'Tonberry', { where: 'Card Mod makes one from a Tonberry Card.', uses: ['L Mag-RF makes 30 Death from one', 'Squall’s Punishment wants one'] }),
     liked('Cactus Thorn', 'Cactuar', { where: 'Card Mod makes one from a Cactuar Card.', uses: ['Ammo-RF makes 40 Demolition Ammo from one'] }),
-    liked('Shaman Stone', 'Bahamut', { uses: ['Tool-RF makes a LuvLuv G from one', 'GFAbl Med-RF makes a Rosetta Stone from one'] }),
+    liked('Shaman Stone', 'Bahamut', { where: 'Tool-RF makes one from a Rosetta Stone or a Hungry Cookpot.', uses: ['Tool-RF makes a LuvLuv G from one', 'GFAbl Med-RF makes a Rosetta Stone from one'] }),
     thing('Fuel', 'Runs a hired car on the World Map.', { where: TOWN, uses: ['Ammo-RF makes ten Fire Ammo from one'] }),
     thing('Girl Next Door', 'A magazine that somebody in Timber would like very much.', { where: 'The front room of the editors’ office in Timber.' }),
     thing('Sorceress’ Letter', 'A letter to carry to somebody.', { where: 'Handed to you in the story.' }),
@@ -235,3 +235,23 @@ export const FF8_ITEM_WORDS: readonly Ff8ItemWords[] = [
     thing('Occult Fan III', 'Tells of strange sights, and part of how to call a certain train.', { where: 'Fishermans Horizon, from the Master Fisherman.' }),
     thing('Occult Fan IV', 'Tells of strange sights, and part of how to call a certain train.', { where: 'A guard drops it in a palace later in the story.' }),
 ];
+
+/** What no enemy drops and Mug takes from none, so its page says nothing of enemies; `items.disc.test.ts` holds both lists to the enemies' own tables. */
+export const FF8_NO_ENEMY_HAS: ReadonlySet<string> = new Set([
+    'Potion+', 'Hi-Potion+', 'X-Potion', 'Antidote', 'Soft', 'Eye Drops', 'Echo Screen', 'Holy Water', 'Remedy+', 'Hero-trial',
+    'Holy War-trial', 'Gysahl Greens', 'Phoenix Pinion', 'Friendship', 'Pet House', 'G-Potion', 'Rename Card', 'Amnesia Greens',
+    'HP-J Scroll', 'Str-J Scroll', 'Vit-J Scroll', 'Mag-J Scroll', 'Spr-J Scroll', 'Rosetta Stone', 'Magic Scroll', 'GF Scroll',
+    'Draw Scroll', 'Item Scroll', 'Gambler Spirit', 'Healing Ring', 'Phoenix Spirit', 'Med Kit', 'Hungry Cookpot', 'Mog’s Amulet',
+    'Gold Armor', 'Moon Curtain', 'Steel Curtain', 'Glow Curtain', 'Accelerator', 'Monk’s Code', 'Knight’s Code', 'Doc’s Code',
+    'Hundred Needles', 'Ribbon', 'Dark Ammo', 'Fire Ammo', 'Demolition Ammo', 'Fast Ammo', 'AP Ammo', 'Pulse Ammo', 'Dark Matter',
+    'Shaman Stone', 'Girl Next Door', 'Sorceress’ Letter', 'Chocobo’s Tag', 'Pet Nametag', 'Solomon Ring', 'Magical Lamp', 'HP Up',
+    'Spd Up', 'Luck Up', 'LuvLuv G', 'Weapons Mon 1st', 'Weapons Mon Mar', 'Weapons Mon Apr', 'Weapons Mon May', 'Weapons Mon Jun',
+    'Weapons Mon Jul', 'Weapons Mon Aug', 'Combat King 001', 'Combat King 002', 'Combat King 003', 'Combat King 004', 'Combat King 005',
+    'Pet Pals Vol.1', 'Pet Pals Vol.2', 'Pet Pals Vol.3', 'Pet Pals Vol.4', 'Pet Pals Vol.5', 'Pet Pals Vol.6', 'Occult Fan I',
+    'Occult Fan II', 'Occult Fan III', 'Occult Fan IV',
+]);
+/** What no enemy drops, though Mug takes it from some. */
+export const FF8_ONLY_MUGGED: ReadonlySet<string> = new Set([
+    'Mega Phoenix', 'Spd-J Scroll', 'Luck-J Scroll', 'Bomb Spirit', 'Power Wrist', 'Circlet', 'Power Generator', 'Vit Up', 'Mag Up',
+    'Spr Up',
+]);

@@ -1,7 +1,7 @@
 import { evaluate, resolveNamedConditions, type ReferenceEntry } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { FF8_GUARDIAN_WORDS, FF8_ITEM_GUIDE } from './item-guide.js';
-import { FF8_ITEM_WORDS } from './item-words.js';
+import { FF8_ITEM_WORDS, FF8_NO_ENEMY_HAS, FF8_ONLY_MUGGED } from './item-words.js';
 import { FF8_CARDS, FF8_GUARDIANS, FF8_ITEMS } from './names.js';
 import { ff8Pack } from './pack.js';
 import { stateWith } from './pack.fixtures.js';
@@ -27,6 +27,14 @@ describe('FF8-26: a tap on a thing in Items', () => {
     it('says where more of it is had, for eight in ten at the least, and who drops it for the rest', () => {
         expect(FF8_ITEM_GUIDE.filter(e => e.where !== undefined).length / FF8_ITEM_GUIDE.length).toBeGreaterThan(0.8);
         expect(FF8_ITEM_GUIDE.filter(e => e.where === undefined && e.droppedBy === undefined).map(e => e.title)).toEqual([]);
+    });
+    it('sends nobody looking for an enemy where none has the thing', () => {
+        expect(['Antidote', 'Shaman Stone', 'Pet Pals Vol.1'].map(t => page(t).droppedBy)).toEqual([undefined, undefined, undefined]);
+        expect(page('Potion').droppedBy).toBe('No enemy you have met yet.');
+        expect(page('Power Generator').droppedBy).toBe('Nobody, but Mug takes it from some enemies.');
+        /* each on the lists is a thing of the game's */
+        const names = new Set(FF8_ITEMS);
+        expect([...FF8_NO_ENEMY_HAS, ...FF8_ONLY_MUGGED].filter(n => !names.has(n))).toEqual([]);
     });
     /* every step in which the player is shut in, on the way or far from any town, in our own list: the shops' own is another */
     const SHUT_IN = [

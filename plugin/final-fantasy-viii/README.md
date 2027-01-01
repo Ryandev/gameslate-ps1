@@ -89,7 +89,7 @@ file, compared here; it was not built here.
   for the story's count, and Almar's Guides says he can be had then. Not seen in play.
 - Faces, Guardian Forces and cards are the menu's own pictures. Items have none in the game but a sign for their kind, and are named.
 - **Item pages** are in our words. A test holds what each says it does to the disc's tables: what it heals or cures, the ability it teaches, the move Quistis learns, and
-  what every Guardian Force likes. Where a shop sells it is the disc's list; the enemies that drop it are the enemies' own tables. How an item is refined is told by the wiki's list alone.
+  what every Guardian Force likes. Where a shop sells it is the disc's list; the enemies that drop it are the enemies' own tables, and a page whose thing no enemy has says nothing of them. How an item is refined is told by the wiki's list alone.
 - **The Manual's story** is told a chapter at a time, by the count of the step that ends it: 14 parts, 25 people, four pages of what came before.
 - **Limit breaks:** the buttons of Zell's ten moves and what each gunblade adds are the disc's.
 - **What a side quest needs** is said for 33 of the 91, all that ask for something first. The club's order is the disc's: each member looks for the mark of the one before.

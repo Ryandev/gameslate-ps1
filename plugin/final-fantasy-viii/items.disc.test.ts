@@ -11,7 +11,8 @@ import { FF8_QUEST_MARKS, type Ff8QuestMark } from './quest-marks.js';
 import { FF8_SIDES } from './side-quests.js';
 import { FF8_STEPS, FF8_TOWNS_SHUT } from './steps.js';
 import { FF8_GUARDIAN_WORDS, FF8_ITEM_GUIDE } from './item-guide.js';
-import { FF8_ITEM_WORDS } from './item-words.js';
+import { ff8FightsOn } from './foes.js';
+import { FF8_ITEM_WORDS, FF8_NO_ENEMY_HAS, FF8_ONLY_MUGGED } from './item-words.js';
 import { FF8_DUEL } from './manual-text.js';
 import { FF8_CARDS, FF8_GUARDIANS, FF8_ITEMS, FF8_PEOPLE, FF8_WEAPONS, ff8WeaponsOf } from './names.js';
 import { OP, readFf8Script, type Ff8Thing } from './script.js';
@@ -43,6 +44,8 @@ const WEAPON_NAMES = 4 + 4 * 35;
 /** How the EXP for a level is made, for each person: where the list of parts has them, and where in each. */
 const CURVES = { listed: 4 + 4 * 6, bytes: 36, each: 6 } as const;
 const ENEMIES = 160;
+/** So many of them have a file. */
+const ENEMY_FILES = 144;
 /** The disc's numbers for the abilities the pages name; a lesson's own are beside its words. */
 const ABILITIES: Readonly<Record<string, number>> = {
     ...Object.fromEntries(FF8_ITEM_WORDS.flatMap(w => { const name = /Force (?:the )?(.*?)(?: command)?:/.exec(w.does)?.[1]; return w.teaches === undefined || name === undefined ? [] : [[name, w.teaches]]; })),
@@ -171,6 +174,16 @@ describe.skipIf(DISCS.length < 4)('Final Fantasy VIII’s things, on the four di
     it('FF8-36: an enemy in a fight has the name of its own page', { timeout: SWEEP_MS }, () => {
         const all = ff8DiscsOf(discs());
         expect(Array.from({ length: ENEMIES }, (_, i) => FF8_ENEMY_NAMES[i] ?? null)).toEqual(Array.from({ length: ENEMIES }, (_, i) => all.foeOf(i)?.name ?? null));
+    });
+    it('FF8-26: a page speaks of enemies only where one has the thing', () => {
+        const fights = ff8FightsOn(new Ff8Archive(firstDisc()));
+        /* the one the makers tried things with is never met */
+        const foes = Array.from({ length: ENEMY_FILES }, (_, i) => fights.foe(i)).flatMap(f => (f === null || f.name === 'Dummy' ? [] : [f]));
+        expect(foes.length).toBeGreaterThan(120);
+        const [dropped, mugged] = [new Set(foes.flatMap(f => f.drops)), new Set(foes.flatMap(f => f.mugs))];
+        const undropped = FF8_ITEMS.flatMap((name, n) => (n === 0 || dropped.has(n) ? [] : [{ name, isMugged: mugged.has(n) }]));
+        expect([...FF8_ONLY_MUGGED]).toEqual(undropped.filter(t => t.isMugged).map(t => t.name));
+        expect([...FF8_NO_ENEMY_HAS]).toEqual(undropped.filter(t => !t.isMugged).map(t => t.name));
     });
     it('FF8-29: a gunblade adds the last blows its line says', () => {
         const kernel = file(LISTED.kernel);
