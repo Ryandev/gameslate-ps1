@@ -1,5 +1,5 @@
 import { actorLabelToSlug, type ActorFacts, type ActorNotesFile, type ActorNotesReference, type Condition } from '@mabelguide/sdk';
-import { FF8_BOSSES, FF8_BOSS_FOES } from './bosses.js';
+import { FF8_BOSSES, FF8_BOSS_FOES, ff8In } from './bosses.js';
 import { FF8_FOE_TIPS } from './foe-tips.js';
 import { FF8_ELEMENTS, FF8_ILLS, ff8HealthAt, type Ff8Fights, type Ff8Foe } from './foes.js';
 import { FF8_CARDS, FF8_ITEMS, FF8_SPELLS } from './names.js';
@@ -177,7 +177,7 @@ const COLOURS: Readonly<Record<number, string>> = { 89: 'Purple', 97: 'Green', 9
 
 /** What says in the save that one of these was beaten, each once: only a fight with a mark on the Map leaves something. */
 function wonWhen(enemies: readonly number[]): Condition[] {
-    const won = FF8_BOSSES.flatMap(({ foes, beaten }) => (beaten !== undefined && foes.some(f => enemies.includes(f)) ? [beaten] : []));
+    const won = FF8_BOSSES.flatMap(b => (b.beaten !== undefined && ff8In(b).some(f => enemies.includes(f)) ? [b.beaten] : []));
     return [...new Map(won.map(beaten => [JSON.stringify(beaten), beaten])).values()];
 }
 

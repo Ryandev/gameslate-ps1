@@ -1,5 +1,5 @@
 import type { Condition } from '@mabelguide/sdk';
-import { FF7_MENUS_ID } from './places.js';
+import { FF7_MENUS_ID, ff7FieldLocation } from './places.js';
 
 /*
  * Where each kind of enemy is met, for the Manual's list of them (FF7-42): the part of the world, and the story number from which
@@ -18,6 +18,8 @@ export interface Ff7EnemyPlace {
     readonly bosses: Readonly<Record<string, number>>;
 }
 
+/** The story never comes to it: nothing is saved after the last fight. */
+const AFTER_THE_LAST = 2000;
 /** The first number the story has once a new game is under way. */
 const FIRST_FIGHT = 1;
 
@@ -214,13 +216,18 @@ export const FF7_ENEMY_PLACES: readonly Ff7EnemyPlace[] = [
         label: 'Northern Crater',
         from: 1620,
         foes: { 1620: ['Scissors', 'Scissors(Upper)', 'Scissors(Lower)', 'Gargoyle', 'Dark Dragon', 'Master Tonberry', 'Parasite', 'Malboro', 'Pollensalta', 'Death Dealer', 'Dragon Zombie', 'Magic Pot', 'Christopher', 'Gighee', 'Allemagne', 'Mover', 'King Behemoth', 'Armored Golem', 'Iron Man'] },
-        bosses: { 'Jenova·SYNTHESIS': 1999, 'Bizarro·Sephiroth': 1999, 'Safer·Sephiroth': 1999, Sephiroth: 1999 },
+        bosses: { 'Jenova·SYNTHESIS': 1999, 'Bizarro·Sephiroth': AFTER_THE_LAST, 'Safer·Sephiroth': AFTER_THE_LAST, Sephiroth: AFTER_THE_LAST },
     },
 ];
 
 /** The title has no story number, and what isn't known is drawn: nobody would wait there. */
 const NOT_ON_THE_TITLE: Condition = { not: { at: FF7_MENUS_ID } };
 const from = (gte: number): Condition => ({ all: [NOT_ON_THE_TITLE, { counter: 'storyProgress', gte }] });
+
+/** The great ones whose win nothing in the save shows: one comes back, three can be walked past, and the last ones have no save after them. */
+const UNRECORDED: ReadonlySet<string> = new Set(['Midgar Zolom', 'Turks:Elena', 'Turks:Reno-50', 'Turks:Rude-51', 'Jenova·SYNTHESIS', 'Bizarro·Sephiroth', 'Safer·Sephiroth', 'Sephiroth']);
+/** One the story's number doesn't place: its name waits for the field after its own. */
+const NAMED_IN: Readonly<Record<string, number>> = { 'Jenova·SYNTHESIS': 768 };
 
 export const FF7_ENEMY_KIND = 'kind';
 export const FF7_ENEMY_AREA = 'area';
@@ -236,7 +243,7 @@ export interface Ff7EnemyMet {
     readonly where: string[];
     /** A great one is beaten, which the save shows. Of the others it keeps nothing, so they are never said to be met. */
     readonly seenWhen?: Condition;
-    /** The story has come to where an ordinary one lives. */
+    /** The story has come to where an ordinary one lives, or is past a great one that nothing shows beaten. */
     readonly namedWhen?: Condition;
     /** Until then nothing says that a great one is to come. */
     readonly absentUntilNamed?: true;
@@ -265,11 +272,13 @@ export function ff7EnemyMet(name: string, level: number): Ff7EnemyMet | null {
     });
     if (met.length === 0) return null;
     const first = (isBoss: boolean): number[] => met.flatMap(m => (m.isBoss === isBoss ? [m.story] : [])).sort((a, b) => a - b).slice(0, 1);
-    const [[beaten], [lives]] = [first(true), first(false)];
+    const [[past], [lives]] = [first(true), first(false)];
+    const isRecorded = !names.some(n => UNRECORDED.has(n));
+    const room = names.flatMap(n => NAMED_IN[n] ?? [])[0];
     return {
         where: met.map(({ place }) => place.label),
-        ...(beaten === undefined ? {} : { seenWhen: from(beaten), absentUntilNamed: true }),
         ...(lives === undefined ? {} : { namedWhen: from(lives) }),
+        ...(past === undefined ? {} : { [isRecorded ? 'seenWhen' : 'namedWhen']: room === undefined ? from(past) : { at: ff7FieldLocation(room) }, absentUntilNamed: true }),
         filters: { [FF7_ENEMY_AREA]: met.map(({ place }) => place.id), ...(met.some(m => m.isBoss) ? { [FF7_ENEMY_KIND]: [BOSS] } : {}) },
     };
 }

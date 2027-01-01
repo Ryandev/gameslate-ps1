@@ -46,7 +46,7 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
   kind: items, Guardian Forces, magazines, rare and common cards, with the game's own pictures of them from the player's disc.
   Nothing is counted that a new game hasn't begun.
 - **FF8-19** Reference has How to Play, the story's fights, and each enemy with where it lives, what harms it and what it
-  carries, from the player's discs. “Bosses” leaves only those with a mark on the Map as a boss. An enemy of a set fight is named once that fight is over, or, for a boss with a mark on the Map, from the story's step it is met in; one met by chance once the story is past where it first is,
+  carries, from the player's discs. “Bosses” leaves only those with a mark on the Map as a boss, whoever else is in such a fight among them, though a mark with plain words opens no card. An enemy of a set fight is named once that fight is over, or, for a boss with a mark on the Map, from the story's step it is met in; one met by chance once the story is past where it first is,
   and one that joins a fight later is listed like the rest. What a step or a side quest says about an element is what the enemy's own table has. The place a line names is one
   the story has come to by then. Only a boss is ticked, and only by what ticks its mark on the Map (FF8-24): the save keeps nothing of the others. Until a boss may be named the list doesn't show that it is to come, but at Everything.
 - **FF8-20** While the game asks for another disc it is loading, and no place: neither the one the save is in nor the one

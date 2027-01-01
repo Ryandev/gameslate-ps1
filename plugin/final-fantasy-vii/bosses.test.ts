@@ -23,8 +23,9 @@ describe('Final Fantasy VII: the great fights on the Map', () => {
         if (fight.id !== 'guard_scorpion') expect(met(from, 1), 'at the start').toBe('unmet');
         if (story !== undefined) {
             expect(met(from, story)).toBe('met');
-            expect(met(over, story)).toBe('met');
-            expect(met(over, 1)).toBe('unmet');
+            /* nothing shows a win of one that can be walked past: it goes with its step */
+            expect([met(over, story), met(ff7BossTold(fight).missed, story)]).toEqual(fight.id === 'turks_tunnels' ? ['none', 'met'] : ['met', expect.any(String)]);
+            expect(met(over, 1)).toBe(fight.id === 'turks_tunnels' ? 'none' : 'unmet');
         }
     });
 
@@ -84,6 +85,7 @@ describe('Final Fantasy VII: the great fights on the Map', () => {
     it.each([
         ['turks_gongaga', 598, [], 'open'], ['turks_gongaga', 598, [TURKS], 'beaten'], ['turks_gongaga', 599, [], 'gone'], ['turks_gongaga', 1600, [TURKS], 'beaten'],
         ['turks_wreck', 1300, [], 'open'], ['turks_wreck', 1300, [WRECK], 'beaten'], ['turks_wreck', 1700, [RAID_OVER], 'gone'], ['turks_wreck', 1700, [RAID_OVER, WRECK], 'beaten'],
+        ['turks_tunnels', 1601, [], 'open'], ['turks_tunnels', 1602, [], 'gone'], ['turks_tunnels', 1602, [RAID_OVER], 'gone'],
         ['schizo', 700, [], 'open'], ['schizo', 700, [SCHIZO], 'beaten'],
     ] as const)('FF7-38: %s at %i with %o is %s, wherever the player stands', (id, story, marks, expected) => {
         const fight = FF7_BOSS_FIGHTS.find(f => f.id === id);

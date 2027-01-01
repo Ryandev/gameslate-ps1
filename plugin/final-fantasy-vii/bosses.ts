@@ -6,6 +6,7 @@ import { ff7PersonSpots } from './field-finds.js';
 import { ff7StepDone, ff7StepFight, ff7StepMayBeReached, ff7StepReached } from './guide.js';
 import { COLLECTIONS } from './notes/collections.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
+import { ff7FieldLocation } from './places.js';
 import { ff7SideLost, ff7SideStatus } from './side-missions.js';
 import { fromStory } from './story.js';
 
@@ -21,18 +22,20 @@ export interface Ff7BossTold {
     readonly missed: Condition | undefined;
 }
 
-type Told = Pick<Ff7BossFight, 'id' | 'label' | 'step' | 'quest' | 'tip' | 'over' | 'mark' | 'gone'>;
+type Told = Pick<Ff7BossFight, 'id' | 'label' | 'step' | 'quest' | 'tip' | 'over' | 'next' | 'mark' | 'gone'>;
 
 /** Past it, and never fought: one that was won stays, as beaten. */
 function missedOf({ mark, gone }: Pick<Ff7BossFight, 'mark' | 'gone'>): Condition | undefined {
-    if (gone === undefined || mark === undefined) return undefined;
-    return { all: [typeof gone === 'number' ? fromStory(gone) : ff7Marked(gone), { not: ff7Marked(mark) }] };
+    if (gone === undefined) return undefined;
+    const past = typeof gone === 'number' ? fromStory(gone) : ff7Marked(gone);
+    return mark === undefined ? past : { all: [past, { not: ff7Marked(mark) }] };
 }
 
-function overOf({ step, over, mark }: Pick<Ff7BossFight, 'step' | 'over' | 'mark'>): Condition | undefined {
+function overOf({ step, over, next, mark, gone }: Pick<Ff7BossFight, 'step' | 'over' | 'next' | 'mark' | 'gone'>): Condition | undefined {
     if (mark !== undefined) return ff7Marked(mark);
     if (over !== undefined) return fromStory(over);
-    return step === undefined ? undefined : ff7StepDone(step);
+    if (next !== undefined) return { at: ff7FieldLocation(next) };
+    return step === undefined || gone !== undefined ? undefined : ff7StepDone(step);
 }
 
 export function ff7BossTold({ id, step, quest, tip, ...ends }: Omit<Told, 'label'>): Ff7BossTold {

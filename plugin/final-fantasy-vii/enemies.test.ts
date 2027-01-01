@@ -77,7 +77,8 @@ describe('Final Fantasy VII: the cards of its enemies', () => {
             return { name, card: ff7EnemyNotes([enemy(bare, Number(level))]).actors[ff7EnemyKey(bare, Number(level))] };
         });
         expect(cards.filter(({ card }) => card === undefined)).toEqual([]);
-        expect(cards.filter(({ name, card }) => (card?.seenWhen !== undefined) !== great.has(name)).map(c => c.name)).toEqual([]);
+        /* a great one is ticked but where the save keeps nothing of the win: `ticks-held.test.ts` has each with its reason */
+        expect(cards.filter(({ name, card }) => card?.seenWhen !== undefined && !great.has(name)).map(c => c.name)).toEqual([]);
         expect(cards.filter(({ name, card }) => (card?.absentUntilNamed === true) !== great.has(name)).map(c => c.name)).toEqual([]);
         expect(cards.filter(({ card }) => card?.seenWhen === undefined && card?.namedWhen === undefined)).toEqual([]);
     });

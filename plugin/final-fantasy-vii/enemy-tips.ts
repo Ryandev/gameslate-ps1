@@ -9,7 +9,7 @@ import { ff7SideStatus } from './side-missions.js';
  * How to win a great fight, on the card of whoever is fought in it (FF7-42): the words the Map's pin has, so there is
  * one place to write them. By name, with the level after a dash where one name is fought more than once.
  */
-const IN_FIGHT: Readonly<Record<string, readonly string[]>> = {
+export const FF7_IN_FIGHT: Readonly<Record<string, readonly string[]>> = {
     guard_scorpion: ['Guard Scorpion'],
     air_buster: ['Air Buster'],
     aps: ['Aps'],
@@ -63,7 +63,7 @@ function tipsOf(table: Names, tipOf: (id: string) => string | undefined): [strin
 }
 
 const TIPS: ReadonlyMap<string, string> = new Map([
-    ...tipsOf(IN_FIGHT, id => FF7_BOSS_FIGHTS.filter(fight => fight.id === id).map(fight => ff7BossTold(fight).tip)[0]),
+    ...tipsOf(FF7_IN_FIGHT, id => FF7_BOSS_FIGHTS.filter(fight => fight.id === id).map(fight => ff7BossTold(fight).tip)[0]),
     ...tipsOf(IN_STEP, id => ff7StepFight(id)?.tip),
     ...tipsOf(IN_QUEST, questHow),
 ]);
@@ -76,7 +76,7 @@ const byName = <Told>(table: Names, toldOf: (id: string) => Told | undefined): [
 
 /** The fights one can go past without, by what the save keeps of a win: the story's number says nothing of them. */
 const WON: ReadonlyMap<string, Condition> = new Map([
-    ...byName(IN_FIGHT, id => FF7_BOSS_FIGHTS.filter(fight => fight.id === id && (fight.quest ?? fight.mark) !== undefined).map(fight => ff7BossTold(fight).over)[0]),
+    ...byName(FF7_IN_FIGHT, id => FF7_BOSS_FIGHTS.filter(fight => fight.id === id && (fight.quest ?? fight.mark) !== undefined).map(fight => ff7BossTold(fight).over)[0]),
     ...byName(IN_QUEST, id => ff7SideStatus(id).done),
 ]);
 

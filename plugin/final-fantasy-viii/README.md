@@ -106,7 +106,7 @@ file, compared here; it was not built here.
   or a Guardian Force to that enemy's own table: it showed that Edea can't be silenced, as an earlier version said.
 - An enemy of a set fight is named once the story's count is past that fight, a boss from the step it is met in, one met by chance once its place was first left behind. Those who come into
   a fight later are in too. The World Map's list has three more in places that no fight there uses: they are left out.
-- An enemy is named by the story's count, not by the game's own record of what was scanned: the order of that record's bits isn't proven. So only a boss is ticked, by what its fight leaves in the save, as its mark on the Map is. X-ATM092, who can be left behind, and the last one leave nothing.
+- An enemy is named by the story's count, not by the game's own record of what was scanned: the order of that record's bits isn't proven. So only a boss is ticked, by what its fight leaves in the save, as its mark on the Map is, and everybody in that fight with it. X-ATM092, who can be left behind, and the last one leave nothing.
 - **The party** is in the menu's own order, which isn't the order they joined in. The save has both.
 
 - **The title** is told by which part of the program is loaded, as ff8-decomp names them: its own begins with one instruction, the intro's with another,

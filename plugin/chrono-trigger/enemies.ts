@@ -99,7 +99,7 @@ function factsOf(foe: CtFoeKind, place: CtFoePlace, isShared: boolean): ActorFac
     const beaten = CT_FOE_RECORDS.get(foe.kind);
     return {
         name: titleOf(foe, isShared),
-        ...(beaten === undefined ? { namedWhen: { all: [NOT_ON_THE_TITLE, place.doneWhen] } } : { seenWhen: { all: [NOT_ON_THE_TITLE, beaten] } }),
+        ...(beaten === undefined ? { namedWhen: { all: [NOT_ON_THE_TITLE, place.doneWhen] } } : { seenWhen: { all: [NOT_ON_THE_TITLE, beaten] }, absentUntilNamed: true as const }),
         where: [ctLocationName(place.placeId)],
         ...(isCtSpekkio(foe.kind) ? {} : { hp: foe.hp, stats: [{ label: 'Level', value: String(foe.level) }] }),
         ...(isCtSpekkio(foe.kind) || foe.kind === CT_SHIFTING_BARRIER ? {} : affinities(foe)),

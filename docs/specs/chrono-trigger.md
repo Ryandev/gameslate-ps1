@@ -105,7 +105,7 @@ Legend of Mana's: Ref read like the manuals that used to come with games.
   takes no harm from and absorbs, read from the player's disc, and the first place it lives in. Each is listed once. One the game leaves
   unnamed, one that isn't fought, and the last boss, after whom nothing is saved, have no card. (2026-12-29, the lead)
 - **CT-29** Below "Everything", a boss is named there only once the story's own step or its fight's own flag says it is behind the
-  player, and any other enemy once the place it first lives in is. Only one with a record of its own is ticked. One named stays named. The title and
+  player, and any other enemy once the place it first lives in is. Only one with a record of its own is ticked, and until then the list doesn't show that it is to come, but at Everything. One named stays named. The title and
   loading screens, which read no save, name nobody (`nothing-read.test.ts`). (2026-12-29, the lead)
 - **CT-30** A boss's card says how to beat it where two guides agree, in our own words, and names nobody and nothing
   still ahead: the card is open during the fight. Ref says so, for there a boss waits until it is beaten. (2026-12-29, the lead)

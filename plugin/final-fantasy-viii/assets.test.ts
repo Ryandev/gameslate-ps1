@@ -1,6 +1,6 @@
 import { ActorNotesFileSchema, evaluate, guardNotNull, LocationMetaSchema, type ActorFacts, type AssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
-import { FF8_BOSSES, FF8_BOSS_FOES } from './bosses.js';
+import { FF8_BOSSES, FF8_BOSS_FOES, ff8In } from './bosses.js';
 import { FF8_FOES_REFERENCE, ff8FoeBook, ff8SeenIn } from './foe-notes.js';
 import { seenThrough } from '../painted-room.js';
 import { FF8_BUILDS, FF8_SAVE } from './addresses.js';
@@ -348,7 +348,7 @@ describe('FF8-19: the enemies, from the player’s own discs', () => {
             fields: [{ field: 131, code: 'bdin1', place: 'Cavern', random: [], scripted: Array.from({ length: 144 }, (_, n) => n) }],
         });
         const numbers = (has: (facts: ActorFacts) => boolean) => Object.values(all).filter(has).map(a => Number(a.name?.slice(4))).sort((a, b) => a - b);
-        const won = FF8_BOSSES.filter(b => b.beaten !== undefined).flatMap(b => b.foes);
+        const won = FF8_BOSSES.filter(b => b.beaten !== undefined).flatMap(ff8In);
         expect(numbers(a => a.seenWhen !== undefined)).toEqual([...new Set(won)].sort((a, b) => a - b));
         expect(numbers(a => a.absentUntilNamed === true)).toEqual([...FF8_BOSS_FOES].sort((a, b) => a - b));
         /* Ifrit by the story, the machine that can be left behind never, and one of several fights by any of them */

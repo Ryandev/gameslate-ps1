@@ -21,9 +21,11 @@ export interface Ff7BossFight {
     readonly tip?: string;
     /** It is over from this story number on, where its step goes on after it. */
     readonly over?: number;
+    /** Its step is over before it begins: it is won once the player stands in this field. */
+    readonly next?: number;
     /** What the field's own script leaves in the save as the fight begins, for one that a player can go past, or whose step ends elsewhere. */
     readonly mark?: Ff7Mark;
-    /** Nobody is there any more, fought or not: from a story number, or once this is marked. */
+    /** Nobody is there any more, fought or not: from a story number, or once this is marked. With no mark nothing shows a win. */
     readonly gone?: number | Ff7Mark;
 }
 
@@ -59,12 +61,12 @@ export const FF7_BOSS_FIGHTS: readonly Ff7BossFight[] = [
     { id: 'crater', label: FF7_UNNAMED, field: 705, person: 17, fights: [743], step: 'step_crater_wind' },
     { id: 'carry_armor', label: 'Carry Armor', field: 425, person: 14, fights: [780], step: 'step_junon_reactor' },
     { id: 'rude_rocket', label: 'Rude', field: 562, person: 10, fights: [818], step: 'step_rocket_launch' },
-    { id: 'turks_tunnels', label: 'Reno, Rude and Elena', field: 778, person: 15, fights: [840], step: 'step_raid_tunnels' },
+    { id: 'turks_tunnels', label: 'Reno, Rude and Elena', field: 778, person: 15, fights: [840], step: 'step_raid_tunnels', gone: 1602 },
     /* gone once the raid's last meeting with them is over */
     { id: 'turks_wreck', label: 'Reno and Rude', field: 89, person: 6, fights: [807], quest: 'boss-gelnika-turks', mark: { index: 391, bit: 4 }, gone: { index: 1152, bit: 2 } },
     { id: 'proud_clod', label: 'Proud Clod', field: 738, person: 13, fights: [844], step: 'step_raid_left' },
     { id: 'cannon', label: FF7_UNNAMED, field: 741, person: 13, fights: [856], step: 'step_raid_cannon' },
-    { id: 'last_platform', label: FF7_UNNAMED, field: 767, person: 12, fights: [908], step: 'step_final_platforms' },
+    { id: 'last_platform', label: FF7_UNNAMED, field: 767, person: 12, fights: [908], step: 'step_final_platforms', next: 768 },
     { id: 'last', label: FF7_UNNAMED, field: 768, person: 16, fights: [912, 916, 920, 924, 928, 932, 936], step: 'step_final_battle' },
 ];
 

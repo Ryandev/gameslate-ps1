@@ -79,6 +79,7 @@ describe('CT-29: when an enemy is named', () => {
         const { actors } = ctEnemyNotes(Array.from({ length: YAKRA + 1 }, (_, kind) => foe(kind, `Foe ${kind}`)), () => scriptLoading(YAKRA, GNASHER));
         const keysOf = (kind: number) => Object.keys(actors[ctFoeKey(kind)] ?? {}).filter(key => key.endsWith('When'));
         expect([keysOf(YAKRA), keysOf(GNASHER)]).toEqual([['seenWhen'], ['namedWhen']]);
+        expect([YAKRA, GNASHER].map(kind => actors[ctFoeKey(kind)]?.absentUntilNamed)).toEqual([true, undefined]);
     });
 
     it('names a boss only from the moment its fight is won', () => {
