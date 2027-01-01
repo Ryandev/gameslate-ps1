@@ -16,11 +16,14 @@ export interface Ff8Thing {
     readonly kind: Ff8ThingKind;
     /** Among its own kind. */
     readonly index: number;
+    /** The number of its first script among all the field's: by it other scripts ask for one. */
+    readonly first: number;
     /** Its scripts: the first is run as the field opens, the second is what it does by itself. */
     readonly scripts: ReadonlyArray<readonly Ff8Instruction[]>;
 }
 
 export const OP = {
+    ask: 0x14, askAndStart: 0x15, askAndWait: 0x16, say: 0x47, sayAndWait: 0x64, sayAlong: 0x65, choose: 0x4a, chooseIn: 0x6f, takeControls: 0x4e,
     calculate: 0x01, jump: 0x02, jumpUnless: 0x03, end: 0x06, push: 0x07, pushRegister: 0x08, popRegister: 0x09, pushByte: 0x0a, popByte: 0x0b, pushWord: 0x0c, popWord: 0x0d, pushLong: 0x0e, popLong: 0x0f,
     pushSignedByte: 0x10, pushSignedWord: 0x11, pushSignedLong: 0x12, pushActor: 0x13,
     set: 0x1d, set3: 0x1e, mapJump: 0x29, mapJump3: 0x2a, discJump: 0x38, battle: 0x69, setLine: 0x39, mapJump0: 0x5c,
@@ -49,6 +52,6 @@ export function readFf8Script(bytes: Uint8Array): Ff8Thing[] {
         const entry = view.getUint16(HEADER + 2 * i, true);
         const [first, count] = [entry >> 7, (entry & 0x7f) + 1];
         guard(first + count <= starts.length, () => `${kind} ${index} has scripts ${first} to ${first + count} of ${starts.length}`);
-        return { kind, index, scripts: Array.from({ length: count }, (_, k) => code(starts[first + k] ?? 0, starts[first + k + 1] ?? bytes.length)) };
+        return { kind, index, first, scripts: Array.from({ length: count }, (_, k) => code(starts[first + k] ?? 0, starts[first + k + 1] ?? bytes.length)) };
     });
 }

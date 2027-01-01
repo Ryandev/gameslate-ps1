@@ -48,6 +48,7 @@
     "people",
     "backstory",
     "moves",
+    "on_screen",
     "magic",
     "story-fights",
     "enemies"
@@ -144,8 +145,8 @@
       "note": "What a script gives in one plain way. What people hand you, shops and card players have no pin."
     },
     "map.exits": {
-      "state": "partial",
-      "note": "Ways out, and the ways in on the World Map. Nineteen places have a way out that isn’t marked."
+      "state": "yes",
+      "seen": "A test: “marks the ladders, lifts and hatches whose leaving another script does, and no scene”."
     },
     "map.stairLinks": {
       "state": "na"
@@ -214,12 +215,12 @@
       "note": "Guardian Forces, cards, magazines and errands. A rare card ticks while you hold it: one lost again reads as open."
     },
     "missions.optionalBosses": {
-      "state": "partial",
-      "note": "Two, ticked like the other side quests."
+      "state": "yes",
+      "seen": "A test: “each of the nine bosses nobody has to fight is a side quest that ticks once it is beaten”."
     },
     "missions.requirements": {
-      "state": "partial",
-      "note": "Side quests say what they need, where they need something."
+      "state": "yes",
+      "seen": "A test: “every side quest that asks for something says what, and no other does”."
     },
     "missions.collectibles": {
       "state": "yes",
@@ -241,7 +242,8 @@
       "seen": "Seen in the app, on a phone and an iPad, on states made from a shared save."
     },
     "ref.onScreen": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Each part looked at in pictures of a run on 2026-12-31. A test: “says what each part of the fight, the Scan page, the prizes, the World Map and the menu means, and gives nothing away”."
     },
     "ref.howToPlay": {
       "state": "yes",
@@ -252,8 +254,8 @@
       "seen": "Looked at in pictures of the app at a real point of disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "ref.moveButtons": {
-      "state": "partial",
-      "note": "The buttons of Zell’s moves, and R1 for Squall and Irvine."
+      "state": "yes",
+      "seen": "A test: “names the buttons of each move that has some of its own, and how the others are chosen”."
     },
     "ref.enemies": {
       "state": "yes",

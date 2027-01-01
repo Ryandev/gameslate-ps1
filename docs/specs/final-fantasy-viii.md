@@ -16,7 +16,8 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
   makers named alike, or of the town it is in, as the disc it is on calls them: what the story comes back to can have another name by then.
 - **FF8-06** The picture is the field as it opens, with what its script switches in the state the script starts it in. A
   file that isn't laid out as documented stops that one map with the reason; no map is drawn from a guess.
-- **FF8-07** The ways out, draw points, save points and things to pick up are what the field's own files say. A thing is
+- **FF8-07** The ways out, draw points, save points and things to pick up are what the field's own files say. A ladder, a lift or a door whose
+  leaving another script does is a way out too; where people talk first, or the story moves on, it is a scene and none. A thing is
   ticked by the one bit of the save its script sets; with no such bit, or more than one, it is left out. The pin says a
   thing lies there, and which only once it is taken or the player asks; a draw point's spell is kept back the same way.
   A save point has a mark of its own, never a thing's to pick up.
@@ -68,7 +69,7 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
   decides only when "Show on Map" leads to it.
 - **FF8-28** The Manual tells what came before from the start; each part of the story, and each person, waits until the story is past all that it tells. No page names
   somebody whose own page is still closed, and who somebody turns out to be is a page of its own.
-- **FF8-29** The Manual says what each limit break and each spell does, with the buttons of Zell's moves as the disc has them.
+- **FF8-29** The Manual says what each limit break and each spell does, with the buttons of Zell's moves as the disc has them, those of the others that have some, and how the rest are chosen.
 - **FF8-30** A side quest's "Show on Map" leads on the World Map to the way in, and anywhere else to the spot itself: what lies there, the fight, whoever plays for the
   card, or whoever or whatever a script there sets the quest's mark by. Each of those is a mark on the Map from the day the quest can be done, ticked as the quest is, and gone once
   it is out of reach. Somebody who moves to another room as the story goes on is marked in the room they are in, and in none while they are away; none names somebody whose own page is still closed. One the disc's files give no place in the field leads to the way in alone. A quest that shuts says
@@ -85,3 +86,5 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
   the game last worked it out for somebody else.
 - **FF8-36** In a fight Mabel has the party's HP as it goes, and each enemy's name, level and HP. Those left stand on the Map, each with its bar, round where the player was when the fight began; none
   where Mabel didn't see that place. An empty place of the fight is left out, and nobody is given until all of it is set up.
+- **FF8-37** The Manual says what each part of the game's own screen means: in a fight, after Scan, after a fight, on the World Map and in the menu. Each was looked at in pictures of a run.
+- **FF8-38** A side quest that asks for something first says what, and none says so without need. Each of the nine bosses nobody has to fight is a side quest that ticks once it is beaten.

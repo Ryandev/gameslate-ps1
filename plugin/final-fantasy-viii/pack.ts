@@ -1,5 +1,6 @@
 import { noLabelsContext, type Catalogue, type GamePack, type GameState, type PackViewContext, type StatusStripView } from '@mabelguide/sdk';
 import { psxTheme } from '../psx-theme.js';
+import { FF8_TRACKED, type Ff8EvidenceGroup } from './evidence.js';
 import { FF8_FOES_FILE, FF8_FOES_REFERENCE } from './foe-notes.js';
 import { FF8_GUIDE } from './guide.js';
 import { FF8_ITEM_GUIDE } from './item-guide.js';
@@ -51,7 +52,16 @@ const enemyCounters = (n: number): Catalogue['counters'] => [
 /** Fewer are all needed to play with. */
 const MANY_CARDS = 20;
 
-const catalogue: Catalogue = {
+type Tracked = ReadonlySet<Ff8EvidenceGroup>;
+/**
+ * What a fight's pages need, left out while the group that fills them is off: nothing would be drawn, and every enemy's name in each of
+ * the four places is 9,000 letters of what the whole plugin may say of itself (LOAD-03).
+ */
+const FIGHT_COUNTERS: Catalogue['counters'] = [{ id: 'enemiesLeft', label: 'Enemies left' }, ...ENEMIES.flatMap(enemyCounters)];
+const FIGHT_LAYOUT: Layout = { kind: 'counters', id: 'battle', title: 'Battle', counters: ENEMIES.flatMap(n => [`enemy${n}Who`, `enemy${n}Hp`]), hideMissing: true };
+
+/** The pages with these groups on. */
+export const ff8CatalogueFor = (tracked: Tracked): Catalogue => ({
     ...FF8_GUIDE,
     items: FF8_HELD,
     itemGuide: FF8_ITEM_GUIDE,
@@ -62,8 +72,7 @@ const catalogue: Catalogue = {
         { id: 'playtimeMs', label: 'Time', format: 'playtime' },
         { id: 'seedLevel', label: 'SeeD Level' },
         ...FF8_SET_COUNTERS,
-        { id: 'enemiesLeft', label: 'Enemies left' },
-        ...ENEMIES.flatMap(enemyCounters),
+        ...(tracked.has('battle') ? FIGHT_COUNTERS : []),
         { id: 'cards', label: 'Cards' },
         { id: 'story', label: 'Story progress' },
         ...FF8_GUARDIANS.map((label, id) => ({ id: ff8JunctionCounter(id), label, icon: ff8GuardianIcon(id), display: who, revealWhen: { has: `guardian_${id}` } })),
@@ -72,7 +81,7 @@ const catalogue: Catalogue = {
     flagSets: [FF8_MARKS_SET],
     counterRow: [{ kind: 'count', counter: 'gil' }],
     inventoryLayouts: [
-        { kind: 'counters', id: 'battle', title: 'Battle', counters: ENEMIES.flatMap(n => [`enemy${n}Who`, `enemy${n}Hp`]), hideMissing: true },
+        ...(tracked.has('battle') ? [FIGHT_LAYOUT] : []),
         ...FF8_WHO_COUNTERS.flatMap((_, place) => FF8_PEOPLE.map((name, person) => cardOf(name, person, place))),
         { kind: 'counters', id: 'junctioned', title: 'Junctioned to', hideMissing: true, counters: FF8_GUARDIANS.map((_, id) => ff8JunctionCounter(id)) },
         { kind: 'counters', id: 'journey', title: 'Journey', counters: ['playtimeMs', 'seedLevel', 'cards'], hideMissing: true },
@@ -115,7 +124,8 @@ const catalogue: Catalogue = {
         { id: PIN_CATEGORIES.items, label: 'Items', shownByDefault: true, icon: 'item', doneWord: 'Collected' },
     ],
     variants: [],
-};
+});
+const catalogue = ff8CatalogueFor(FF8_TRACKED);
 
 /** A place's name: the disc's, once its maps are built; a field's number until then. */
 const placeName = (id: string, context: Pick<PackViewContext, 'locationName'>): string => (id.startsWith(FF8_WORLD_ID) ? 'World Map' : (context.locationName(id) ?? id.replace(/^field-/, 'Field ')));

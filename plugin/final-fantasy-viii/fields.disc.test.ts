@@ -98,6 +98,23 @@ describe.each(DISCS)('Final Fantasy VIII: a real disc $number', ({ number, path 
         expect(left.length).toBeGreaterThan(100);
         expect(left.filter(p => p.isMarked).length / left.length).toBeGreaterThan(0.8);
     });
+
+    /** Read script by script on 2026-12-31 (README, Limitations): ladders, lifts, doors and hatches, and what only looks like one and begins a scene. */
+    const BY_WAY_OF_OTHERS: Readonly<Record<number, readonly number[]>> = { 202: [204], 210: [211], 253: [255], 301: [302, 847], 312: [314], 827: [841], 968: [841] };
+    const SCENES = [209, 222, 229, 264, 501, 640, 722, 801, 803];
+    it('FF8-07: marks the ladders, lifts and hatches whose leaving another script does, and no scene', () => {
+        const { fields } = ff8DiscsOf([disc]);
+        const led = (n: number): number[] | null => {
+            const files = fields.get(n);
+            if (files === undefined) return null;
+            const field = readFf8Field(files.archive.unpack(files.files.data));
+            return ff8Finds(field, readFf8Script(field.script)).exits.map(e => e.toField ?? 0).sort((a, b) => a - b);
+        };
+        const onDisc = Object.entries(BY_WAY_OF_OTHERS).filter(([n]) => fields.has(Number(n)));
+        expect(onDisc.length).toBeGreaterThan(0);
+        for (const [n, to] of onDisc) expect(led(Number(n)), `field ${n}`).toEqual(to);
+        for (const n of SCENES) expect(led(n) ?? [], `field ${n}`).toEqual([]);
+    });
 });
 
 describe.skipIf(DISCS.length > 0)('Final Fantasy VIII: a real disc', () => {

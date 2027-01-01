@@ -116,6 +116,25 @@ describe('Final Fantasy VIII’s side quests', () => {
         expect(ticked(stateAt(0, [`item_${FF8_ITEMS.indexOf('Weapons Mon Apr')}`]))).toEqual(['side_weapons_april']);
     });
 
+    it('FF8-38: every side quest that asks for something says what, and no other does', () => {
+        /* by the guides' own pages of them, and for the club by the disc (guide.disc.test.ts); what a quest has the player find on its way is the quest itself */
+        const CLUB = ['club_jack', 'club_club', 'club_diamond', 'club_spade', 'club_heart', 'club_king'];
+        const DRAWN = ['siren', 'carbuncle', 'leviathan', 'pandemona', 'alexander'];
+        const CARDS = ['siren', 'rinoa', 'rinoa_later', 'gilgamesh', 'chicobo', 'kiros', 'irvine', 'chubby', 'doomtrain', 'phoenix', 'pupu'].map(c => `card_${c}`);
+        const asking = [...CLUB, ...DRAWN, ...CARDS, 'diablos', 'doomtrain', 'eden', 'combat_3', 'combat_5', 'occult_2', 'dog_and_bone', 'winhill_vase', 'shumi_hand', 'ultima_weapon', 'omega_weapon'];
+        expect(missions.filter(m => m.needsText !== undefined).map(m => m.id).sort()).toEqual(asking.map(id => `side_${id}`).sort());
+    });
+
+    it('FF8-38: each of the nine bosses nobody has to fight is a side quest that ticks once it is beaten', () => {
+        const FOUGHT = ['diablos', 'brothers', 'odin', 'tonberry', 'cerberus', 'cactuar', 'bahamut', 'ultima_weapon', 'omega_weapon'];
+        for (const id of FOUGHT) {
+            const side = FF8_SIDES.find(s => s.id === id);
+            guardNotNull(side, `no side quest ${id}`);
+            const won = side.marks ? stateAt(0, [], Object.fromEntries(side.marks.map(m => [m.variable, m.bit]))) : stateAt(0, [`guardian_${FF8_GUARDIANS.findIndex(name => name.toLowerCase() === id)}`]);
+            expect(ticked(won), id).toEqual([`side_${id}`]);
+        }
+    });
+
     it('FF8-17: titles nothing by a thing that can be held: the app would hold the whole line back until it is', () => {
         const things = catalogue.items.map(i => i.label).filter(n => n.length > 3);
         expect(things.length).toBeGreaterThan(300);

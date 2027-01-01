@@ -3,12 +3,12 @@ import { checkCatalogue, evaluate, guardNotNull, resolveNamedConditions, spoiler
 import { describe, expect, it } from 'vitest';
 import { FF8_PROGRAM, FF8_RAM, FF8_SAVE } from './addresses.js';
 import { seedFf8Console } from './console.fixtures.js';
-import { FF8_ALL_GROUPS } from './evidence.js';
+import { FF8_ALL_GROUPS, FF8_TRACKED } from './evidence.js';
 import { menuPictureBytes } from './files.fixtures.js';
 import { ff8Icons } from './icons.js';
 import { FF8_CARDS, FF8_COMMON_CARDS, FF8_GUARDIANS, FF8_PEOPLE } from './names.js';
 import { FF8_NAMED_ANYWAY, withoutFf8SafeNames } from './pack.fixtures.js';
-import { ff8Pack } from './pack.js';
+import { ff8CatalogueFor, ff8Pack } from './pack.js';
 import { readFf8Raw } from './raw.js';
 import { ff8State } from './source.js';
 
@@ -44,13 +44,27 @@ describe('Final Fantasy VIII’s pages', () => {
     });
 
     it('FF8-10: every number the decoder gives has a word for it', () => {
-        const known = new Set(ff8Pack.catalogue.counters?.map(c => c.id));
+        const known = new Set(ff8CatalogueFor(FF8_ALL_GROUPS).counters?.map(c => c.id));
         const given = Object.keys(stateOf().counters ?? {});
         expect(given.length).toBeGreaterThan(12);
         expect(given.filter(id => !known.has(id))).toEqual([]);
         expect(Object.keys(stateOf().flagSets ?? {})).toEqual(ff8Pack.catalogue.flagSets);
         const items = new Set(ff8Pack.catalogue.items.map(i => i.id));
         expect(stateOf().inventory?.filter(id => !items.has(id))).toEqual([]);
+    });
+
+    it('FF8-36: a fight’s numbers and their block are described only once they are read, and nothing else goes with them', () => {
+        const [all, shipped] = [ff8CatalogueFor(FF8_ALL_GROUPS), ff8CatalogueFor(FF8_TRACKED)];
+        const ofFight = (id: string): boolean => /^enem(?:y\d|iesLeft)/.test(id);
+        expect(all.counters?.filter(c => ofFight(c.id))).toHaveLength(17);
+        expect(all.inventoryLayouts?.some(l => l.id === 'battle')).toBe(true);
+        const without = { ...all, counters: all.counters?.filter(c => !ofFight(c.id)), inventoryLayouts: all.inventoryLayouts?.filter(l => l.id !== 'battle') };
+        expect(shipped).toEqual(FF8_TRACKED.has('battle') ? all : without);
+        /* what the decoder gives as it ships has its word */
+        const raw = readFf8Raw(seedFf8Console(FF8_PROGRAM.battle).memory);
+        const given = Object.keys((raw && ff8State(raw, 1))?.counters ?? {});
+        expect(given.length).toBeGreaterThan(12);
+        expect(given.filter(id => !shipped.counters?.some(c => c.id === id))).toEqual([]);
     });
 
     it('FF8-18: shows only what is held, each kind under the game’s own numbers, with a face, a Guardian Force or a card by it', () => {

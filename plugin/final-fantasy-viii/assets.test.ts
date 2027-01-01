@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { FF8_BOSS_FOES } from './bosses.js';
 import { FF8_FOES_REFERENCE, ff8FoeBook, ff8SeenIn } from './foe-notes.js';
 import { seenThrough } from '../painted-room.js';
-import { FF8_BUILDS } from './addresses.js';
+import { FF8_BUILDS, FF8_SAVE } from './addresses.js';
 import { buildFf8Part, ff8DiscsOf, ff8ExtractorFor, ff8Parts, type Ff8Discs } from './assets.js';
-import { CHANGED, discOf, END, gives, leaves, leavesForWorld, menuPictureBytes, pieceBytes, push, stands, watches, type MadeUpDisc, type MadeUpThing } from './files.fixtures.js';
+import { CHANGED, discOf, END, gives, leaves, leavesForWorld, menuPictureBytes, pieceBytes, push, stands, watches, type Line, type MadeUpDisc, type MadeUpThing } from './files.fixtures.js';
 import { FF8_CARDS } from './names.js';
 import { ff8CardId, FF8_WORLD_ID } from './places.js';
 import { OP } from './script.js';
@@ -104,6 +104,38 @@ describe('FF8-07: what a field has, from its own files', () => {
     it('follows the script of a line that leads somewhere', () => {
         const led = made({ 110: { place: INN, things: [{ kind: 'line', scripts: [[...watches([0, 0, 0], [10, 0, 0]), END], NOTHING, leaves(111)] }] }, 111: { code: 'mill1', place: MILL } });
         expect(placeOf(led.fieldMap(110)).layer.landmarks.filter(p => p.kind === 'exit').map(p => [p.label, p.world])).toEqual([['To Mill', [5, 0, 0]]]);
+    });
+
+    const [SAYS, CHOOSES, TAKES]: [Line[], Line[], Line[]] = [[[OP.sayAndWait]], [[OP.chooseIn]], [[OP.takeControls]]];
+    const exitsWith = (things: readonly MadeUpThing[], gateways: MadeUpDisc['fields'][number]['gateways'] = []) =>
+        placeOf(made({ 110: { place: INN, things, gateways }, 111: { code: 'mill1', place: MILL } }).fieldMap(110)).layer.landmarks.filter(p => p.kind === 'exit').map(p => [p.label, p.world]);
+    const [ladder, itsMiddle] = [watches([0, 0, 0], [10, 0, 0]), ['To Mill', [5, 0, 0]]];
+    /* a field's lines are counted first, so somebody's third script is the sixth of all, after the line's three */
+    const askedToLeave = (...before: Line[]): MadeUpThing[] => [
+        { kind: 'line', scripts: [[...ladder, END], NOTHING, [...push(1, 5), [OP.askAndWait], END]] },
+        { kind: 'other', scripts: [NOTHING, NOTHING, [...before, ...leaves(111)]] },
+    ];
+    const movesTheStory: Line[] = [...push(12), [OP.popWord, FF8_SAVE.story]];
+    it.each([
+        ['a line that has somebody climb', askedToLeave(), true],
+        ['one that says a word first', askedToLeave(...SAYS), true],
+        ['one where people talk', askedToLeave(...SAYS, ...SAYS), false],
+        ['one that moves the story on', askedToLeave(...movesTheStory), false],
+        ['a lift that asks where to, and tells the story you used it', askedToLeave(...CHOOSES, ...movesTheStory), true],
+    ])('FF8-07: marks the way out of %s, unless it is a scene', (_, things, isMarked) => {
+        expect(exitsWith(things)).toEqual(isMarked ? [itsMiddle] : []);
+    });
+    const door = (...before: Line[]): MadeUpThing => ({ kind: 'other', scripts: [[...stands(10, 20), END], NOTHING, [...before, ...leaves(111)]] });
+    it.each([
+        ['a door that is used', [door(...TAKES)], true],
+        ['somebody who talks and takes the player along', [door(...TAKES, ...SAYS)], false],
+        ['what begins a scene, the controls still in hand', [door()], false],
+        ['what only another script asks for', [{ kind: 'other' as const, scripts: [[...stands(10, 20), END], NOTHING, NOTHING, NOTHING, [...TAKES, ...leaves(111)]] }], false],
+    ])('FF8-07: takes %s for a way out, or not', (_, things, isMarked) => {
+        expect(exitsWith(things).map(([label]) => label)).toEqual(isMarked ? ['To Mill'] : []);
+    });
+    it('FF8-07: has a door only where nothing the player walks over leads to the same place', () => {
+        expect(exitsWith([door(...TAKES)], [{ line: [[-30, 0, 0], [-30, 10, 0]], to: 111 }])).toEqual([['To Mill', [-30, 0, 5]]]);
     });
 });
 

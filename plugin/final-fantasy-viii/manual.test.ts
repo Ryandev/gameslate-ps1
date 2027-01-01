@@ -81,4 +81,19 @@ describe('FF8-29: the limit breaks and the magic', () => {
         expect(shownAt('moves', 3167)).toContain('moves_rinoa_later');
         expect(FF8_DUEL).toHaveLength(10);
     });
+    it('names the buttons of each move that has some of its own, and how the others are chosen', () => {
+        const { intro, entries } = section('moves');
+        expect(intro).toMatch(/Right beside Attack.*then Cross.*the rest you choose with Cross/);
+        const naming = entries.filter(e => /\bR1\b/.test(e.summary ?? '') || (e.rows ?? []).every(r => /^(Circle|Cross|Square|Triangle|Up|Down|Left|Right|[LR]1)\b.*:/.test(r.detail ?? '')));
+        expect(naming.map(e => e.id)).toEqual(['moves_squall', 'moves_zell', 'moves_irvine']);
+    });
+});
+
+describe('FF8-37: what the game’s own screen shows', () => {
+    it('says what each part of the fight, the Scan page, the prizes, the World Map and the menu means, and gives nothing away', () => {
+        const { entries } = section('on_screen');
+        expect(entries.map(e => [e.id, e.rows?.length])).toEqual([['screen_battle', 6], ['screen_scan', 2], ['screen_won', 2], ['screen_world', 3]]);
+        expect(entries.filter(e => e.revealWhen !== undefined)).toEqual([]);
+        expect(FF8_PEOPLE.filter(name => JSON.stringify(entries).includes(name))).toEqual([]);
+    });
 });

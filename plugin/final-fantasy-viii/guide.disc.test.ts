@@ -55,6 +55,22 @@ describe.skipIf(DISCS.length < 4)('Final Fantasy VIII’s guide, on the four dis
         });
     });
 
+    it('FF8-38: the card club’s members play in the order their needs give: each looks for the mark of the one before', { timeout: SWEEP_MS }, () => {
+        const WON = 477;
+        /* the mark each script sets, and those it asks after: "the byte, a bit, and" (12) or "or" (13) */
+        const [AND, OR] = [12, 13];
+        const looks = (field: number): { sets: number[]; asks: number[] }[] => {
+            const files = discs.map(d => ({ archive: d.archive, files: d.archive.fields.get(field) })).find(d => d.files);
+            const things = files?.files ? readFf8Script(readFf8Field(files.archive.unpack(files.files.data)).script) : [];
+            return things.flatMap(t => t.scripts).map(code => {
+                const bits = (how: number) => code.flatMap((c, i) => (c.op === OP.pushByte && c.value === WON && code[i + 2]?.op === OP.calculate && code[i + 2]?.value === how ? [code[i + 1]?.value ?? 0] : []));
+                return { sets: bits(OR), asks: bits(AND) };
+            });
+        };
+        for (const [field, own, before] of [[174, 2, 1], [167, 0x10, 2], [137, 4, 0x10], [257, 8, 4]] as const)
+            expect(looks(field).some(({ sets, asks }) => sets.includes(own) && asks.includes(before)), `field ${field}`).toBe(true);
+    });
+
     it('FF8-17: a side quest ticks by a mark that a script of the field named for it sets', { timeout: SWEEP_MS }, () => {
         const marks = FF8_SIDES.flatMap(({ id, marks: own = [] }) => own.map(m => ({ id, ...m })));
         expect(marks.length).toBeGreaterThan(40);
