@@ -11,7 +11,7 @@ export const FF8_ENEMY_NAMES: readonly (string | null)[] = [
     'Garden Faculty', 'Odin', 'G-Soldier', 'Elite Soldier', 'Wedge', 'Biggs', 'Fake President', 'Guard', 'NORG', 'Esthar Soldier', 'Esthar Soldier 2', 'Right Orb',
     'Left Orb', null, 'Tonberry King', 'Jumbo Cactuar', 'Seifer', 'Seifer 2', 'Seifer 3', 'Edea', 'Propagator', 'Ultima Weapon', 'Elvoret', 'X-ATM092', 'Iguion',
     'Gargantua', 'Granaldo', 'Raldo', 'Propagator', 'Propagator', 'Oilboyle', 'Edea 2', 'BGH251F2', 'BGH251F2 2', 'Abadon', 'Abadon 2', 'Mobile Type 8', 'Left Probe',
-    'Right Probe', 'Paratrooper', 'Trauma', 'Droma', 'Propagator', 'Adel', null, 'Omega Weapon', '“Sorceress”', '“Sorceress” 2', '“Sorceress” 3', null, 'Fujin', 'Raijin',
+    'Right Probe', 'Paratrooper', 'Trauma', 'Droma', 'Propagator', 'Adel', null, 'Omega Weapon', '“Sorceress”', '“Sorceress” 2', '“Sorceress” 3', 'UFO?', 'Fujin', 'Raijin',
     'Ultimecia', null, null, 'Ultimecia 2', 'Helix', 'Ultimecia 3', null, 'Seifer 4', 'Slapper', 'Red Giant', 'Elnoyle', 'Tiamat', 'Catoblepas', 'Wedge 2', 'Biggs 2',
     'Fujin 2', 'Raijin 2', null, null, null, null, null, 'Base Soldier',
 ];

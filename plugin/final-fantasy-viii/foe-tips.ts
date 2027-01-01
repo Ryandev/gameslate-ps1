@@ -126,6 +126,7 @@ const IN_SET_FIGHTS: readonly Ff8FoeTip[] = [
     tip(115, '“Sorceress”', 'One after another comes up. Keep your strength.'),
     tip(116, '“Sorceress”', 'Her magic is stronger than the first ones’. Draw Double from her, and put Reflect on yourselves.'),
     tip(117, '“Sorceress”', 'She counts down, and then casts Ultima: win before that, or have everybody at full HP.'),
+    tip(118, 'UFO?', 'A few blows end it. It stays to fight only once it has flown past you in the four other places.'),
     tip(119, 'Fujin', 'Draw Pandemona from her: it is a Guardian Force. Wind heals her. One of her blows leaves its victim with 1 HP: heal at once.'),
     tip(120, 'Raijin', 'Thunder heals him. Blind him and most of his blows miss.'),
     tip(121, 'Ultimecia', 'Your party is picked by chance, and whoever stays down is gone for good: raise them at once.'),

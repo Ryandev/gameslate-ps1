@@ -12,7 +12,7 @@ import { FF8_ELEMENTS, FF8_ILLS, ff8FightsOn } from './foes.js';
 import { FF8_CARDS, FF8_GUARDIANS, FF8_SPELLS } from './names.js';
 import { ff8AskedFirst, ff8LinesThatSet, FF8_NEEDS_BY_GUIDES_ALONE } from './needs.fixtures.js';
 import { ff8CanReach, FF8_PUSHES } from './script-ways.js';
-import { scanFf8Script, type Ff8Told } from './script-run.js';
+import { runFf8ScriptThrough, scanFf8Script, type Ff8Told } from './script-run.js';
 import { ff8CountsAfter, POPS } from './story-walk.fixtures.js';
 import { OP, readFf8Script, type Ff8Instruction, type Ff8Thing } from './script.js';
 import { FF8_SIDE_SECTIONS, FF8_SIDES, type Ff8Mark } from './side-quests.js';
@@ -133,6 +133,78 @@ describe.skipIf(DISCS.length < 4)('Final Fantasy VIII’s guide, on the four dis
         /* the castle's are in the test of its doors */
         const BY_ITS_DOOR = ['krysta', 'gargantua', 'catoblepas'];
         expect(asking.filter(({ id }) => !asked.includes(id) && !isDrawn(id) && !BY_ITS_DOOR.includes(id)).map(s => s.id)).toEqual(FF8_NEEDS_BY_GUIDES_ALONE);
+    });
+
+    it('FF8-38: what the headmaster gives is told while he can still be asked, and what needs it later says that it is too late', { timeout: SWEEP_MS }, () => {
+        const [OFFICE, LANDING, LIFT, DOORS, HALL_AFTER, HALL, METER, LAMP] = [251, 249, 172, 163, 167, 176, { variable: 460, bit: 1 }, { variable: 450, bit: 1 }];
+        const [RESULTS, AGAIN, FIRST_TRAIN, BACK_HOME, MOVES] = [145, 196, 216, 490, 556];
+        /* the lift keeps which ride it gives in the field's own first variable, which begins at 0 */
+        const at = (count: number): Map<number, number> => new Map([[STORY, count], [1024, 0]]);
+        /** Whether a script of the field leads to another at this count. */
+        const leads = (field: number, to: number, count: number): boolean => codeIn(field).some(code => code.some(({ op }, i) => (op === OP.mapJump3 || op === OP.mapJump0) && code.slice(Math.max(0, i - 7), i).some(c => c.op === OP.push && c.value === to) && ff8CanReach(code, i, at(count))));
+        /** Whether a script of the field takes the story on by itself when somebody comes in. */
+        const goesOn = (field: number, count: number): boolean => thingsIn(field).filter(t => t.kind === 'other').some(t => t.scripts[1]?.some(({ op, value }, i) => POPS.includes(op) && value === STORY && ff8CanReach(t.scripts[1] ?? [], i, at(count))));
+        /* on the second disc the front doors open into another hall, whose scene one walks into before the lift */
+        const isStopped = (count: number): boolean => leads(DOORS, HALL_AFTER, count) && goesOn(HALL, count);
+        const can = (bit: Bit, count: number): boolean => settersOf(OFFICE, bit).some(({ code, line }) => ff8CanReach(code, line, at(count))) && leads(LANDING, OFFICE, count) && leads(LIFT, LANDING, count) && !goesOn(LANDING, count) && !isStopped(count);
+        const side = (id: string) => { const found = FF8_SIDES.find(s => s.id === id); guardNotNull(found, `no ${id}`); return found; };
+        const meter = side('battle_meter');
+        /* the evening of the results, which a step tells, and the morning of the first job */
+        const counts = Array.from({ length: FIRST_TRAIN }, (_, count) => count).filter(count => can(METER, count));
+        expect(counts).toEqual([RESULTS, ...Array.from({ length: FIRST_TRAIN - AGAIN }, (_, i) => AGAIN + i)]);
+        expect([meter.from, meter.lostFrom]).toEqual([AGAIN, FIRST_TRAIN]);
+        expect(FF8_STEPS.find(s => s.until > RESULTS)?.text).toMatch(/Battle Meter/);
+        /* back at the Garden, no count that a script sets lets anybody up to him while he still gives it; then the office is shut */
+        const everyField = [...ff8DiscsOf(discs.map(d => d.disc)).fields.keys()];
+        const set = [...new Set(everyField.flatMap(field => toldIn(field).flatMap(t => (isSetTo(t, STORY, put => put !== null && put >= BACK_HOME && put < MOVES) ? [t.stack.at(-1) ?? 0] : []))))].sort((a, b) => a - b);
+        expect(set.length).toBeGreaterThan(10);
+        /* from 525 on they are far below, and the lift up comes after */
+        expect(set.filter(count => count < 525 && (can(METER, count) || can(LAMP, count)))).toEqual([]);
+        expect(leads(LANDING, OFFICE, MOVES)).toBe(false);
+        expect(everyField.filter(field => settersOf(field, METER).length > 0)).toEqual([OFFICE]);
+        expect(side('club_joker').needs).toMatch(/Battle Meter, had only before your first ride on a train/);
+        expect(side('diablos').needs).toMatch(/lamp, had only before your first ride on a train/);
+        /* a game with him counts for nothing without it */
+        const wins = settersOf(217, { variable: 460, bit: 4 });
+        expect(wins.map(({ code, line }) => [0, 1].map(held => ff8CanReach(code, line, new Map([[STORY, 600], [460, held]]))))).toEqual([[false, true]]);
+    });
+
+    it('FF8-38: what is found only in a dream or on the moon is told as over, where it is asked for later', () => {
+        /* the first key's caves are on the first disc alone, and the door is on the last two */
+        expect(settersOf(354, { variable: 537, bit: 1 })).not.toHaveLength(0);
+        expect([354, 395].map(discsWith)).toEqual([[1], [3, 4]]);
+        const say = (id: string): string => { const s = FF8_SIDES.find(one => one.id === id); guardNotNull(s, `no ${id}`); return `${s.needs ?? ''} ${s.detail ?? ''}`; };
+        expect(say('combat_5')).toMatch(/only in the dream.*disc 1.*Esthar’s book shop/);
+        expect([861, 862].map(discsWith)).toEqual([[3], [3]]);
+        expect(say('card_doomtrain')).toMatch(/Alexander Card, won only in Lunar Base/);
+        expect(say('card_alexander')).toMatch(/Nobody comes back here later/);
+    });
+
+    it('FF8-38: the four chests open when they are touched as their hint says, by their own scripts', () => {
+        const [ROOM, CHESTS, OPEN, SOLVED] = [587, 333, 15, { variable: 375, bit: 16 }];
+        const chests = thingsIn(ROOM).filter(t => t.kind === 'line');
+        expect(chests).toHaveLength(4);
+        /* how they stand as the castle is entered */
+        const [start] = codeIn(596).flatMap(code => code.flatMap(({ op, value }, i) => (POPS.includes(op) && value === CHESTS ? [code[i - 1]?.value ?? -1] : [])));
+        guardNotNull(start, 'nothing says how the chests stand');
+        const TOUCHED = 5;
+        const touch = (was: number, n: number): number => {
+            const chest = chests[n - 1];
+            guardNotNull(chest, `no chest ${n}`);
+            /* the one thing only the running game knows is the press itself */
+            const press = (chest.scripts[TOUCHED] ?? []).map(i => (i.op === OP.pushRegister ? { op: OP.push, value: 1 } : i));
+            const { calls, held } = runFf8ScriptThrough(press, new Map([[CHESTS, was]]));
+            const asked = calls.filter(c => c.op === OP.ask).flatMap(c => chests.flatMap(t => t.scripts.filter((_, k) => t.first + k === c.stack.at(-1))));
+            return asked.reduce((now, code) => runFf8ScriptThrough(code, new Map([[CHESTS, now]])).held.get(CHESTS) ?? now, held.get(CHESTS) ?? was);
+        };
+        const after = (order: readonly number[]): number => order.reduce(touch, start);
+        const [opens] = settersOf(ROOM, SOLVED);
+        guardNotNull(opens, 'nothing opens');
+        expect(Array.from({ length: 16 }, (_, held) => held).filter(held => ff8CanReach(opens.code, opens.line, new Map([[CHESTS, held]])))).toEqual([OPEN]);
+        expect(FF8_SIDES.find(s => s.id === 'catoblepas')?.detail).toMatch(/touch each of the four once/);
+        expect([[1, 2, 3, 4], [4, 3, 2, 1], [2, 4, 1, 3]].map(after)).toEqual([OPEN, OPEN, OPEN]);
+        /* and with any one left out, or touched twice, they don't */
+        expect([[1, 4], [2, 3, 4], [1, 2, 3, 4, 2]].map(after)).not.toContain(OPEN);
     });
 
     it('FF8-38: what opens the way to three of the last castle’s guardians is what their side quests ask for', () => {

@@ -1,4 +1,4 @@
-import { guardNotNull } from '@mabelguide/sdk';
+import { ActorNotesFileSchema, guard, guardNotNull } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { Ff8Archive } from './archive.js';
 import { DISCS, openDisc } from './disc.fixtures.js';
@@ -184,6 +184,17 @@ describe.skipIf(DISCS.length < 4)('Final Fantasy VIII’s things, on the four di
         const undropped = FF8_ITEMS.flatMap((name, n) => (n === 0 || dropped.has(n) ? [] : [{ name, isMugged: mugged.has(n) }]));
         expect([...FF8_ONLY_MUGGED]).toEqual(undropped.filter(t => t.isMugged).map(t => t.name));
         expect([...FF8_NO_ENEMY_HAS]).toEqual(undropped.filter(t => !t.isMugged).map(t => t.name));
+    });
+    it('FF8-26: whoever a page says to look for is in the list of enemies, with the thing named', { timeout: SWEEP_MS }, () => {
+        const [list] = ff8DiscsOf(discs()).enemies();
+        guard(list?.kind === 'notes', 'no list of enemies');
+        const actors = Object.values(ActorNotesFileSchema.parse(JSON.parse(list.json)).actors);
+        const left = new Set(actors.flatMap(a => (a.drops ?? []).map(d => d.item)));
+        expect(FF8_ITEM_GUIDE.filter(e => e.droppedBy === 'No enemy you have met yet.' && !left.has(e.title)).map(e => e.title)).toEqual([]);
+        /* four colours share a name and a page, and each leaves its own */
+        const colours = actors.find(a => a.name === 'Propagator')?.stats?.filter(s => s.label.endsWith(' one leaves'));
+        const fights = ff8FightsOn(new Ff8Archive(firstDisc()));
+        expect(colours).toEqual(([['Purple', 89], ['Green', 97], ['Yellow', 98], ['Red', 111]] as const).map(([colour, enemy]) => ({ label: `${colour} one leaves`, value: fights.foe(enemy)?.drops.map(n => FF8_ITEMS[n]).join(', ') })));
     });
     it('FF8-29: a gunblade adds the last blows its line says', () => {
         const kernel = file(LISTED.kernel);

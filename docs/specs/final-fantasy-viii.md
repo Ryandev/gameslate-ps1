@@ -64,7 +64,7 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
 - **FF8-25** Every enemy in the list has a line on how to beat it, in our own words, and what it can be hit by from the player's disc. What a line says of an
   element, an ill, a spell to draw or a Guardian Force is what the enemy's own table has.
 - **FF8-26** A held item, Guardian Force or card opens a page: what it does, what it is good for and where to get it, in our own words, and what drops it from the
-  player's disc. "Show on Map" leads to a place that has it, and only while that place can be reached. What a page says an item does is what the disc's own tables have. It speaks of enemies only where the disc gives one the thing, and where it can only be had by Mug it says so.
+  player's disc. "Show on Map" leads to a place that has it, and only while that place can be reached. What a page says an item does is what the disc's own tables have. It speaks of enemies only where the disc gives one the thing, and where it can only be had by Mug it says so. Whoever it says to look for is in the list of enemies with that thing; where several share a page, each one's own is told.
 - **FF8-27** Each shop is a mark on the Map at its counter, one for each where a counter opens several, and its card lists all that the player's disc has it sell: a
   list too long for a card stops the build. What only the Familiar ability brings out is told apart. The mark is there whenever its place is on the Map; the story
   decides only when "Show on Map" leads to it.
@@ -89,4 +89,5 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
   where Mabel didn't see that place. An empty place of the fight is left out, and nobody is given until all of it is set up.
 - **FF8-37** The Manual says what each part of the game's own screen means: in a fight, after Scan, after a fight, on the World Map and in the menu. Most of the words were compared with pictures of a run by somebody who didn't write them (2027-01-01); the test holds only that every page and line is there and names nobody.
 - **FF8-38** A side quest whose script asks for something first says what. Where no script can say it, what the quest says is from the guides' pages, and it is on the list of those not proven.
+  What can be had only for a time is told while it can, and a quest that asks for it after that says it is over. A puzzle's hint opens it when it is played by the puzzle's own scripts.
   Each of the sixteen bosses nobody has to fight, seven of them in the last castle, is a side quest that ticks once it is beaten.

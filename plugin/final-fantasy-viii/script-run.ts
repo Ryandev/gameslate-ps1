@@ -25,7 +25,8 @@ export interface Ff8Call extends Ff8Instruction {
     readonly stack: readonly number[];
 }
 
-export function runFf8Script(code: readonly Ff8Instruction[], variables: ReadonlyMap<number, number> = new Map()): Ff8Call[] {
+/** What a script asks for, and what each variable holds after it. */
+export function runFf8ScriptThrough(code: readonly Ff8Instruction[], variables: ReadonlyMap<number, number> = new Map()): { readonly calls: readonly Ff8Call[]; readonly held: ReadonlyMap<number, number> } {
     const calls: Ff8Call[] = [];
     const held = new Map(variables);
     const registers = new Map<number, number>();
@@ -57,8 +58,9 @@ export function runFf8Script(code: readonly Ff8Instruction[], variables: Readonl
         if (now === undefined || now.op === OP.end) break;
         at += step(now);
     }
-    return calls;
+    return { calls, held };
 }
+export const runFf8Script = (code: readonly Ff8Instruction[], variables?: ReadonlyMap<number, number>): readonly Ff8Call[] => runFf8ScriptThrough(code, variables).calls;
 
 const OPENING_SCRIPTS = 2;
 /** What a thing does as the field opens: its first script, then what it does by itself. */
