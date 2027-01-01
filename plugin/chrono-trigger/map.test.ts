@@ -7,6 +7,7 @@ import { ctExtractor } from './assets.js';
 import { CT_CHESTS_KEY, CT_TECH_COUNT, CT_TECHS_KEY } from './checklists.js';
 import {
     buildCtFieldLocationMap,
+    buildCtOverworldMap,
     ctFacingToHeadingDeg,
     ctFieldTileToWorld,
     ctPxAt,
@@ -79,6 +80,22 @@ describe('Chrono Trigger Field floorplan, Era Overworld & ROM icon extraction', 
         expect(px).toBeLessThan(firstDrawing.drawing.width);
         expect(py).toBeGreaterThan(0);
         expect(py).toBeLessThan(firstDrawing.drawing.height);
+    });
+
+    it('WAYS-01: a way out of a room, and every way in on an era’s map, opens its place', () => {
+        const exit = { srcMapId: 1, tileX: 1, tileY: 1, tiles: [[1, 1] as [number, number]], destMapId: 2, destTileX: 1, destTileY: 1 };
+        const room: CtFieldRoomGrid = {
+            mapId: 1, title: 'Room', fullWidth: 4, fullHeight: 4, minX: 0, minY: 0, maxX: 3, maxY: 3, tiles: new Array<'floor'>(16).fill('floor'), chests: [], pickups: [],
+            exits: [{ ...exit, exitIndex: 0, label: 'Out', toLocationId: '600-ad' }, { ...exit, exitIndex: 1, label: 'Upstairs', toLocationId: 'truce-canyon' }],
+        };
+        const waysOf = (location: ReturnType<typeof buildCtFieldLocationMap>['location']) =>
+            location.map?.layers[0]?.landmarks.filter(p => p.kind === 'exit').map(p => [p.label, p.opensPlace, p.area, p.links]);
+        expect(waysOf(buildCtFieldLocationMap({ id: 'truce-canyon', name: 'Truce Canyon' }, [room]).location)).toEqual([['Out', '600-ad', undefined, undefined], ['Upstairs', undefined, undefined, undefined]]);
+        const era = buildCtOverworldMap({
+            mapId: 0, id: '1000-ad', name: '1000 A.D.', widthMetatiles: 1, heightMetatiles: 1, tiles: ['land'],
+            entrances: ['Inn', 'Shop'].map((label, i) => ({ index: i, eraMapId: 0, fieldMapId: 2, tile8X: i, tile8Y: 0, label, toLocationId: 'truce-town', kind: 'town' as const })),
+        });
+        expect(waysOf(era.location)).toEqual([['Inn', 'truce-town', undefined, undefined], ['Shop', undefined, 'truce-town', undefined]]);
     });
 
     it("places an objective pin at its room's extracted centre, not at a committed game tile", () => {

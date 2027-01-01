@@ -159,10 +159,11 @@ describe('xenogears field partition & map math', () => {
             [`f${first}_exit_0`, `To ${world}`], [`f${first}_exit_1`, 'To the shop'], [`f${first}_exit_2`, 'Doorway'],
             [`f${first}_exit_5`, 'To the Memory Cube'], [`f${first}_exit_7`, `To ${nisan} or ${world}`],
         ]);
-        expect(exits?.[4]?.links).toEqual([{ label: `To ${nisan}`, to: 'nisan-sanctuary' }, { label: `To ${world}`, to: XG_WORLD_MAP_ID }]);
+        /* WAYS-01, WAYS-02: the one with a single place behind it opens its map; no other does */
+        expect(exits?.map(p => p.opensPlace ?? p.area)).toEqual([XG_WORLD_MAP_ID, undefined, undefined, undefined, undefined]);
     });
 
-    it('XG-35: a door into a place the story reaches much later waits for it, on a pin of its own', () => {
+    it('XG-35, WAYS-01: a door into a place the story reaches much later waits for it, on a pin of its own', () => {
         const at: Vec3 = [0, 0, 0];
         const nisan = XG_FIELD_LOCATIONS.find(l => l.id === 'nisan-sanctuary');
         if (!nisan) throw new Error('no Nisan');
@@ -174,13 +175,13 @@ describe('xenogears field partition & map math', () => {
             boundaryEdges: [], groundEdges: [], chests: [], savePoints: [], sells: null,
             doorways: [fieldOf('ft-jasper'), fieldOf('yggdrasil')].map(destField => ({ destField, position: at })),
         }]).location.map?.layers[0]?.landmarks.filter(p => p.kind === 'exit');
-        expect(pins?.map(p => [p.label, p.revealWhen])).toEqual([
-            [`To ${xgLocationName('yggdrasil')}`, undefined],
-            [`To ${xgLocationName('ft-jasper')}`, { counter: 'storyProgress', gte: 187 }],
+        expect(pins?.map(p => [p.label, p.opensPlace, p.revealWhen])).toEqual([
+            [`To ${xgLocationName('yggdrasil')}`, 'yggdrasil', undefined],
+            [`To ${xgLocationName('ft-jasper')}`, 'ft-jasper', { counter: 'storyProgress', gte: 187 }],
         ]);
     });
 
-    it('XG-31: two ways in on one spot of the World Map have one pin, with Next\'s mark for either', () => {
+    it('XG-31, WAYS-01: two ways in on one spot of the World Map have one pin, with Next\'s mark for either', () => {
         const nisan = XG_FIELD_LOCATIONS.find(l => l.id === 'nisan-sanctuary');
         const pins = buildXgWorldMap({
             id: XG_WORLD_MAP_ID, cols: 1, rows: 1, cellStepX: 256, cellStepZ: 256, cells: ['land'],
@@ -188,10 +189,21 @@ describe('xenogears field partition & map math', () => {
                 destField: nisan ? (xgFieldIdsForLocation(nisan)[0] ?? 0) : 0, label, wx: i < 2 ? 8 : 90, wz: 8, isDungeon: false,
             })),
         }).location.map?.layers[0]?.landmarks.filter(p => p.kind === 'exit');
-        expect(pins?.map(p => [p.id, p.label, p.links?.map(l => l.label), p.goal?.locationId])).toEqual([
-            ['wm_exit_0', 'Aria or Nisan', ['Enter Aria', 'Enter Nisan'], 'nisan-sanctuary'],
-            ['wm_exit_2', 'Bram', ['Enter Bram'], undefined],
+        expect(pins?.map(p => [p.id, p.label, p.opensPlace, p.area, p.goal?.locationId])).toEqual([
+            ['wm_exit_0', 'Aria or Nisan', 'nisan-sanctuary', undefined, 'nisan-sanctuary'],
+            ['wm_exit_2', 'Bram', undefined, 'nisan-sanctuary', undefined],
         ]);
+    });
+
+    it('XG-29: a World Map spot with a Disc 2 place and another behind it stops the build', () => {
+        const fieldOf = (id: string) => XG_FIELD_LOCATIONS.filter(l => l.id === id).flatMap(xgFieldIdsForLocation)[0] ?? 0;
+        const build = (...places: string[]) => () => buildXgWorldMap({
+            id: XG_WORLD_MAP_ID, cols: 1, rows: 1, cellStepX: 256, cellStepZ: 256, cells: ['land'],
+            exits: places.map(place => ({ destField: fieldOf(place), label: place, wx: 8, wz: 8, isDungeon: false })),
+        });
+        expect(build('deus', 'deus')).not.toThrow();
+        expect(build('nisan-sanctuary', 'lahan-village')).not.toThrow();
+        expect(build('nisan-sanctuary', 'deus')).toThrow('leads to a Disc 2 place and to another');
     });
 
     it('XG-32: the World Map names the Lighthouse and Duneman Isle no earlier than Side Quests does', () => {

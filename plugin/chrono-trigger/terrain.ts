@@ -7,9 +7,10 @@ import {
     decodeCtMenuText,
 } from './addresses.js';
 import { CT_MAIN_CHAPTERS } from './items.js';
+import { inOrderOfWaysBack } from '../doors.js';
 import { decompressCtSnesLz } from './lz.js';
 import { openCtRoomPackage, type CtRoomPackage } from './room-tiles.js';
-import { CT_ERA_WORLDS, ctRoomTitle, ctWorldPinName, getCtPlaceForMapId } from './places.js';
+import { CT_ERA_WORLDS, CT_FIELD_LOCATIONS, ctRoomTitle, ctWorldPinName, getCtPlaceForMapId } from './places.js';
 import { ctPickupPins, type CtPickupPinSpec } from './pickups.js';
 import { CT_STORY_PLACE_ID } from './rooms.js';
 import { findCtPickups } from './scripts.js';
@@ -53,6 +54,8 @@ export interface CtExitPinSpec {
 }
 
 export interface CtOverworldEntranceSpec {
+    /** its place on the disc's list, which its pin goes by */
+    readonly index: number;
     readonly eraMapId: number;
     readonly tile8X: number; // 0..191 (8x8 px tile -> pixel = tile8 * 8 + 4)
     readonly tile8Y: number; // 0..127
@@ -302,6 +305,7 @@ export function parseCtDiscMetadata(disc: PsxDisc): CtDiscMetadata {
                               ? 'dungeon'
                               : 'town';
                     byCoord.set(key, {
+                        index: byCoord.size,
                         eraMapId: destMapId,
                         tile8X: destX,
                         tile8Y: destY,
@@ -514,6 +518,11 @@ export function parseCtOverworldGrid(
         widthMetatiles: 96,
         heightMetatiles: 64,
         tiles,
-        entrances: meta.overworldEntrances.get(spec.mapId) ?? [],
+        entrances: CT_FIELD_LOCATIONS.flatMap(place =>
+            inOrderOfWaysBack(
+                (meta.overworldEntrances.get(spec.mapId) ?? []).filter(e => e.toLocationId === place.id),
+                place.mapIds.flatMap(id => (meta.exitsByMap.get(id) ?? []).filter(e => e.toLocationId === spec.id).map(() => id)),
+            ),
+        ),
     };
 }

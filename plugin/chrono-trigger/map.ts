@@ -5,6 +5,7 @@ import {
     type LocalManifest,
     type MapLandmark,
 } from '@mabelguide/sdk';
+import { waysOpening, type WayOut } from '../doors.js';
 import { PADDING, VIEW_WIDTH, type Vec3 } from '../topdown.js';
 import { treasurePins } from '../treasure-pins.js';
 import { wayInGoal } from '../ways-in.js';
@@ -13,6 +14,12 @@ import { CT_WAYS_IN, type CtFieldLocationSpec } from './places.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { ctPickupAbsent, ctPickupTaken } from './pickups.js';
 import type { CtFieldRoomGrid, CtOverworldGrid } from './terrain.js';
+
+const WAY_IN_CATEGORY = {
+    town: { category: PIN_CATEGORIES.towns },
+    dungeon: { category: PIN_CATEGORIES.dungeons },
+    time_gate: { category: PIN_CATEGORIES.time_gates },
+};
 
 /*
  * 2D vector floorplans & Era World Maps for Chrono Trigger (`SLUS-01363`):
@@ -296,18 +303,17 @@ export function buildCtFieldLocationMap(
             append(landmarks, pins);
         }
 
-        for (const ex of room.exits) {
-            landmarks.push({
+        const ways = room.exits.map((ex): WayOut => ({
+            pin: {
                 id: `m${room.mapId}_exit_${ex.exitIndex}`,
                 label: ex.label,
                 world: ctFieldTileToWorld(ex.tileX, ex.tileY),
                 kind: 'exit',
                 category: PIN_CATEGORIES.exits,
-                ...(ex.toLocationId !== loc.id
-                    ? { links: [{ label: ex.label, to: ex.toLocationId }] }
-                    : {}),
-            });
-        }
+            },
+            to: ex.toLocationId === loc.id ? undefined : ex.toLocationId,
+        }));
+        append(landmarks, waysOpening(ways));
 
         landmarks.push(
             {
@@ -431,23 +437,18 @@ export function buildCtOverworldMap(grid: CtOverworldGrid): {
     }
     layers.push({ stroke: CT_MAP_COLOURS.owBorder, strokeWidth: 2.2, paths: [border] });
 
-    const landmarks: MapLandmark[] = grid.entrances.map((ent, idx) => {
-        const base = {
-            id: `ow_${grid.mapId}_${idx}`,
+    const ways = grid.entrances.map((ent): WayOut => ({
+        pin: {
+            id: `ow_${grid.mapId}_${ent.index}`,
             label: ent.label,
             world: ctOverworldPixelToWorld(ent.tile8X * 8 + 4, ent.tile8Y * 8 + 4),
-            kind: 'exit' as const,
-            links: [{ label: ent.label, to: ent.toLocationId }],
+            kind: 'exit',
+            ...WAY_IN_CATEGORY[ent.kind],
             ...wayInGoal(CT_WAYS_IN, ent.toLocationId, ent.label),
-        };
-        if (ent.kind === 'time_gate') {
-            return { ...base, category: PIN_CATEGORIES.time_gates };
-        }
-        if (ent.kind === 'dungeon') {
-            return { ...base, category: PIN_CATEGORIES.dungeons };
-        }
-        return { ...base, category: PIN_CATEGORIES.towns };
-    });
+        },
+        to: ent.toLocationId,
+    }));
+    const landmarks = waysOpening(ways);
 
     landmarks.push(
         {
