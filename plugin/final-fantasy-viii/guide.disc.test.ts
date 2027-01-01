@@ -4,16 +4,18 @@ import { Ff8Archive } from './archive.js';
 import { ff8DiscsOf } from './assets.js';
 import { DISCS, openDisc } from './disc.fixtures.js';
 import { readFf8Field } from './field-file.js';
-import { FF8_BOSSES } from './bosses.js';
+import { FF8_BOSSES, type Ff8Boss } from './bosses.js';
 import { ff8ScriptedFights } from './finds.js';
 import { ff8SeenIn } from './foe-notes.js';
 import { FF8_FOE_TIPS } from './foe-tips.js';
 import { FF8_ELEMENTS, FF8_ILLS, ff8FightsOn } from './foes.js';
 import { FF8_CARDS, FF8_GUARDIANS, FF8_SPELLS } from './names.js';
+import { ff8AskedFirst, ff8LinesThatSet, FF8_NEEDS_BY_GUIDES_ALONE } from './needs.fixtures.js';
+import { ff8CanReach, FF8_PUSHES } from './script-ways.js';
 import { scanFf8Script, type Ff8Told } from './script-run.js';
 import { ff8CountsAfter, POPS } from './story-walk.fixtures.js';
-import { OP, readFf8Script, type Ff8Instruction } from './script.js';
-import { FF8_SIDE_SECTIONS, FF8_SIDES } from './side-quests.js';
+import { OP, readFf8Script, type Ff8Instruction, type Ff8Thing } from './script.js';
+import { FF8_SIDE_SECTIONS, FF8_SIDES, type Ff8Mark } from './side-quests.js';
 import { FF8_STEPS, FF8_STORY_END, FF8_TOWNS_SHUT } from './steps.js';
 import { FF8_WORLD_REDRAWN_AT } from './places.js';
 import { readFf8Text } from './text.js';
@@ -39,6 +41,12 @@ describe.skipIf(DISCS.length < 4)('Final Fantasy VIII’s guide, on the four dis
         return list;
     };
 
+    const codeIn = (field: number): Ff8Instruction[][] => {
+        const archive = discs.find(d => d.archive.fields.has(field))?.archive;
+        const files = archive?.fields.get(field);
+        return archive && files ? readFf8Script(readFf8Field(archive.unpack(files.data)).script).flatMap(t => t.scripts.map(s => [...s])) : [];
+    };
+
     it('FF8-15: a step is over at a count some script sets', { timeout: SWEEP_MS }, () => {
         const counts = new Set([...ff8DiscsOf(discs.map(d => d.disc)).fields.keys()].flatMap(field => toldIn(field).flatMap(t => (isSetTo(t, STORY, () => true) ? [t.stack.at(-1)] : []))));
         expect(counts.size).toBeGreaterThan(FF8_STEPS.length);
@@ -55,20 +63,130 @@ describe.skipIf(DISCS.length < 4)('Final Fantasy VIII’s guide, on the four dis
         });
     });
 
-    it('FF8-38: the card club’s members play in the order their needs give: each looks for the mark of the one before', { timeout: SWEEP_MS }, () => {
-        const WON = 477;
-        /* the mark each script sets, and those it asks after: "the byte, a bit, and" (12) or "or" (13) */
-        const [AND, OR] = [12, 13];
-        const looks = (field: number): { sets: number[]; asks: number[] }[] => {
-            const files = discs.map(d => ({ archive: d.archive, files: d.archive.fields.get(field) })).find(d => d.files);
-            const things = files?.files ? readFf8Script(readFf8Field(files.archive.unpack(files.files.data)).script) : [];
-            return things.flatMap(t => t.scripts).map(code => {
-                const bits = (how: number) => code.flatMap((c, i) => (c.op === OP.pushByte && c.value === WON && code[i + 2]?.op === OP.calculate && code[i + 2]?.value === how ? [code[i + 1]?.value ?? 0] : []));
-                return { sets: bits(OR), asks: bits(AND) };
-            });
+    const thingsIn = (field: number): Ff8Thing[] => {
+        const archive = discs.find(d => d.archive.fields.has(field))?.archive;
+        const files = archive?.fields.get(field);
+        return archive && files ? readFf8Script(readFf8Field(archive.unpack(files.data)).script) : [];
+    };
+    type Bit = Pick<Ff8Mark, 'variable' | 'bit'>;
+    /** Every line of a field that sets a bit. */
+    const settersOf = (field: number, { variable, bit }: Bit): { code: readonly Ff8Instruction[]; line: number }[] => codeIn(field).flatMap(code => ff8LinesThatSet(code, variable, bit).map(line => ({ code, line })));
+    /** What the disc asks before it gives a bit. What is only said first in the same place is followed back to what that asks. */
+    const askedFor = (field: number, own: Bit, story: number, been: readonly string[] = []): string[] => {
+        const ways = settersOf(field, own).filter(({ code, line }) => ff8CanReach(code, line, new Map([[STORY, story]]))).map(({ code, line }) =>
+            ff8AskedFirst(code, line, story, own).flatMap(asks => {
+                const [variable = -1, bit = 0] = asks.split(' & ').map(Number);
+                if (been.includes(asks)) return [];
+                return bit === 0 || settersOf(field, { variable, bit }).length === 0 ? [asks] : askedFor(field, { variable, bit }, story, [...been, asks]);
+            }));
+        /* asked only if every way to it asks */
+        return [...new Set(ways[0]?.filter(asks => ways.every(way => way.includes(asks))))].sort();
+    };
+    const asking = FF8_SIDES.filter(s => s.needs !== undefined);
+    /** What somebody of the club asks for that isn't a member's own mark, where the disc gives it, and our word for it. */
+    const WON = 477;
+    const ELSEWHERE: Readonly<Record<string, { field: number; bit: Bit; says: RegExp }>> = {
+        '460 & 1': { field: 251, bit: { variable: 460, bit: 1 }, says: /the Battle Meter/ }, '475 & 2': { field: 179, bit: { variable: 475, bit: 2 }, says: /a game asked of Dr\. Kadowaki/ },
+    };
+    const MEMBERS = /Jack|Joker|Club\b|Diamonds|Spade|Heart|King/g;
+
+    it('FF8-38: what each of the card club asks for first is what its own script asks, and no more', { timeout: SWEEP_MS }, () => {
+        const club = FF8_SIDES.filter(s => s.id.startsWith('club_') && s.id !== 'club_first_cards');
+        const memberOf = (bit: number): string => { const id = club.find(s => s.marks?.some(m => m.variable === WON && m.bit === bit))?.id; guardNotNull(id, `nobody of the club sets ${bit}`); return id.replace('club_', ''); };
+        const seen = club.map(({ id, needs = '', marks = [], from }) => {
+            const [own] = marks;
+            guardNotNull(own, id);
+            const first = askedFor(own.field, own, from);
+            /* and what is given elsewhere may itself be given only to some */
+            const all = [...new Set(first.flatMap(asks => { const given = ELSEWHERE[asks]; return given === undefined ? [asks] : [asks, ...askedFor(given.field, given.bit, from)]; }))];
+            const members = all.flatMap(asks => { const bit = Number(/^477 & (\d+)$/.exec(asks)?.[1] ?? 0); return bit === 0 ? [] : [memberOf(bit)]; });
+            expect([...needs.matchAll(MEMBERS)].map(([name]) => name.toLowerCase().replace(/s$/, '')), `${id}: ${needs}`).toEqual(members);
+            expect(/Any member/.test(needs), id).toBe(all.includes(`${WON}`));
+            for (const [asks, { field, bit, says }] of Object.entries(ELSEWHERE)) {
+                expect(says.test(needs), `${id}: ${asks}`).toBe(all.includes(asks));
+                expect(settersOf(field, bit).length, `field ${field}`).toBeGreaterThan(0);
+            }
+            return [id, ...all];
+        });
+        expect(seen).toEqual([
+            ['club_jack', '478'], ['club_joker', '460 & 1', '477'], ['club_club', '477 & 1'], ['club_diamond', '477 & 2'], ['club_spade', '477 & 16'], ['club_heart', '477 & 4'], ['club_king', '475 & 2', '477 & 4'],
+        ]);
+    });
+
+    it('FF8-38: a side quest whose script asks for something first says so, and the rest that say so are listed', { timeout: SWEEP_MS }, () => {
+        /* the quest's own count, begun by whoever asks for it: nothing to have beforehand */
+        const ITS_OWN = ['forest_beginners', 'forest_basics', 'forest_roaming', 'forest_solitude', 'forest_fun', 'forest_enclosed', 'shumi_statue'];
+        const asked = FF8_SIDES.filter(({ marks = [], from, needsAll }) => { const all = marks.map(m => askedFor(m.field, m, from).length > 0); return all.length > 0 && (needsAll ? all.some(Boolean) : all.every(Boolean)); }).map(s => s.id);
+        expect(asked.filter(id => !asking.some(s => s.id === id))).toEqual(ITS_OWN);
+        const [first] = discs;
+        const fights = first && ff8FightsOn(first.archive);
+        guardNotNull(fights, 'no disc');
+        /* to be drawn from whoever is fought there, by the enemies' own tables */
+        const drawn = FF8_SIDES.filter(({ boss, reward = '' }) => {
+            const fight = FF8_BOSSES.find(b => b.id === boss?.id)?.fight;
+            const inField = boss === undefined || fight === undefined ? [] : ff8ScriptedFights(toldIn(boss.field)).flatMap(f => [...fights.enemiesIn(f), ...fights.laterIn(f)]);
+            const guardian = FF8_GUARDIANS.findIndex(name => name === reward);
+            return inField.some(enemy => fights.foe(enemy)?.guardians.includes(guardian));
+        });
+        const isDrawn = (id: string): boolean => drawn.some(s => s.id === id);
+        expect(asking.filter(s => s.needs === 'Somebody with the Draw command').map(s => s.id)).toEqual(drawn.map(s => s.id));
+        /* the castle's are in the test of its doors */
+        const BY_ITS_DOOR = ['krysta', 'gargantua', 'catoblepas'];
+        expect(asking.filter(({ id }) => !asked.includes(id) && !isDrawn(id) && !BY_ITS_DOOR.includes(id)).map(s => s.id)).toEqual(FF8_NEEDS_BY_GUIDES_ALONE);
+    });
+
+    it('FF8-38: what opens the way to three of the last castle’s guardians is what their side quests ask for', () => {
+        /* the lamp falls with whoever crosses it, unless the other party stands on sign 8 */
+        const [LAMP, STANDS_ON, SIGN] = [577, 370, 8];
+        const falls = thingsIn(LAMP).filter(t => t.kind === 'line').flatMap(t => t.scripts.flatMap(code => code.flatMap(({ op }, at) => (op === OP.mapJump0 ? [{ code, at }] : []))));
+        expect(falls.length).toBeGreaterThan(0);
+        for (const { code, at } of falls) expect([1, SIGN].map(sign => ff8CanReach(code, at, new Map([[STANDS_ON, sign]])))).toEqual([true, false]);
+        /* each lock, by the bit it sets as it opens, asks for a key that is given in another place */
+        const LOCKS = { catoblepas: { field: 578, opened: { variable: 374, bit: 1 }, key: { variable: 373, bit: 2 }, lies: 595 }, gargantua: { field: 568, opened: { variable: 374, bit: 8 }, key: { variable: 373, bit: 4 }, lies: 561 } };
+        for (const [id, { field, opened, key, lies }] of Object.entries(LOCKS)) {
+            const ways = settersOf(field, opened);
+            expect(ways.length, id).toBeGreaterThan(0);
+            for (const { code, line } of ways) expect(ff8AskedFirst(code, line, 4050, opened), id).toEqual([`${key.variable} & ${key.bit}`]);
+            expect(settersOf(lies, key).length, id).toBeGreaterThan(0);
+        }
+        const needs = (id: string): string | undefined => FF8_SIDES.find(s => s.id === id)?.needs;
+        expect([needs('krysta'), needs('catoblepas'), needs('gargantua')]).toEqual(['Two parties', 'The key in the courtyard', 'The key on the bridge in the clock tower']);
+    });
+
+    it('FF8-38: every guardian of the last castle that the way to its master leads past is a side quest', { timeout: SWEEP_MS }, () => {
+        const [HALL, CHAPEL, HAND, CLOCK, MASTER, INSIDE] = [569, 593, 566, 583, 573, 4050];
+        const castle = FF8_BOSSES.filter(b => b.since >= 4020 && b.field !== MASTER && b.field !== CHAPEL);
+        const shunned = new Set(castle.map(b => b.field));
+        const gatesOf = (field: number): number[] => {
+            const files = discs.flatMap(d => { const of = d.archive.fields.get(field); return of ? [d.archive.unpack(of.data)] : []; }).at(-1);
+            return files ? readFf8Field(files).gateways.map(g => g.toField) : [];
         };
-        for (const [field, own, before] of [[174, 2, 1], [167, 0x10, 2], [137, 4, 0x10], [257, 8, 4]] as const)
-            expect(looks(field).some(({ sets, asks }) => sets.includes(own) && asks.includes(before)), `field ${field}`).toBe(true);
+        /* on foot from the hall, through no field where a guardian stands; the chapel is on the way, but nobody is in it until the bell is rung */
+        const way = new Set([HALL]);
+        for (const field of way) for (const to of gatesOf(field)) if (!shunned.has(to) && to >= 550 && to < 600) way.add(to);
+        expect(way.has(HAND)).toBe(true);
+        /* the clock's hand carries whoever stands on it, and nothing in the save is asked */
+        const rides = codeIn(HAND).flatMap(code => code.flatMap(({ op }, at) => (op === OP.mapJump3 && code.slice(at - 6, at).some(c => c.op === OP.push && c.value === CLOCK) ? [{ code, at }] : [])));
+        expect(rides.length).toBeGreaterThan(0);
+        for (const { code, at } of rides) expect(ff8AskedFirst(code, at, INSIDE, { variable: -1, bit: 0 })).toEqual([]);
+        expect(gatesOf(CLOCK)).toContain(MASTER);
+        /* whose marks the places on that way ask after: the one whose body bars the hall */
+        const bitsOf = (b: Ff8Boss): Bit[] => [...JSON.stringify(b.beaten ?? {}).matchAll(/"index":(\d+),"mask":(\d+)/g)].map(m => ({ variable: Number(m[1]), bit: Number(m[2]) }));
+        const onTheWay = [...way, CLOCK];
+        const isAsked = (b: Ff8Boss): boolean => onTheWay.some(field => codeIn(field).some(code => code.some(({ op, value }, at) => FF8_PUSHES.has(op) && code[at + 2]?.op === OP.calculate && code[at + 2]?.value === 12 && bitsOf(b).some(m => m.variable === value && m.bit === code[at + 1]?.value))));
+        expect(castle.filter(isAsked).map(b => b.id)).toEqual(['sphinxaur']);
+        expect(castle.filter(b => !isAsked(b)).map(b => `${b.id} in ${b.field}`).sort()).toEqual(FF8_SIDES.flatMap(s => (s.boss && s.boss.field !== CHAPEL && s.where.startsWith('The last castle') ? [`${s.boss.id} in ${s.boss.field}`] : [])).sort());
+    });
+
+    it('FF8-17: a side quest can be done from the count it is told at until the one it is lost at, by the script that ticks it', { timeout: SWEEP_MS }, () => {
+        const shutAt = FF8_SIDES.flatMap(({ id, marks = [], from, lostFrom = FF8_STORY_END }) => {
+            if (marks.length === 0) return [];
+            const ways = marks.flatMap(m => settersOf(m.field, m));
+            /* a script that asks for the count can change only beside one it names */
+            const named = ways.flatMap(({ code }) => code.flatMap(({ op, value }, i) => { const next = code[i + 1]; return op === OP.pushWord && value === STORY && next?.op === OP.push ? [next.value, next.value + 1] : []; }));
+            return [from, lostFrom - 1, ...named.filter(c => c > from && c < lostFrom)].filter(count => !ways.some(({ code, line }) => ff8CanReach(code, line, new Map([[STORY, count]])))).map(count => `${id} at ${count}`);
+        });
+        expect(shutAt).toEqual([]);
     });
 
     it('FF8-17: a side quest ticks by a mark that a script of the field named for it sets', { timeout: SWEEP_MS }, () => {
@@ -85,12 +203,6 @@ describe.skipIf(DISCS.length < 4)('Final Fantasy VIII’s guide, on the four dis
         const wrong = FF8_SIDES.filter(({ marks = [], lostFrom }) => marks.length > 0 && marks.every(m => !discsWith(m.field).includes(4)) !== (lostFrom !== undefined));
         expect(wrong.map(s => `${s.id}: ${s.lostFrom}, ${JSON.stringify(s.marks?.map(m => [m.field, discsWith(m.field)]))}`)).toEqual([]);
     });
-
-    const codeIn = (field: number): Ff8Instruction[][] => {
-        const archive = discs.find(d => d.archive.fields.has(field))?.archive;
-        const files = archive?.fields.get(field);
-        return archive && files ? readFf8Script(readFf8Field(archive.unpack(files.data)).script).flatMap(t => t.scripts.map(s => [...s])) : [];
-    };
 
     it('FF8-23: no script takes the story back over the end of a step once it has put it past', { timeout: SWEEP_MS }, () => {
         const fields = [...ff8DiscsOf(discs.map(d => d.disc)).fields.keys()];

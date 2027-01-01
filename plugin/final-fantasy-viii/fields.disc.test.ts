@@ -102,6 +102,20 @@ describe.each(DISCS)('Final Fantasy VIII: a real disc $number', ({ number, path 
     /** Read script by script on 2026-12-31 (README, Limitations): ladders, lifts, doors and hatches, and what only looks like one and begins a scene. */
     const BY_WAY_OF_OTHERS: Readonly<Record<number, readonly number[]>> = { 202: [204], 210: [211], 253: [255], 301: [302, 847], 312: [314], 827: [841], 968: [841] };
     const SCENES = [209, 222, 229, 264, 501, 640, 722, 801, 803];
+    /** What the save has to say first, as the scripts have it: each line or door that lets nobody through before. */
+    const SHUT_AT_FIRST: Readonly<Record<string, string>> = {
+        '104 line_1': 'any 2 of 643', '145 line_0': 'any 4 of 663', '301 line_1': 'any 248 of 614', '302 line_1': 'any 240 of 614', '303 line_2': 'any 224 of 614', '304 line_1': 'any 192 of 614',
+        '305 line_1': 'any 128 of 614', '305 line_2': 'any 128 of 614', '387 line_1': 'any 64 of 537', '576 line_1': 'any 16 of 373', '676 line_0': 'any 64 of 343', '782 line_2': 'any 32 of 484',
+        '830 line_0': 'any 79 of 752', '840 other_2': 'all 255 of 446', '874 line_0': 'all 9 of 358',
+    };
+    it('FF8-07: holds a way out back until the save has what its script asks for, and holds back no other', { timeout: SWEEP_MS }, () => {
+        const { fields } = ff8DiscsOf([disc]);
+        const shut = [...fields].flatMap(([n, { files, archive }]) => {
+            const field = readFf8Field(archive.unpack(files.data));
+            return ff8Finds(field, readFf8Script(field.script)).exits.flatMap(({ key, opens = [] }) => opens.map(({ variable, mask, isEvery }) => [`${n} ${key}`, `${isEvery ? 'all' : 'any'} ${mask} of ${variable}`]));
+        });
+        expect(Object.fromEntries(shut)).toEqual(Object.fromEntries(Object.entries(SHUT_AT_FIRST).filter(([key]) => fields.has(Number(key.split(' ')[0])))));
+    });
     it('FF8-07: marks the ladders, lifts and hatches whose leaving another script does, and no scene', () => {
         const { fields } = ff8DiscsOf([disc]);
         const led = (n: number): number[] | null => {

@@ -90,7 +90,7 @@ describe('FF8-29: the limit breaks and the magic', () => {
 });
 
 describe('FF8-37: what the game’s own screen shows', () => {
-    it('says what each part of the fight, the Scan page, the prizes, the World Map and the menu means, and gives nothing away', () => {
+    it('has its four pages with every line of each, from the start, and names nobody', () => {
         const { entries } = section('on_screen');
         expect(entries.map(e => [e.id, e.rows?.length])).toEqual([['screen_battle', 6], ['screen_scan', 2], ['screen_won', 2], ['screen_world', 3]]);
         expect(entries.filter(e => e.revealWhen !== undefined)).toEqual([]);

@@ -4,7 +4,8 @@ import type { Ff8Field } from './field-file.js';
 import { FF8_SAVE } from './addresses.js';
 import { FF8_FIRST_PLACE, ff8IsWorldField } from './places.js';
 import { ff8Opening, scanFf8Script, type Ff8Told } from './script-run.js';
-import { OP, type Ff8Thing } from './script.js';
+import { ff8OpensWith, type Ff8Opens } from './script-ways.js';
+import { OP, type Ff8Instruction, type Ff8Thing } from './script.js';
 
 /*
  * What a field's files say about getting about in it: the ways out, the draw points, the save points, and what is
@@ -36,6 +37,8 @@ export interface Ff8Exit {
     readonly toField: number | null;
     /** Where on the World Map, by the number of the way out; null for a field. */
     readonly landing: number | null;
+    /** What the save has to say before it lets anybody through; none for what is always open. */
+    readonly opens?: readonly Ff8Opens[];
 }
 export interface Ff8DrawPoint {
     readonly number: number;
@@ -148,30 +151,42 @@ function leadsTo(all: readonly Ff8Told[]): number | null | undefined {
     return undefined;
 }
 
-/** By way of others: a line that has somebody climb. */
-function lineAsksTo(thing: Ff8Thing, things: readonly Ff8Thing[]): number | null | undefined {
-    const ways = thing.scripts.slice(2).map(scanFf8Script).map(own => [...own, ...askedBy(own, things)]);
-    return leadsTo(ways.filter(told => !isScene(told)).flat());
+interface Way {
+    readonly code: readonly Ff8Instruction[];
+    readonly told: readonly Ff8Told[];
 }
+/** By way of others: a line that has somebody climb. */
+const lineWays = (thing: Ff8Thing, things: readonly Ff8Thing[]): Way[] =>
+    thing.scripts.slice(2).map(code => { const own = scanFf8Script(code); return { code, told: [...own, ...askedBy(own, things)] }; }).filter(({ told }) => !isScene(told));
 /** A door, a hatch or a lift that is used: it takes the controls, says nothing and leads away. What leads away without taking them begins a scene. */
-function doorLeadsTo({ scripts }: Ff8Thing): number | null | undefined {
-    const ways = scripts.slice(2, USED_BY_THE_PLAYER).map(scanFf8Script);
-    return leadsTo(ways.filter(told => told.some(t => t.op === OP.takeControls) && !told.some(t => SAYS.includes(t.op)) && !isScene(told)).flat());
+const doorWays = ({ scripts }: Ff8Thing): Way[] =>
+    scripts.slice(2, USED_BY_THE_PLAYER).map(code => ({ code, told: scanFf8Script(code) })).filter(({ told }) => told.some(t => t.op === OP.takeControls) && !told.some(t => SAYS.includes(t.op)) && !isScene(told));
+/** The lines of a script that lead away, or have somebody else do it. */
+function leavingLines(code: readonly Ff8Instruction[], things: readonly Ff8Thing[]): number[] {
+    return code.flatMap(({ op }, i) => {
+        if (op === OP.worldJump || GOES.has(op)) return [i];
+        return ASKS_FOR.includes(op) && leadsTo(askedBy(scanFf8Script(code.slice(0, i + 1)).slice(-1), things)) !== undefined ? [i] : [];
+    });
 }
 
 const goesTo = (field: number | null): Pick<Ff8Exit, 'toField' | 'landing'> => (field === null || ff8IsWorldField(field) ? { toField: null, landing: field } : { toField: field, landing: null });
 
 function exitsOf({ gateways, ground }: Ff8Field, things: readonly Ff8Thing[]): Ff8Exit[] {
     const lines = things.filter(t => t.kind === 'line');
-    const exit = (thing: Ff8Thing, at: Vec3 | null, field: number | null | undefined): Ff8Exit[] => (at === null || field === undefined ? [] : [{ key: `${thing.kind}_${thing.index}`, at, ...goesTo(field) }]);
+    const exit = (thing: Ff8Thing, at: Vec3 | null, ways: readonly Way[]): Ff8Exit[] => {
+        const field = leadsTo(ways.flatMap(w => w.told));
+        if (at === null || field === undefined) return [];
+        const opens = ff8OpensWith(ways.map(({ code }) => ({ code, targets: leavingLines(code, things) })), KEPT_VARIABLES);
+        return [{ key: `${thing.kind}_${thing.index}`, at, ...goesTo(field), ...(opens.length === 0 ? {} : { opens }) }];
+    };
     const walked = [
         ...gateways.map(({ slot, line: [a, b], toField }): Ff8Exit => ({ key: `${slot}`, at: middleOf(a, b), ...goesTo(toField) })),
-        ...lines.flatMap(t => exit(t, lineOf(t), leadsTo(t.scripts.slice(2).flatMap(scanFf8Script)))),
+        ...lines.flatMap(t => exit(t, lineOf(t), t.scripts.slice(2).map(code => ({ code, told: scanFf8Script(code) })))),
     ];
     /* the rest only where nothing the player walks over leads */
     const others = [
-        ...lines.flatMap(t => exit(t, lineOf(t), lineAsksTo(t, things))),
-        ...things.filter(t => t.kind === 'other').flatMap(t => exit(t, standsAt(t, ground), doorLeadsTo(t))),
+        ...lines.flatMap(t => exit(t, lineOf(t), lineWays(t, things))),
+        ...things.filter(t => t.kind === 'other').flatMap(t => exit(t, standsAt(t, ground), doorWays(t))),
     ];
     const led = new Set(walked.map(e => e.toField));
     return [...walked, ...others.filter(e => !led.has(e.toField))].filter(e => e.toField === null || e.toField >= FF8_FIRST_PLACE);

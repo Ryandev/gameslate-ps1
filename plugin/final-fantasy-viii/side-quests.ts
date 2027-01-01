@@ -60,6 +60,8 @@ interface Section {
     readonly sides: readonly Side[];
 }
 
+/** A bit that a scene sets as somebody comes out, and the win takes another away again. */
+export const ff8CameOutAndFell = (cameOut: Condition, stands: Condition): Condition => ({ all: [cameOut, { not: stands }] });
 const fromStory = (gte: number): Condition => ({ counter: 'story', gte });
 const mark = (variable: number, bit: number, field: number): Ff8Mark => ({ variable, bit, field });
 const unplaced = (variable: number, bit: number, field: number): Ff8Mark => ({ variable, bit, field, isUnplaced: true });
@@ -77,13 +79,16 @@ const heldCard = (name: string): Condition => ({ has: ff8CardId(numberOf(FF8_CAR
 /* when each can first be done, by the story's count */
 const [EXAM_CAR, NEW_ROOM, ORDERS, TIMBER] = [40, 175, 180, 235];
 const [TOWNS, DELING, TOMB] = [290, 350, 351];
-const [HOME, FH, MOVING, TRABIA] = [483, 640, 750, 760];
+const [CLUB_OPEN, FH, MOVING, TRABIA] = [570, 640, 750, 760];
 const [DISC_3, WHITE_SHIP, ESTHAR, LABORATORY, MOON] = [900, 1300, 2000, 2145, 2502];
 const SHIP = 3167;
 const CASTLE = 4020;
+/** Past the first of the castle's guardians, who stands in the way of everybody. */
+const CASTLE_OPEN = 4050;
 /* and when it is over */
 const shut = { lostFrom: FF8_TOWNS_SHUT };
 const PRISON = { from: 420, lostFrom: 450 };
+const [FIRST_TRAIN, FIRST_VISIT_OVER] = [216, 655];
 const AGAIN = 'There is a second chance near the very end.';
 
 const DRAW = 'Somebody with the Draw command';
@@ -122,7 +127,7 @@ const MAGAZINES: readonly Side[] = [
     { id: 'pets_1', title: 'A magazine for the dog, from the train', where: 'Timber, the last cabin of the Forest Owls’ train', reward: 'Pet Pals Vol.2', from: TIMBER, lostFrom: 280, find: { field: 895, key: 'line_1_0' }, marks: [mark(536, 0x40, 895)], done: held('Pet Pals Vol.2'), detail: 'Beside the bed. Use it from the menu and the dog learns something new. The pet shop in Timber sells more of them.' },
     { id: 'occult_1', title: 'The first strange magazine', where: 'Balamb Garden, the library', reward: 'Occult Fan I', from: ORDERS, ...shut, find: { field: 147, key: 'line_0_3' }, marks: [mark(661, 2, 147)], detail: 'Look along the shelves. The four of them tell of a train and of things in the sky.' },
     { id: 'occult_2', title: 'The second strange magazine', where: 'Dollet Pub, the owner’s own room', needs: 'The owner beaten at cards in the pub', reward: 'Occult Fan II', from: TOWNS, ...shut, way: 3, marks: [mark(536, 0x80, 337)], detail: 'He shows you his room. Search the pile by the door; go out and in, and search again, until it is there.' },
-    { id: 'occult_3', title: 'The third strange magazine', where: 'Fishermans Horizon, the Master Fisherman', reward: 'Occult Fan III', from: FH, ...shut, way: 12, marks: [unplaced(606, 1, 613)], detail: 'He sits by the water tanks on the way in. Speak to him until he falls asleep, find him in the town after, and say that you are sorry.' },
+    { id: 'occult_3', title: 'The third strange magazine', where: 'Fishermans Horizon, the Master Fisherman', reward: 'Occult Fan III', from: FH, lostFrom: FIRST_VISIT_OVER, way: 12, marks: [unplaced(606, 1, 613)], detail: 'He sits by the water tanks on the way in. Speak to him until he falls asleep, find him in the town after, and say that you are sorry.' },
     { id: 'occult_4', title: 'The fourth strange magazine', where: 'Esthar, the Presidential Palace', reward: 'Occult Fan IV', from: ESTHAR, ...shut, way: 27, marks: [unplaced(681, 0x40, 533)], detail: 'Speak to one of the guards in the hall a few times: he drops it.' },
     { id: 'girl_magazine', title: 'Something for Zone', where: 'Timber, the editors’ office', reward: 'Shiva Card', from: TOWNS, ...shut, way: 4, marks: [unplaced(539, 0x20, 851)], detail: 'A magazine lies in the front room of the office. Keep it for him: you meet him again much later. Don’t take his money for it.' },
 ];
@@ -130,14 +135,14 @@ const MAGAZINES: readonly Side[] = [
 const CLUB = 'Balamb Garden';
 /* each from the count their own script first lets them in at */
 const CLUB_MEMBERS: readonly Side[] = [
-    { id: 'club_first_cards', title: 'Take the student’s old cards', where: 'Balamb Garden, by the lift on the second floor', reward: 'Seven cards', from: 0, ...shut, marks: [mark(474, 1, 137)], detail: 'Speak to him on your way from the classroom.' },
-    { id: 'club_jack', title: 'Beat the club’s Jack', where: `${CLUB}, by the directory`, needs: 'Some fifteen games won in the Garden', from: HOME, ...shut, marks: [mark(477, 1, 167)] },
-    { id: 'club_joker', title: 'Beat the club’s Joker', where: `${CLUB}, the training center`, reward: 'He also has the Leviathan Card', from: 490, ...shut, marks: [mark(460, 4, 217)], detail: 'Take the right-hand way at the fork. He isn’t always there: go out and in.' },
-    { id: 'club_club', title: 'Beat the club’s Club', where: `${CLUB}, the hall by the dormitory`, needs: 'Jack beaten', from: 570, ...shut, marks: [mark(477, 2, 174)], detail: 'He walks past now and then.' },
-    { id: 'club_diamond', title: 'Beat the club’s two Diamonds', where: `${CLUB}, by the directory`, needs: 'Club beaten', from: 502, ...shut, marks: [{ ...mark(477, 0x10, 167), stays: [{ until: 612 }, { from: 613 }] }], detail: 'The two girls who stood with Jack.' },
-    { id: 'club_spade', title: 'Beat the club’s Spade', where: `${CLUB}, by the lift on the second floor`, needs: 'The Diamonds beaten', from: HOME, ...shut, marks: [mark(477, 4, 137)], detail: 'You know him: he gave you your first cards.' },
+    { id: 'club_first_cards', title: 'Take the student’s old cards', where: 'Balamb Garden, by the lift on the second floor', reward: 'Seven cards', from: 0, lostFrom: FIRST_TRAIN, marks: [mark(474, 1, 137)], detail: 'Speak to him on your way from the classroom.' },
+    { id: 'club_jack', title: 'Beat the club’s Jack', where: `${CLUB}, by the directory`, needs: 'Some fifteen games won in the Garden', from: CLUB_OPEN, ...shut, marks: [mark(477, 1, 167)] },
+    { id: 'club_joker', title: 'Beat the club’s Joker', where: `${CLUB}, the training center`, needs: 'Any member of the club beaten, and the Battle Meter', reward: 'He also has the Leviathan Card', from: CLUB_OPEN, ...shut, marks: [mark(460, 4, 217)], detail: 'Take the right-hand way at the fork. He isn’t always there: go out and in. The headmaster gives you the Battle Meter when you speak to him in his office.' },
+    { id: 'club_club', title: 'Beat the club’s Club', where: `${CLUB}, the hall by the dormitory`, needs: 'Jack beaten', from: CLUB_OPEN, ...shut, marks: [mark(477, 2, 174)], detail: 'He walks past now and then.' },
+    { id: 'club_diamond', title: 'Beat the club’s two Diamonds', where: `${CLUB}, by the directory`, needs: 'Club beaten', from: CLUB_OPEN, ...shut, marks: [{ ...mark(477, 0x10, 167), stays: [{ until: 612 }, { from: 613 }] }], detail: 'The two girls who stood with Jack.' },
+    { id: 'club_spade', title: 'Beat the club’s Spade', where: `${CLUB}, by the lift on the second floor`, needs: 'The Diamonds beaten', from: CLUB_OPEN, ...shut, marks: [mark(477, 4, 137)], detail: 'You know him: he gave you your first cards.' },
     { id: 'club_heart', title: 'Beat the club’s Heart', where: `${CLUB}, the bridge`, needs: 'Spade beaten', reward: 'She also has the Carbuncle Card', from: MOVING, ...shut, marks: [unplaced(477, 8, 257)], detail: 'It is Xu.' },
-    { id: 'club_king', title: 'Find out who the King is', where: `${CLUB}, your own room`, needs: 'Heart beaten, then a game with Dr. Kadowaki', from: MOVING, ...shut, marks: [mark(475, 0x20, 245)], detail: 'Rest in your room until somebody wakes you. With all of them beaten, the club comes along on disc 4 and plays for rare cards.' },
+    { id: 'club_king', title: 'Find out who the King is', where: `${CLUB}, your own room`, needs: 'Spade beaten, then a game asked of Dr. Kadowaki', from: MOVING, ...shut, marks: [mark(475, 0x20, 245)], detail: 'Rest in your room until somebody wakes you. With all of them beaten, the club comes along on disc 4 and plays for rare cards.' },
 ];
 
 const card = (id: string, name: string, rest: Omit<Side, 'id' | 'done' | 'reward'>): Side => ({ id: `card_${id}`, reward: `${name} Card`, done: heldCard(name), ...rest });
@@ -203,9 +208,25 @@ const ERRANDS: readonly Side[] = [
     { id: 'shumi_hand', title: 'Help the statue get its hand', where: 'Shumi Village and Fishermans Horizon', needs: 'The stones first; then go out and come back', reward: 'Status Guard', from: MOVING, ...shut, way: 20, marks: [unplaced(606, 0x40, 935)], detail: 'Speak to the attendant, the Elder and the Artisan, then to the Grease Monkey in Fishermans Horizon, and go back to the Elder.' },
 ];
 
+const guardian = (id: string, field: number, title: string, room: string, rest: Omit<Side, 'id' | 'title' | 'where' | 'from' | 'boss' | 'reward'>): Side =>
+    ({ id, boss: { field, id }, title, where: `The last castle, ${room}`, reward: 'One seal undone', from: CASTLE_OPEN, ...rest });
+const castleMark = (bit: number, field: number): Pick<Side, 'marks'> => ({ marks: [mark(372, bit, field)] });
+const stands = (bit: number): Condition => ff8MarkOf({ variable: 372, bit });
+/* nobody has to fight these seven (`guide.disc.test.ts` walks past them) */
+const CASTLE_GUARDIANS: readonly Side[] = [
+    guardian('tri_point', 592, 'See what waits in the cellar', 'the wine cellar', { ...castleMark(0x08, 592), detail: 'The great lamp in the gallery falls as you cross it. Look for the door in the floor where it lands.' }),
+    guardian('trauma', 557, 'Find the name of the great painting', 'the art gallery', { done: ff8CameOutAndFell(ff8MarkOf({ variable: 375, bit: 0x08 }), stands(0x10)), detail: 'Look down at the clock from the upper floor, and at what the small paintings are called. Three of their names make the one you want.' }),
+    guardian('red_giant', 572, 'Take the key in the cell', 'the prison', { done: ff8CameOutAndFell(ff8MarkOf({ variable: 373, bit: 0x08 }), stands(0x40)), detail: 'The door shuts behind you. The key is with the one who sits there.' }),
+    guardian('krysta', 586, 'Touch the crystal on the terrace', 'the terrace', { needs: 'Two parties', ...castleMark(0x02, 586), detail: 'One party stands on the green sign in the great hall, and the lamp above holds while the other crosses it.' }),
+    guardian('gargantua', 560, 'Look round the armory', 'the armory', { needs: 'The key on the bridge in the clock tower', ...castleMark(0x20, 560), detail: 'Walk over the bridge, don’t run. If the key falls, look for it down by the flood gate.' }),
+    guardian('catoblepas', 587, 'Open all four chests', 'the treasure room', { needs: 'The key in the courtyard', ...castleMark(0x04, 587), detail: 'The key lies on the ground near the fountain, and the door is in the wall of the long passage. Each chest moves the ones beside it: go from the first to the last.' }),
+    guardian('tiamat', 564, 'Ride the bell to the far ledge', 'the clock tower', { ...castleMark(0x80, 564), detail: 'Jump on as the bell swings near, and off on the other side.' }),
+];
+
 const FIGHTS: readonly Side[] = [
     { id: 'ultima_weapon', boss: { field: 299, id: 'ultima_weapon' }, title: 'Beat what sleeps under the sea', where: 'Deep Sea Deposit', needs: 'The light above it dealt with', reward: 'Ultima Stone, and the Eden Card', from: SHIP, way: 21, marks: [mark(605, 0x20, 299)], detail: 'Draw the Guardian Force from it before you win. One blow of its takes 9,999 HP, so have Phoenix Downs at hand.' },
     { id: 'omega_weapon', boss: { field: 593, id: 'omega_weapon' }, title: 'Ring the bell in the castle', where: 'The last castle, the chapel', needs: 'Two parties', reward: 'Three Stars', from: CASTLE, marks: [mark(374, 0x80, 593)], detail: 'Let the second party ring the bell by the green sign, then run to the chapel with the first in under a minute. It opens with a blow that kills all whose level can be divided by five.' },
+    ...CASTLE_GUARDIANS,
 ];
 
 export const FF8_SIDE_SECTIONS: readonly Section[] = [
@@ -295,6 +316,7 @@ export function ff8DoneOf({ id, marks = [], needsAll, done }: Side): Condition {
 }
 /** Said before it is too late, and of nothing that happens then. */
 const LAST_DAY: ReadonlyMap<number, string> = new Map([
+    [FIRST_TRAIN, 'Only until your first ride on a train.'], [FIRST_VISIT_OVER, 'Only until the trouble in the town is over.'],
     [FF8_TOWNS_SHUT, 'Only until disc 4 begins.'], [280, 'Only until you leave the train for the city.'], [450, 'Only while you are in the prison.'], [1900, 'Only while the dream lasts.'],
 ]);
 const lastDayOf = (lostFrom: number): string => { const says = LAST_DAY.get(lostFrom); guard(says !== undefined, () => `nothing says that ${lostFrom} is the end`); return says; };

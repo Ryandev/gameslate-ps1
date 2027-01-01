@@ -216,11 +216,11 @@
     },
     "missions.optionalBosses": {
       "state": "yes",
-      "seen": "A test: “each of the nine bosses nobody has to fight is a side quest that ticks once it is beaten”."
+      "seen": "A test: “each of the sixteen bosses nobody has to fight is a side quest that ticks once it is beaten”. For the castle’s seven: “every guardian of the last castle that the way to its master leads past is a side quest”."
     },
     "missions.requirements": {
-      "state": "yes",
-      "seen": "A test: “every side quest that asks for something says what, and no other does”."
+      "state": "partial",
+      "note": "Told for 36 side quests. The discs bear out 18 of them; the other 18 are by the guides alone."
     },
     "missions.collectibles": {
       "state": "yes",
@@ -243,7 +243,7 @@
     },
     "ref.onScreen": {
       "state": "yes",
-      "seen": "Each part looked at in pictures of a run on 2026-12-31. A test: “says what each part of the fight, the Scan page, the prizes, the World Map and the menu means, and gives nothing away”."
+      "seen": "Most of the words compared with pictures of a run on 2027-01-01, by somebody who didn’t build it. A test: “has its four pages with every line of each, from the start, and names nobody”."
     },
     "ref.howToPlay": {
       "state": "yes",

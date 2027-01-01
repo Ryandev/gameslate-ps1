@@ -17,7 +17,8 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
 - **FF8-06** The picture is the field as it opens, with what its script switches in the state the script starts it in. A
   file that isn't laid out as documented stops that one map with the reason; no map is drawn from a guess.
 - **FF8-07** The ways out, draw points, save points and things to pick up are what the field's own files say. A ladder, a lift or a door whose
-  leaving another script does is a way out too; where people talk first, or the story moves on, it is a scene and none. A thing is
+  leaving another script does is a way out too; where people talk first, or the story moves on, it is a scene and none. One whose script lets nobody
+  through until the save has a certain bit is marked from then on, and no sooner. A thing is
   ticked by the one bit of the save its script sets; with no such bit, or more than one, it is left out. The pin says a
   thing lies there, and which only once it is taken or the player asks; a draw point's spell is kept back the same way.
   A save point has a mark of its own, never a thing's to pick up.
@@ -38,7 +39,7 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
 - **FF8-16** The World Map has a pin at each way into a place, from the disc's own list, shown from when the story opens it
   and gone once the story shuts it for good. A step reached that way has it open while it is next, and names a mark of its own place, by which the World Map marks the way in.
 - **FF8-17** Side quests tick by the save's own mark, which a script of the field named for each sets, or by what is held.
-  Each is told from when it can be done, and no word of it tells more than the story has by then: what only a later part knows is a line of its own from
+  Each is told from when its script lets it be done, and no longer than that, and no word of it tells more than the story has by then: what only a later part knows is a line of its own from
   that count on. A rare card ticks while it is held. One that lies only in places the last disc doesn't have reads as missed once
   that disc's story begins; one that can still be done never does.
 - **FF8-18** Inventory shows each person's level, HP, Guardian Forces and magic, with their face, and what is held by its
@@ -86,5 +87,6 @@ Asked for by the maintainer. A first version, 2026-12-30, made without starting 
   the game last worked it out for somebody else.
 - **FF8-36** In a fight Mabel has the party's HP as it goes, and each enemy's name, level and HP. Those left stand on the Map, each with its bar, round where the player was when the fight began; none
   where Mabel didn't see that place. An empty place of the fight is left out, and nobody is given until all of it is set up.
-- **FF8-37** The Manual says what each part of the game's own screen means: in a fight, after Scan, after a fight, on the World Map and in the menu. Each was looked at in pictures of a run.
-- **FF8-38** A side quest that asks for something first says what, and none says so without need. Each of the nine bosses nobody has to fight is a side quest that ticks once it is beaten.
+- **FF8-37** The Manual says what each part of the game's own screen means: in a fight, after Scan, after a fight, on the World Map and in the menu. Most of the words were compared with pictures of a run by somebody who didn't write them (2027-01-01); the test holds only that every page and line is there and names nobody.
+- **FF8-38** A side quest whose script asks for something first says what. Where no script can say it, what the quest says is from the guides' pages, and it is on the list of those not proven.
+  Each of the sixteen bosses nobody has to fight, seven of them in the last castle, is a side quest that ticks once it is beaten.

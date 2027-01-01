@@ -6,9 +6,9 @@
 |---|---|---|---|---|---|---|---|
 | [Final Fantasy VIII](README.md) | `SLUS-00892.0c172592` (shared saves), `SLUS-00908.0c172592` (shared saves), `SLUS-00909.0c172592` (unit), `SLUS-00910.0c172592` (shared saves) | Textured 2D · per-room | pan/zoom | player (heading) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (9), chips |
 
-**3.5 stars: 69%**
+**3.5 stars: 68%**
 
-Map 13 of 28, Items 7 of 9, Missions 5 of 7, Manual 13 of 14, Chat 1 of 3
+Map 13 of 28, Items 7 of 9, Missions 4 of 7, Manual 13 of 14, Chat 1 of 3
 
 Not in this game: Floor names as in the game (Places have no floors to name); Other floors shown faintly (Places have no floors to show); Rivals and other players (Nobody races you); Tap a stair to change floor (Places have no floors to change); Timeline or best results (Nothing in the game happens at a set time)
 
@@ -57,7 +57,7 @@ file, compared here; it was not built here.
   back, as often as a dozen times in one script; in the other six a scene changes them the same way. No count or mark in the
   save says which one is up, so none can be told. A sky that slides is laid as it is with the screen at the middle.
 - **Names:** what the disc's menu calls the place. 123 fields name none, and take their neighbours'. "???" is the game's own.
-- **Pins:** ways out, by the lines on the ground and by scripts that lead away, a ladder's or a lift's too, whose line asks somebody else to leave, and a door's or a hatch's that is used; draw points, each with its spell from the boot
+- **Pins:** ways out, by the lines on the ground and by scripts that lead away, a ladder's or a lift's too, whose line asks somebody else to leave, and a door's or a hatch's that is used (fifteen let nobody through until the save has a certain bit, and are marked from then on: six hatches under the sea, the red ship's lift and eight lines); draw points, each with its spell from the boot
   program's list, kept back; places where the script allows saving; and what a script gives once, with a bit to remember it.
   One past the picture's edge is put on the nearest ground that shows.
 - **Bosses:** 48 marks, each in the field whose script begins the fight. Where nobody stands there as the field opens, it is in the
@@ -92,9 +92,13 @@ file, compared here; it was not built here.
   what every Guardian Force likes. Where a shop sells it is the disc's list; the enemies that drop it are the enemies' own tables, and a page whose thing no enemy has says nothing of them. How an item is refined is told by the wiki's list alone.
 - **The Manual's story** is told a chapter at a time, by the count of the step that ends it: 14 parts, 25 people, four pages of what came before.
 - **Limit breaks:** the buttons of Zell's ten moves and what each gunblade adds are the disc's.
-- **What a side quest needs** is said for 33 of the 91, all that ask for something first. The club's order is the disc's: each member looks for the mark of the one before.
-- **Counted against the whole game:** Jegged's own list of side quests has 18, in 14 of which Missions leads. Not among them: Obel Lake, Phoenix, the two far islands and the SeeD rank. No boss is missing: nine can be left alone
-  (Diablos, the Brothers, Odin, the Tonberry King, Cerberus, the Jumbo Cactuar, Bahamut, Ultima Weapon and Omega Weapon), and each is a side quest. The machine that chases the team in Dollet can be beaten too, and isn't one.
+- **What a side quest needs** is said for 36 of the 95. Tests hold 18 of them to the discs: the card club's seven, the dog's, the statue's hand and Ultima Weapon to their scripts, three of the last castle's
+  guardians to the scripts of their locks and lamp, and five Guardian Forces to the enemies they are drawn from. Of the 59 that say nothing, 36 are ticked by a script, and none of those scripts asks for anything. **Not proven by the discs**, and by the guides' pages alone:
+  the other 18 that ask (the lamp, the ring, Eden, two of Zell's magazines, the second strange one, the vase, ten rare cards and Omega Weapon), and that the other 23 need nothing.
+- **The card club** goes by its scripts: fifteen games won, then Jack, Club, the Diamonds, Spade and Heart, each after the one before. The Joker asks for any one member beaten and the Battle Meter; the King comes after Spade, not Heart.
+- **Counted against the whole game:** Jegged's own list of side quests has 18, in 14 of which Missions leads. Not among them: Obel Lake, Phoenix, the two far islands and the SeeD rank. No boss is missing: sixteen can be left alone
+  (Diablos, the Brothers, Odin, the Tonberry King, Cerberus, the Jumbo Cactuar, Bahamut, Ultima Weapon, Omega Weapon and seven of the last castle's eight guardians), and each is a side quest. By the discs there is a way from
+  the castle's hall to its master past none of the seven, and no place on it asks after them; Sphinxaur's mark alone is asked for, in the hall. The machine that chases the team in Dollet can be beaten too, and isn't one.
 - An enemy's HP goes by its level, which follows the party's: two levels are given as examples. What it drops, and what can be
   mugged and drawn, is all it has at any level.
 - **How to beat each enemy** is in our words, by the disc's own number for it. A test holds what a line says of an element, an ill, a spell
