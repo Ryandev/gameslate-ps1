@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BOF4_PARTS } from './addresses.js';
 import { buildBof4Part } from './assets.js';
 import { Bof4Disc } from './disc.js';
-import { readEmiPart } from './emi.js';
+import { readEmiSome } from './emi.js';
 import { discOf, fightBytes, mapBytes, programBytes, type MadeUpFoe, type MadeUpLists } from './files.fixtures.js';
 import { bof4FoeNotes, BOF4_BOSSES, BOF4_BOSSES_LEFT_OUT, BOF4_FOES_ASSET, BOF4_MANY_PLACES, BOF4_NOT_KNOWN, BOF4_KINDS_SET } from './foe-notes.js';
 import { bof4FightsOf, BOF4_FIGHTS, bof4Harms, BOF4_FIGHT_PART, type BOF4_HARMS, readBof4Fight, type Bof4Foe } from './foes.js';
@@ -15,9 +15,9 @@ import { BOF4_STEPS } from './story.js';
 const moth: MadeUpFoe = { name: 'Moth', kind: 9, hp: 68, zenny: 12, experience: 20, drops: [[0, 1, 5], [1, 1, 2]], takes: { Fire: 1 } };
 const fight = (foes: readonly MadeUpFoe[]): Bof4Foe[] => {
     const file = fightBytes(foes);
-    const part = readEmiPart('made up', (sector, bytes) => file.subarray(sector * 0x800, sector * 0x800 + bytes), BOF4_FIGHT_PART);
+    const [part] = readEmiSome('made up', (sector, bytes) => file.subarray(sector * 0x800, sector * 0x800 + bytes), ({ to }) => to === BOF4_FIGHT_PART);
     guardNotNull(part, 'no such part');
-    return readBof4Fight(part);
+    return readBof4Fight(part.bytes);
 };
 const foe = (of: MadeUpFoe): Bof4Foe => {
     const [first] = fight([of]);
@@ -27,7 +27,7 @@ const foe = (of: MadeUpFoe): Bof4Foe => {
 
 describe('BOF4-24: what the disc says of an enemy', () => {
     it('is its name, its health, what it pays and what it leaves, by its number in the game’s own list', () => {
-        expect(fight([moth])).toEqual([{ kind: 9, name: 'Moth', hp: 68, zenny: 12, experience: 20, drops: [{ list: 0, item: 1, of256: 64 }, { list: 1, item: 1, of256: 4 }], takes: [2, 2, 2, 2, 1, 2, 2, 2, 5, 2, 2, 2] }]);
+        expect(fight([moth])).toEqual([{ kind: 9, name: 'Moth', hp: 68, zenny: 12, experience: 20, look: null, drops: [{ list: 0, item: 1, of256: 64 }, { list: 1, item: 1, of256: 4 }], takes: [2, 2, 2, 2, 1, 2, 2, 2, 5, 2, 2, 2] }]);
         /* a name may fill all its letters; the number is one byte; what is never left isn't told */
         expect(foe({ name: 'Mothmoth', kind: 0x109, hp: 70_000, drops: [[0, 1, 0]] })).toMatchObject({ name: 'Mothmoth', kind: 9, hp: 70_000, drops: [] });
     });

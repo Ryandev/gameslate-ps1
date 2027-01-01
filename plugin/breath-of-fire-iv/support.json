@@ -102,7 +102,8 @@
       "seen": "A test: “has those still up in a fight round the player, by name, with their health and the card of their kind”."
     },
     "map.enemyPictures": {
-      "state": "no"
+      "state": "partial",
+      "note": "154 of 172. The others are models, with no drawing on the disc: the README names them."
     },
     "map.enemyHealthBars": {
       "state": "yes",
@@ -249,7 +250,8 @@
       "seen": "172 kinds, from the disc, seen in the app on a phone and an iPad."
     },
     "ref.enemyPictures": {
-      "state": "no"
+      "state": "partial",
+      "note": "154 of 172. The others are models, with no drawing on the disc: the README names them."
     },
     "ref.enemyWeaknesses": {
       "state": "yes",
@@ -268,8 +270,8 @@
       "seen": "A test holds that nothing in it is told before the game tells it."
     },
     "ref.people": {
-      "state": "partial",
-      "note": "Fifteen people, each once they are met. No portraits."
+      "state": "yes",
+      "seen": "Fifteen people, each with the face the game gives them, once they are met. A test: “is there for everybody in Who is who and for nobody else, and each page names one”."
     },
     "ref.fillsInAsYouPlay": {
       "state": "yes",

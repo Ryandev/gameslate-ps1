@@ -53,8 +53,8 @@ export interface Bof4ThingFacts {
     readonly price: number;
 }
 
-/** In this step the last of the party says who they are; the game has somebody along only after (things.disc.test.ts). Who can wear a thing is told from then on, and words that name one of them: any sooner would name somebody. */
-const EVERYBODY_MET = 'dragons_word';
+/** By the end of this step the last of the party has come along. Who can wear a thing is told from then on, and words that name one of them: any sooner would tell who comes. */
+const EVERYBODY_ALONG = 'chek_again';
 
 export const bof4Had = ({ list, item }: Pick<Bof4ThingId, 'list' | 'item'>): Condition => {
     const index = list * BOF4_HAD_PER_LIST + item;
@@ -92,8 +92,8 @@ const THE_OTHER: string = BOF4_PEOPLE[6];
 const COMPANIONS = BOF4_PEOPLE.length - 1;
 /** Whom the game begins with. */
 const THE_FIRST: string = BOF4_PEOPLE[1];
-/** Whom the game's words of a thing can name, and the step by whose end they are met. */
-const NAMED_FROM: ReadonlyMap<string, string> = new Map([...BOF4_PEOPLE.filter(who => who !== THE_FIRST).map(who => [who, EVERYBODY_MET] as const), ['Mami', 'nursed']]);
+/** Whom the game's words of a thing can name, and the step from whose end on they may. */
+const NAMED_FROM: ReadonlyMap<string, string> = new Map([...BOF4_PEOPLE.filter(who => who !== THE_FIRST).map(who => [who, EVERYBODY_ALONG] as const), ['Mami', 'nursed']]);
 const isNamed = (words: string, who: string): boolean => new RegExp(`\\b${who}\\b`, 'i').test(words);
 
 const placeOf = (file: string): Bof4Place | undefined => BOF4_PLACES.find(p => p.files.includes(file));
@@ -174,7 +174,7 @@ function namesOf({ words, wearers }: Bof4ThingFacts): { readonly always: Facts; 
         always: step === undefined ? reward : {},
         later: [
             ...(step === undefined || Object.keys(reward).length === 0 ? [] : [{ step, facts: reward }]),
-            ...(known.length === 0 || known.length === COMPANIONS ? [] : [{ step: EVERYBODY_MET, facts: { needs: known.map(who => [who]) } }]),
+            ...(known.length === 0 || known.length === COMPANIONS ? [] : [{ step: EVERYBODY_ALONG, facts: { needs: known.map(who => [who]) } }]),
         ].sort((a, b) => turnOfStep(a.step) - turnOfStep(b.step)),
     };
 }

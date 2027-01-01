@@ -1,4 +1,4 @@
-import { evaluate, manualReachProblems, ReferenceSectionSchema, type Condition, type GameState } from '@mabelguide/sdk';
+import { evaluate, guardNotNull, manualReachProblems, referenceNow, ReferenceSectionSchema, type Condition, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { BOF4_SAVE } from './addresses.js';
 import { bof4HintGraph } from './hint-graph.js';
@@ -8,8 +8,10 @@ import { BOF4_MARKS_SET } from './marks.js';
 import { BOF4_PEOPLE } from './names.js';
 import { BOF4_CALLOUTS, bof4ScreenOutput } from './on-screen.js';
 import { bof4Pack } from './pack.js';
+import { BOF4_MENUS_ID } from './places.js';
 import { BOF4_STEPS, BOF4_STORY } from './story.js';
 import { BOF4_ALONG_BY, storyStates } from './thing-list.js';
+import { namedEarly, textsIn } from './told.fixtures.js';
 
 const THE_OTHER = BOF4_PEOPLE[6];
 /** By the end of which step each has said who they are, or somebody has told of them. A name in the Manual before it would tell it. */
@@ -66,6 +68,21 @@ describe('BOF4-29: Ref read as a manual', () => {
         const joins = turnOf('chek_again');
         expect(storyStates().map(shownIn)).toEqual(storyStates().map((_, over) => [over < joins ? 'who_ursula' : 'who_ursula_later']));
         expect(pages[0]?.summary).not.toMatch(JOINED);
+    });
+    it('names one of the party before they have come along only where that tells nobody that they will', () => {
+        /* read one by one: whom the game begins beside, whom a step is spent with, and a page that says what each is, not that they come */
+        expect(namedEarly(textsIn(bof4Pack.catalogue, 'the pack'))).toEqual(['Cray: step_wreck', 'Ershin: step_mist', 'Cray: who_cray', 'Ryu: who_ryu', 'Ershin: who_ershin', 'Ursula: who_ursula']);
+        expect(namedEarly(textsIn(BOF4_CALLOUTS, 'the screen'))).toEqual([]);
+        const hints = bof4HintGraph().hints.flatMap(({ id, tiers }, at) => textsIn(tiers, id).map(({ text }) => ({ from: id, text, at })));
+        expect(hints.length).toBeGreaterThan(BOF4_STEPS.length);
+        expect(namedEarly(hints)).toEqual(['Cray: hint_wreck', 'Ershin: hint_mist']);
+    });
+    it('has one page of each person on the title, where no mark is read', () => {
+        const [state] = storyStates();
+        guardNotNull(state, 'no story');
+        const title: GameState = { ...state, locationId: BOF4_MENUS_ID, phase: 'title', flagSets: undefined };
+        const people = referenceNow([...BOF4_MANUAL_SECTIONS], title, {}).find(({ id }) => id === 'who')?.entries.map(entry => entry.title);
+        expect(people).toEqual(BOF4_WHO.map(({ title: name }) => name));
     });
     it('tells a chapter whose last step was done early only once the step before it is over', () => {
         const isTold = (chapter: string, over: readonly string[]): boolean => {

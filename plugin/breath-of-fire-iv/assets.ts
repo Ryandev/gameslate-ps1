@@ -5,8 +5,9 @@ import { BOF4_BUILD } from './addresses.js';
 import { Bof4Disc, type Bof4Map } from './disc.js';
 import { readBof4Ground, type Bof4Start } from './ground.js';
 import type { Bof4Keeper } from './keepers.js';
+import { bof4FaceIcons, BOF4_FACES_ASSET } from './faces.js';
 import { BOF4_FIGHTS, type Bof4Foe } from './foes.js';
-import { BOF4_BOSSES, bof4FoeCards, bof4FoeNotes, BOF4_FOES_ASSET, BOF4_TOLD_AS } from './foe-notes.js';
+import { BOF4_BOSSES, bof4FoeCards, bof4FoeKey, bof4FoeNotes, BOF4_FOES_ASSET, bof4IsTold, BOF4_TOLD_AS } from './foe-notes.js';
 import { bof4Layer, bof4Picture, type Bof4Drawn, type Bof4Level } from './map.js';
 import { BOF4_LEFT_OUT, BOF4_PLACES, type Bof4Place } from './places.js';
 import { bof4MapName } from './map-number.js';
@@ -25,6 +26,7 @@ import { bof4LootName } from './treasure.js';
  */
 const SERIAL = /^SL(?:US-01324|ES-\d{5}|PS-\d{5}|PM-\d{5})\./;
 const PICTURE = 'picture-';
+const FOE_PICTURES_ASSET = 'enemy-pictures';
 const HYSTERESIS_MS = 250;
 /** As far as one stands from somebody over a counter, in cells. */
 const COUNTER = 2;
@@ -127,6 +129,22 @@ function buildFoes(disc: Bof4Disc): AssetOutput[] {
     return bof4FoeCards(bof4FoeNotes(met, BOF4_BOSSES.map(({ file }) => ({ file, foes: disc.foes('story', file) })), (list, item) => disc.names.find(list, item)));
 }
 
+/** Every enemy in the list as it stands in a fight, each from the first fight it is in. One that is a model has no drawing. */
+function buildFoePictures(disc: Bof4Disc): AssetOutput[] {
+    const drawn = new Map<string, AssetOutput>();
+    const fights = [...Array.from({ length: BOF4_FIGHTS }, (_, number) => ['chance', number] as const), ...BOF4_BOSSES.map(({ file }) => ['story', file] as const)];
+    for (const [of, number] of fights) {
+        let looks: ReturnType<Bof4Disc['looks']> | undefined;
+        for (const foe of disc.foes(of, number)) {
+            const id = bof4FoeKey(foe.name, foe.hp);
+            if (foe.look === null || !bof4IsTold(foe) || drawn.has(id)) continue;
+            looks ??= disc.looks(of, number);
+            drawn.set(id, looks(foe.look, id));
+        }
+    }
+    return [...drawn.values()];
+}
+
 /** Every way to come by a thing that the maps and the fights tell. What a scene gives, or a master or a faerie, is in neither. */
 function waysTo(disc: Bof4Disc): Bof4WayTo[] {
     const onMaps = BOF4_PLACES.flatMap(p => p.files).flatMap(file => waysOn(disc, disc.map(file)));
@@ -156,6 +174,8 @@ export function bof4Parts(): AssetDescriptor[] {
         { id: BOF4_SKILLS_ASSET, label: 'What each spell and skill does' },
         { id: BOF4_SCREEN_ASSET, label: 'The Manual’s picture of a fight' },
         { id: BOF4_SIGNS_ASSET, label: 'The sign of each thing' },
+        { id: BOF4_FACES_ASSET, label: 'The face of each person' },
+        { id: FOE_PICTURES_ASSET, label: 'The picture of each enemy' },
         ...BOF4_PLACES.flatMap(({ id, name, files }) => files.map((file, i) => ({ id: pictureId(file), label: `${name}: picture ${i + 1} of ${files.length}`, locations: [id] }))),
     ];
 }
@@ -166,6 +186,8 @@ export function buildBof4Part(id: string, disc: Bof4Disc): AssetOutput[] {
     if (id === BOF4_SKILLS_ASSET) return bof4SkillList(n => disc.words.ofSkill(n));
     if (id === BOF4_SCREEN_ASSET) return [bof4ScreenOutput()];
     if (id === BOF4_SIGNS_ASSET) return bof4SignIcons(disc.game, disc.signs);
+    if (id === BOF4_FACES_ASSET) return bof4FaceIcons(disc.signs, file => disc.talk(file));
+    if (id === FOE_PICTURES_ASSET) return buildFoePictures(disc);
     const whole = BOF4_PLACES.find(p => p.id === id);
     if (whole) return buildPlace(disc, whole, null);
     const place = BOF4_PLACES.find(p => p.files.some(file => pictureId(file) === id));

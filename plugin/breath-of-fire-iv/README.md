@@ -6,9 +6,9 @@
 |---|---|---|---|---|---|---|---|
 | [Breath of Fire IV](README.md) | `SLUS-01324.33c88cff` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (6), chips, hints |
 
-**3.5 stars: 69%**
+**3.5 stars: 71%**
 
-Map 16 of 29, Items 5 of 9, Missions 2 of 7, Manual 11 of 14, Chat 3 of 3
+Map 16 of 29, Items 5 of 9, Missions 2 of 7, Manual 12 of 14, Chat 3 of 3
 
 Not in this game: 3D tilt (Each place is drawn flat, seen from above); Height shading (Each place is drawn flat, with its height painted in); Rivals and other players (Nobody races you); Timeline or best results (Nothing in the game happens at a set time)
 
@@ -39,7 +39,7 @@ sectors, 24,373 have no sum, as is usual, and none has a wrong one.
 |---|---|---|
 | The disc's own program, read here | - | The layout of the maps, the ground rules, the ways out, the lists of what is held, and which addresses the program uses |
 | [plaught-armor/bof4-recomp](https://github.com/plaught-armor/bof4-recomp) at `8906ac0`, its `docs/` | GPL-3.0 | Facts only: where values are kept in memory, and which routine to read. No code |
-| [nadiv/bof4-recomp](https://github.com/nadiv/bof4-recomp) at `e008194`, its `docs/` | GPL-3.0 | Facts only: which counters the masters look at, then compared with thirteen saves; how long each record of who is there is; how a fight's file and an enemy's record are laid out. No code |
+| [nadiv/bof4-recomp](https://github.com/nadiv/bof4-recomp) at `e008194`, its `docs/` | GPL-3.0 | Facts only: which counters the masters look at, then compared with thirteen saves; how long each record of who is there is; how a fight's file and an enemy's record are laid out; where the sheet of faces lies and which order of the talk names one; the table of those who are drawn flat. How their poses are kept was read off the files here. No code |
 | [glitch-in-the-herring/bof4-notes](https://github.com/glitch-in-the-herring/bof4-notes) at `f668731` | CC BY-SA 4.0 | Facts only: a character's record and who fights, which agree with the ones above; the order of the masters, and in which file what each asks is, then read there; how much each number of harm does, and how often a thing is left. No text |
 | [ChimeraGaming/BreathOfFireKnowledgeBase](https://github.com/ChimeraGaming/BreathOfFireKnowledgeBase) at `0b716d7` | Text CC BY 4.0, code MIT | Facts only: that each list of what is held has another party's behind it, then read in the program; what each master counts |
 | [rages4calm/BreathOfFire4PSXRecomp](https://github.com/rages4calm/BreathOfFire4PSXRecomp) at `e196218` | PolyForm Noncommercial 1.0.0 | Facts only: how many chests there are, in which order the story's marks are set, by which the steps here were checked, and in which places the dragons' crystals lie, each then found on the disc. No text and no code |
@@ -103,7 +103,7 @@ Names of places are the game's own, as its World Map writes them ("N.Chamba").
 - **Things:** what is held, in the game's five lists, by the names the disc gives. `names.ts` is held to the disc by `story.disc.test.ts`.
 - **Magic and skills:** opened by the count under Journey: what each does in the game's own words, its cost, its element and whom it reaches (`skills.disc.test.ts`). A spell is ticked once one of the seven knows it.
 - **What each thing does:** Things found so far, under Journey, opens all 359 there are to use and to wear, in the game's own lists: the sign the game's menus draw, the game's own words with the thing's numbers in
-  them, and once the story has been there, where the first is (a chest, a shop with its price, a fish trader, an enemy). A shop or a trader is named only while they are there, by the rule the Map has, and one that shuts for good says so. Who can wear it is told from the step in which everybody is met. It is built from the disc on the
+  them, and once the story has been there, where the first is (a chest, a shop with its price, a fish trader, an enemy). A shop or a trader is named only while they are there, by the rule the Map has, and one that shuts for good says so. Who can wear it is told once the last of the party has come along. It is built from the disc on the
   player's PC (`things.disc.test.ts`). Items that only a scene, a master, a faerie or fishing gives have no place.
 - **The story:** Main Quests has it in 130 steps, and Next the one to do now: the place, and the one thing that isn't plain there. Each step ends by a mark of the game's own, set
   on the way by a script or the code of the place (`story.disc.test.ts`). A step is told once the one before is over. Who the other traveller is that one plays, and what is known of
@@ -123,6 +123,9 @@ Names of places are the game's own, as its World Map writes them ("N.Chamba").
 - **Enemies:** 172, from the disc's 130 fights and the story's own: health, weaknesses, what each pays and leaves, and one place it is in. Each has its name once the game marks it as beaten, and a boss
   once a step is over that comes after its fight. The boss who can be passed by has a mark of its own; the guard at night has none that stays, and is "Not tracked" (`foes.disc.test.ts`). Which maps a
   fight belongs to is read off the maps' own lists. Ten have no place, for no list names their fights, and for two it can’t be told which place comes first. Three more had been beaten in a save that had not come to their one place, the Cove, so none is named: each card says so.
+- **Pictures of the enemies:** 154 of the 172, each as it stands in a fight, on its card and on the Map (`looks.test.ts`, `foes.disc.test.ts`).
+- **Faces:** each of the fifteen people in Who is who has the face the game gives them: the party's from the menu, the others' from a map where they talk. Whose each is was read off the talk: who answers when
+  a name is called, who gives it as their own, and for the chief in the camp who talks most there (`faces.disc.test.ts`).
 - **How a boss is beaten:** a line on the card of each fight of the story, from what the disc says harms its enemies (`foes.disc.test.ts`). The card is there in the fight itself.
 - **Reference:** a manual in our own words: what came before, the story so far, who is who, How to Play, the screen of a fight in a picture drawn for Mabel, the enemies, and what is worth a trip. Each
   chapter waits for its end and each person until they are met (`manual.test.ts`). The stalls in Kyoin that go for good are told in the step before they do.
@@ -150,7 +153,8 @@ What is shown though no screen has borne it out, with the test that holds what c
 - **Not tracked:** what `9` of what the game is doing means. Nothing is read then.
 - **Not shown:** the World Map (left out on purpose: the Map says "On the World Map" there).
 - **Not shown:** where Next is for 93 steps, which end in a scene or by the place's own code: they name their place in words. Bosses have no mark on the Map.
-- **Not shown:** portraits of the people.
+- **Not shown:** a picture of the enemies the disc has only as models: A-tur, Agiel, Azeus, Dragonne, Fantam, I, Il, Joh, Kahbo, Kamyu, Khafu, Kham, Skulfish, Sparrow, Umadap, Won-qu, Yeleb, Ymechaf.
+- **Not shown:** the other faces a person makes as they talk: each has one here.
 - **Not shown:** the faerie village, each kind of fish caught, and whose pupil anybody is. Trips don't tick.
 - **Not shown:** what a thing does on its own tile under Items: the tile gives its name, and the list the rest. No row opens the Map.
 - **Not shown:** the words of the Royal Armor, for they name the other traveller.

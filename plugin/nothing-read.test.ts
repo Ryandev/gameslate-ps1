@@ -180,7 +180,7 @@ const SCREENS: Readonly<Record<string, readonly Screen[]>> = {
 const ENEMY_LISTS: Readonly<Record<string, () => Readonly<Record<string, ActorFacts>>>> = {
     /* every number the game can mark, and each fight of the story */
     'breath-of-fire-iv': () => {
-        const foe = (kind: number, name: string) => ({ kind, name, hp: 1, zenny: 0, experience: 0, drops: [], takes: [] });
+        const foe = (kind: number, name: string) => ({ kind, name, hp: 1, zenny: 0, experience: 0, drops: [], takes: [], look: null });
         return bof4FoeNotes([{ foes: Array.from({ length: 256 }, (_, kind) => foe(kind, `Foe ${kind}`)), at: ['sarai'] }], BOF4_BOSSES.map(({ file }) => ({ file, foes: [foe(0, `Boss ${file}`)] })), () => null).actors;
     },
     'castlevania-sotn': () =>

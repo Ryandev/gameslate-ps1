@@ -1,9 +1,9 @@
 import { guardNotNull, type AssetOutput } from '@mabelguide/sdk';
 import { psxIconOutput } from '../psx-tim.js';
-import { putColour, VRAM } from '../psx-vram.js';
+import { VRAM } from '../psx-vram.js';
 import type { EmiPart } from './emi.js';
 import type { Bof4Program } from './program.js';
-import { bof4Vram } from './textures.js';
+import { bof4Vram, cutBof4 } from './textures.js';
 import { bof4SignOf, BOF4_THINGS } from './thing-rows.js';
 
 /* The sign the game's menus draw beside each thing, cut from the player's disc. */
@@ -19,13 +19,7 @@ export function bof4SignIcons(game: Bof4Program, parts: readonly EmiPart[]): Ass
         const { sign, isWorn } = bof4SignOf(game, thing);
         const colours = SIGN.coloursY * VRAM.width + (isWorn ? SIGN.coloursWorn : SIGN.colours);
         const pixels = new Uint8Array(4 * SIGN.size * SIGN.size);
-        for (let y = 0; y < SIGN.size; y++)
-            for (let x = 0; x < SIGN.size; x++) {
-                const left = SIGN.left + sign * SIGN.size + x;
-                const word = video[(SIGN.top + y) * VRAM.width + SIGN.sheetX + (left >> 2)] ?? 0;
-                const colour = video[colours + ((word >> (4 * (left & 3))) & 15)] ?? 0;
-                if (colour !== 0) putColour(pixels, 4 * (y * SIGN.size + x), colour);
-            }
+        cutBof4({ pixels, width: SIGN.size, x: 0, y: 0 }, video, { page: SIGN.sheetX, left: SIGN.left + sign * SIGN.size, top: SIGN.top, width: SIGN.size, height: SIGN.size, colours });
         return psxIconOutput(thing.id, pixels, SIGN.size);
     });
 }

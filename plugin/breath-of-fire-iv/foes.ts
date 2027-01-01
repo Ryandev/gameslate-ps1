@@ -21,15 +21,19 @@ export interface Bof4Foe {
     readonly drops: readonly { readonly list: number; readonly item: number; readonly of256: number }[];
     /** For each of BOF4_HARMS the game's number, 0 to 7. */
     readonly takes: readonly number[];
+    /** Its number among those who are drawn flat, or null for one that is a model. */
+    readonly look: number | null;
 }
 
 /** A fight's file has this part: eight line-ups, then up to eight kinds of enemy. */
 export const BOF4_FIGHT_PART = 0x801f5800;
-const FOE = { from: 0xa0, bytes: 0x108, most: 8, nameBytes: 8, kind: 8, zenny: 0x10, experience: 0x12, hp: 0x28, drops: [0x38, 0x3c], takes: 0xc0 } as const;
+const FOE = { from: 0xa0, bytes: 0x108, most: 8, nameBytes: 8, kind: 8, zenny: 0x10, experience: 0x12, hp: 0x28, drops: [0x38, 0x3c], takes: 0xc0, look: 0xfe } as const;
+const NO_LOOK = 0xffff;
 const ODDS = [0, 2, 4, 16, 32, 64, 128, 256] as const;
 
 function foeAt(row: Uint8Array): Bof4Foe {
     const view = new DataView(row.buffer, row.byteOffset, row.byteLength);
+    const look = view.getUint16(FOE.look, true);
     const end = row.subarray(0, FOE.nameBytes).indexOf(0);
     return {
         kind: view.getUint8(FOE.kind),
@@ -40,6 +44,7 @@ function foeAt(row: Uint8Array): Bof4Foe {
             return item === 0 || of256 === 0 ? [] : [{ list, item, of256 }];
         }),
         takes: Array.from(row.subarray(FOE.takes, FOE.takes + BOF4_HARMS.length)),
+        look: look === NO_LOOK ? null : look,
     };
 }
 /** Every kind of enemy in a fight's file: those who stand there as it begins, and those who are called in or come of others as it goes on. */

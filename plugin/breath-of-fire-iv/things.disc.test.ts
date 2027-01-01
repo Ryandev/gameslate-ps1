@@ -5,14 +5,17 @@ import { openRom, ROM, wholeGame } from './disc.fixtures.js';
 import { Bof4Disc } from './disc.js';
 import { BOF4_SAVE } from './addresses.js';
 import { BOF4_ALL_GROUPS } from './evidence.js';
+import { BOF4_FOES_ASSET } from './foe-notes.js';
 import { BOF4_PEOPLE } from './names.js';
 import { savesIn, SAVES } from './saves.fixtures.js';
 import { BOF4_SIGNS_ASSET } from './signs.js';
+import { BOF4_SKILLS_ASSET } from './skill-list.js';
 import { bof4State } from './source.js';
 import { BOF4_PLACES } from './places.js';
 import { BOF4_STEPS } from './story.js';
 import { bof4EverHad, bof4Had, bof4HadCount, BOF4_HAD_SET, BOF4_THINGS_ASSET, storyStates } from './thing-list.js';
 import { BOF4_THINGS } from './thing-rows.js';
+import { namedEarly, textsIn } from './told.fixtures.js';
 
 /** Words the game writes with a capital wherever they stand. */
 const WRITTEN_LARGE = new Set('Agility Agl Assist Causes Confuses Confusion Dead Def Defense Demons Drain Eruption Extra Fireblast Firewind Focus Frost Goo Has Heal Hits Jolt Might Mind Pillar Points Protect Pwr Scroll Sever Shops Skill Southern Storm Weaken Wgt Wis'.split(' '));
@@ -81,6 +84,13 @@ describe.runIf(ROM)('BOF4-25: the things, on the disc', () => {
         expect([...at('another_road', 'Aurum'), ...at('repair', 'Aurum')]).toEqual([expect.stringMatching(/^Near Valley, in a bag/), expect.stringMatching(/^Near Valley, in a bag/)]);
         expect(at('raft', 'Scramasax')).toEqual([expect.stringMatching(/^Kyoin, for \d+ zenny in a shop, until the story goes on/)]);
         expect(at('sandflier', 'Scramasax')).toEqual([expect.not.stringContaining('Kyoin')]);
+    }, wholeGame);
+    it('BOF4-26: names nobody of the party, as a wearer or in the game’s words, before they have come along; nor do the skills or the enemies', () => {
+        const disc = new Bof4Disc(openRom());
+        const texts = [BOF4_THINGS_ASSET, BOF4_SKILLS_ASSET, BOF4_FOES_ASSET].flatMap(part => buildBof4Part(part, disc).flatMap(out => (out.kind === 'notes' ? textsIn(JSON.parse(out.json), part) : [])));
+        expect(texts.length).toBeGreaterThan(3000);
+        expect(texts.filter(({ text }) => text === 'Ursula').length).toBeGreaterThan(20);
+        expect(namedEarly(texts)).toEqual([]);
     }, wholeGame);
     it('BOF4-26: whoever is last to join is put in the party only by scenes after the one in which they say who they are', () => {
         const [LAST, REGISTER, LOOK_BACK] = [BOF4_PEOPLE.indexOf('Ursula'), 0x1f, 12];

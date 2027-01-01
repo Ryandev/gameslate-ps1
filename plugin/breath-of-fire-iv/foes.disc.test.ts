@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { ActorNotesFileSchema, evaluate, guardNotNull, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { buildBof4Part } from './assets.js';
@@ -46,6 +47,21 @@ describe.runIf(ROM)('BOF4-24: the enemies, on the disc', () => {
         const names = new Map<number, Set<string>>();
         for (const { kind, name } of [...met.values()].flat()) names.set(kind, (names.get(kind) ?? new Set()).add(name));
         expect([...names].filter(([, called]) => called.size > 1).map(([kind, called]) => `${kind}: ${[...called].join()}`)).toEqual([]);
+    }, wholeGame);
+
+    it('BOF4-35: each have a drawing of their own size on their card, but for those the README names', () => {
+        const { disc, actors } = all();
+        const drawn = new Map(buildBof4Part('enemy-pictures', disc).map(out => [out.id, out]));
+        const cards = Object.entries(actors);
+        /* the card, its picture and an enemy on the Map have one name */
+        expect(cards.filter(([key, { picture }]) => picture !== undefined && picture !== key).map(([key]) => key)).toEqual([]);
+        expect(cards.flatMap(([, { picture }]) => picture ?? []).sort()).toEqual([...drawn.keys()].sort());
+        const without = [...new Set(cards.filter(([, { picture }]) => picture === undefined).map(([, { name }]) => name))].sort();
+        const written = (file: string): string => readFileSync(new URL(file, import.meta.url), 'utf8');
+        expect(written('support.json').split(`"${drawn.size} of ${cards.length}. The others are models`)).toHaveLength(3);
+        expect(written('README.md')).toContain(`the enemies the disc has only as models: ${without.join(', ')}.`);
+        const [LEAST, MOST] = [8, 256];
+        expect([...drawn.values()].filter(out => out.kind !== 'image' || out.width < LEAST || out.height < LEAST || out.width > MOST || out.height > MOST).map(({ id }) => id)).toEqual([]);
     }, wholeGame);
 
     /*

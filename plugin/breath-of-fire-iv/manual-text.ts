@@ -2,6 +2,8 @@
  * The Manual's words, all ours: what came before, the story as far as it has come, and who is who. Each is told from the end of the step it
  * names, by which the game has told it; one without is known from the start. Who the other traveller is, is said nowhere.
  */
+/** Before a person's id, the id of their face. */
+export const BOF4_FACE = 'face_';
 export interface Bof4Told {
     readonly id: string;
     readonly title: string;
@@ -51,7 +53,7 @@ export const BOF4_WHO: readonly Bof4Told[] = [
     told('elina', 'Elina', 'synesta', 'Nina’s sister, a princess whom people everywhere speak well of.'),
     told('tarhn', 'Tarhn', 'chief_wanted', 'Leads the Woren while Cray is away, and speaks for the dragon of the grass.'),
     told('mami', 'Mami', 'nursed', 'Has a farmhouse in Sonne and takes in somebody who is hurt.'),
-    told('abbess', 'The Abbess', 'ice_peak', 'Looks like a child and is not. The Abbess leads Chek and knows how the gods were called.'),
+    told('abbess', 'The Abbess', 'ice_peak', 'Leads Chek, where nobody is as young as they look, and knows how the gods were called.'),
     told('deis', 'Deis', 'dream_talk', 'One of the Endless, whose voice speaks out of Ershin. Deis wants to go home, and to have a body again.'),
     {
         ...told('ursula', 'Ursula', 'wait_there', 'A captain of the Empire who shoots very well and follows orders to the letter. The orders are to find the dragon and bring it back.'),

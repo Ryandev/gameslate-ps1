@@ -1,17 +1,23 @@
 import type { Manual, ReferenceEntry, ReferenceSection } from '@mabelguide/sdk';
-import { BOF4_FOES_REFERENCE } from './foe-notes.js';
+import { BOF4_FOES_REFERENCE, BOF4_NOT_ON_THE_TITLE } from './foe-notes.js';
 import { BOF4_HOW_TO } from './how-to.js';
-import { BOF4_BACKSTORY, BOF4_SO_FAR, BOF4_WHO, type Bof4Told } from './manual-text.js';
+import { BOF4_BACKSTORY, BOF4_SO_FAR, BOF4_FACE, BOF4_WHO, type Bof4Told } from './manual-text.js';
 import { BOF4_SIDE_SECTION } from './on-the-side.js';
 import { BOF4_CALLOUTS, BOF4_SCREEN_ASSET } from './on-screen.js';
+import { BOF4_MENUS_ID } from './places.js';
 import { bof4Over, BOF4_STORY } from './story.js';
 
 /* Ref read like the game's own manual. The words are in manual-text.ts; here is when each may be read. */
+const [BEFORE, SO_FAR, WHO] = ['before', 'so_far', 'who'];
 const entriesOf = (kind: string) => ({ id, title, text, from, then }: Bof4Told): ReferenceEntry[] => {
-    const first = { id: `${kind}_${id}`, title, summary: text, ...(from === undefined ? {} : { revealWhen: bof4Over(from) }) };
+    const first = { id: `${kind}_${id}`, title, summary: text, ...(kind === WHO ? { icon: `${BOF4_FACE}${id}` } : {}), ...(from === undefined ? {} : { revealWhen: bof4Over(from) }) };
     if (!then) return [first];
     const later = bof4Over(then.from);
-    return [{ ...first, when: { not: later } }, { id: `${kind}_${id}_later`, title, summary: then.text, revealWhen: later, when: later }];
+    /* on the title no mark is read, and one of them alone is there */
+    return [
+        { ...first, when: { any: [{ at: BOF4_MENUS_ID }, { not: later }] } },
+        { ...first, id: `${kind}_${id}_later`, summary: then.text, revealWhen: later, when: { all: [BOF4_NOT_ON_THE_TITLE, later] } },
+    ];
 };
 
 /** A chapter's part is told once its last step is over: the last chapter has none, for the game ends with it. */
@@ -21,7 +27,6 @@ const soFar: ReferenceEntry[] = BOF4_STORY.flatMap(({ id, title, steps }) => {
 });
 
 const section = (id: string, title: string, entries: ReferenceEntry[]): ReferenceSection => ({ id, title, defaultOpen: false, entries });
-const [BEFORE, SO_FAR, WHO] = ['before', 'so_far', 'who'];
 export const BOF4_MANUAL_SECTIONS: readonly ReferenceSection[] = [
     section(BEFORE, 'Before the game', BOF4_BACKSTORY.flatMap(entriesOf('before'))),
     section(SO_FAR, 'The story so far', soFar),

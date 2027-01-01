@@ -2,10 +2,12 @@ import { guardNotNull } from '@mabelguide/sdk';
 import type { PsxDisc } from '../psx-iso.js';
 import { BOF4_GAME_PROGRAM, BOF4_NAMES, BOF4_PARTS } from './addresses.js';
 import { Bof4Block } from './block.js';
-import { readEmi, readEmiPart, type EmiPart } from './emi.js';
+import { readEmi, readEmiSome, type EmiPart } from './emi.js';
+import { isBof4Talk } from './faces.js';
 import { bof4FightsOf, BOF4_FIGHT_PART, readBof4Fight, type Bof4Foe } from './foes.js';
 import { bof4GoalsOf, type Bof4Goal } from './goals.js';
 import { bof4KeepersOf, BOF4_STOCK, type Bof4Keeper, type Bof4Stock } from './keepers.js';
+import { bof4LooksIn, isBof4Look } from './looks.js';
 import { bof4IdOf } from './places.js';
 import { bof4Header, Bof4Program } from './program.js';
 import { BOF4_SIGNS } from './signs.js';
@@ -14,6 +16,9 @@ import { BOF4_LINES, Bof4Words } from './thing-rows.js';
 import { bof4ThereIn, type Bof4There } from './there.js';
 import { bof4ChestsOf, bof4FindsOf, Bof4Names, type Bof4Treasure } from './treasure.js';
 import { bof4ExitsOf, type Bof4Exit } from './ways.js';
+
+export type Bof4FightKind = 'chance' | 'story';
+const fightFile = (of: Bof4FightKind, number: number): string => `BIN/BWORLD/${of === 'chance' ? 'AREAB' : 'BOSS'}${String(number).padStart(3, '0')}.EMI`;
 
 /** A map as it lies on the disc: its ground, its pictures, and where its ways out lead. */
 export class Bof4Map {
@@ -114,14 +119,24 @@ export class Bof4Disc {
         return this.last;
     }
 
-    /** Who stands in a fight: one met by chance, or one of the story's own. */
-    foes(of: 'chance' | 'story', number: number): Bof4Foe[] {
-        const path = `BIN/BWORLD/${of === 'chance' ? 'AREAB' : 'BOSS'}${String(number).padStart(3, '0')}.EMI`;
+    private some(path: string, isWanted: Parameters<typeof readEmiSome>[2]): EmiPart[] {
         const file = this.disc.findFile(path);
         guardNotNull(file, () => `the disc has no ${path}`);
-        const part = readEmiPart(path, (sector, bytes) => this.disc.readRange(file.lba + sector, bytes), BOF4_FIGHT_PART);
-        guardNotNull(part, () => `${path} has nobody in it`);
-        return readBof4Fight(part);
+        return readEmiSome(path, (sector, bytes) => this.disc.readRange(file.lba + sector, bytes), isWanted);
+    }
+    /** Who stands in a fight: one met by chance, or one of the story's own. */
+    foes(of: Bof4FightKind, number: number): Bof4Foe[] {
+        const [part] = this.some(fightFile(of, number), ({ to }) => to === BOF4_FIGHT_PART);
+        guardNotNull(part, () => `${fightFile(of, number)} has nobody in it`);
+        return readBof4Fight(part.bytes);
+    }
+    /** How those in a fight are drawn. */
+    looks(of: Bof4FightKind, number: number): ReturnType<typeof bof4LooksIn> {
+        return bof4LooksIn(this.some(fightFile(of, number), isBof4Look));
+    }
+    /** The faces of those who talk on a map. */
+    talk(file: string): EmiPart[] {
+        return this.some(`BIN/WORLD/AREA${file}.EMI`, isBof4Talk);
     }
 
     /** The part of a file that has a list of so many bytes. */

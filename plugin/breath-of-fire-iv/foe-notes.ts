@@ -65,7 +65,7 @@ const NO_NAME = /^\?*$|^Dummy$/;
 
 /** Whether the game names it: it writes question marks for one it doesn't. */
 export const bof4IsNamed = (name: string): boolean => !NO_NAME.test(name);
-/** Its card, by its name and its kind's own health: two of a name are told apart in a fight as well. */
+/** Its card, and its picture's name too, by its name and its kind's own health: two of a name are told apart in a fight as well. */
 export const bof4FoeKey = (name: string, hp: number): string => `${actorLabelToSlug(name)}-${hp}`;
 
 export interface Bof4Met {
@@ -89,7 +89,7 @@ interface Kind {
     readonly isBoss: boolean;
     readonly tip: string | undefined;
 }
-const isTold = ({ name, hp }: Bof4Foe): boolean => bof4IsNamed(name) && hp < NOT_TO_BE_BEATEN;
+export const bof4IsTold = ({ name, hp }: Bof4Foe): boolean => bof4IsNamed(name) && hp < NOT_TO_BE_BEATEN;
 export const bof4KindMet = (kind: number): Condition => ({ bit: { set: BOF4_KINDS_SET, index: kind >> 3, mask: 1 << (kind & 7) } });
 
 const LAST = BOF4_STEPS.length;
@@ -119,7 +119,7 @@ const turnOf = ({ at }: Kind): number => [...at].reduce((least, file) => Math.mi
 function kindsOf(met: readonly Bof4Met[], story: readonly Bof4StoryFight[]): Kind[] {
     const byName = new Map<string, { foe: Bof4Foe; at: Set<string>; seen: Map<string, Condition>; isBoss: boolean; tip: string | undefined }>();
     const add = (foe: Bof4Foe, at: readonly string[], seen: Condition | null, fight?: number): void => {
-        if (!isTold(foe)) return;
+        if (!bof4IsTold(foe)) return;
         const id = `${foe.name} ${foe.hp}`;
         const kind = byName.get(id) ?? { foe, at: new Set<string>(), seen: new Map<string, Condition>(), isBoss: false, tip: undefined };
         at.forEach(file => kind.at.add(file));
@@ -149,7 +149,7 @@ function factsOf({ foe, at, seenWhen, isBoss, tip }: Kind, name: string, thing: 
     });
     const pays = [{ label: 'Zenny', value: foe.zenny }, { label: 'Experience', value: foe.experience }].filter(({ value }) => value > 0);
     return {
-        name, ...(seenWhen === null ? {} : { seenWhen }), hp: foe.hp, ...harms, where: [!isBoss && MET_SOONER.has(foe.kind) ? BOF4_MANY_PLACES : whereMet(at)],
+        name, ...(foe.look === null ? {} : { picture: bof4FoeKey(foe.name, foe.hp) }), ...(seenWhen === null ? {} : { seenWhen }), hp: foe.hp, ...harms, where: [!isBoss && MET_SOONER.has(foe.kind) ? BOF4_MANY_PLACES : whereMet(at)],
         ...(pays.length > 0 ? { stats: pays.map(({ label, value }) => ({ label, value: String(value) })) } : {}),
         ...(drops.length > 0 ? { drops } : {}),
         ...(tip === undefined ? {} : { tip }),

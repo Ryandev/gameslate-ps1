@@ -1,5 +1,5 @@
 import { VRAM_W } from '../psx-gpu.js';
-import { emptyVram } from '../psx-vram.js';
+import { emptyVram, putColour } from '../psx-vram.js';
 import { BOF4_PARTS } from './addresses.js';
 import type { Bof4Moving } from './block.js';
 import type { EmiPart } from './emi.js';
@@ -44,4 +44,26 @@ export function bof4Vram(parts: readonly EmiPart[], moving: readonly Bof4Moving[
     for (const { x, y, width, height, fromX, fromY } of moving)
         for (let row = 0; row < height; row++) vram.copyWithin((y + row) * VRAM_W + x, (fromY + row) * VRAM_W + fromX, (fromY + row) * VRAM_W + fromX + width);
     return vram;
+}
+
+/** A piece of a sheet: its page's first word, where on it, in pixels, and the place of its colours. */
+export interface Bof4Cut {
+    readonly page: number;
+    readonly left: number;
+    readonly top: number;
+    readonly width: number;
+    readonly height: number;
+    readonly colours: number;
+    /** A pixel is a byte, and else half of one. */
+    readonly isWide?: boolean;
+}
+/** Lays a piece over what is drawn there: its first colour, where it has none, lets that through. */
+export function cutBof4(onto: { readonly pixels: Uint8Array; readonly width: number; readonly x: number; readonly y: number }, video: Uint16Array, { page, left, top, width, height, colours, isWide = false }: Bof4Cut): void {
+    const [across, bits] = isWide ? [1, 8] : [2, 4];
+    for (let y = 0; y < height; y++)
+        for (let x = 0; x < width; x++) {
+            const word = video[(top + y) * VRAM_W + page + ((left + x) >> across)] ?? 0;
+            const colour = video[colours + ((word >> (bits * ((left + x) & ((1 << across) - 1)))) & ((1 << bits) - 1))] ?? 0;
+            if (colour !== 0) putColour(onto.pixels, 4 * ((onto.y + y) * onto.width + onto.x + x), colour);
+        }
 }

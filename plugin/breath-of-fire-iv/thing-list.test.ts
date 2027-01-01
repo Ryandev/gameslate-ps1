@@ -143,7 +143,7 @@ describe('BOF4-26: where a thing is, once the story has been there', () => {
         const at = rowsOf(PLAIN, [{ ...herb, how: 'chest', at: ROAD }]);
         expect(EVERY_TIME.flatMap(steps => at(after(steps))).filter(row => row.where !== undefined)).toEqual([]);
     });
-    it('says who can wear it once everybody is met, never the other traveller, and nothing where all can', () => {
+    it('says who can wear it once everybody has come along, never the other traveller, and nothing where all can', () => {
         const wearers = (names: readonly string[]) => {
             const at = rowsOf({ ...PLAIN, wearers: names }, []);
             return [...new Set(EVERY_TIME.map(steps => at(after(steps))[0]?.needs?.flat().join()))];
@@ -151,11 +151,11 @@ describe('BOF4-26: where a thing is, once the story has been there', () => {
         expect(wearers(['Ryu', 'Scias', 'Fou-Lu'])).toEqual([undefined, 'Ryu,Scias']);
         expect(wearers(['Fou-Lu'])).toEqual([undefined]);
         expect(wearers(['Ryu', 'Nina', 'Cray', 'Scias', 'Ursula', 'Ershin', 'Fou-Lu'])).toEqual([undefined]);
-        const met = BOF4_STEPS.findIndex(step => step.id === 'step_dragons_word') + 1;
+        const met = BOF4_STEPS.findIndex(step => step.id === 'step_chek_again') + 1;
         const at = rowsOf({ ...PLAIN, wearers: ['Ursula'] }, []);
         expect([at(after(met - 1))[0]?.needs, at(after(met))[0]?.needs]).toEqual([undefined, [['Ursula']]]);
     });
-    it('holds back words that name somebody till everybody is met, but for the one the game begins with, and tells none that name the other traveller', () => {
+    it('holds back words that name somebody till everybody has come along, but for the one the game begins with, and tells none that name the other traveller', () => {
         const said = (words: string) => {
             const at = rowsOf({ ...PLAIN, words }, []);
             return [...new Set(EVERY_TIME.map(steps => at(after(steps))[0]?.reward))];
