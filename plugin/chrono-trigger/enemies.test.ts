@@ -74,6 +74,13 @@ describe('CT-29: when an enemy is named', () => {
         expect([...CT_BOSS_KINDS].filter(k => !CT_FOE_RECORDS.has(k))).toEqual([LAVOS]);
     });
 
+    it('ticks only a foe with a record of its own: of the others the game keeps nothing', () => {
+        const GNASHER = 0x1c;
+        const { actors } = ctEnemyNotes(Array.from({ length: YAKRA + 1 }, (_, kind) => foe(kind, `Foe ${kind}`)), () => scriptLoading(YAKRA, GNASHER));
+        const keysOf = (kind: number) => Object.keys(actors[ctFoeKey(kind)] ?? {}).filter(key => key.endsWith('When'));
+        expect([keysOf(YAKRA), keysOf(GNASHER)]).toEqual([['seenWhen'], ['namedWhen']]);
+    });
+
     it('names a boss only from the moment its fight is won', () => {
         expect(met(YAKRA, state(0x1a))).toBe('unmet');
         expect(met(YAKRA, state(0x1b))).toBe('met');

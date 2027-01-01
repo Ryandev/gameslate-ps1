@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|---|---|
 | [Silent Hill](README.md) | `SLUS-00707.1c2b2258` (shared saves) | 3D mesh + 2D · multi-floor | pan/zoom, 2D rotate, 3D tilt | player (heading+room) | POIs, notes | items (full)+gear; missions (main) | ref (4), chips |
 
-**2 stars: 39%**
+**1.5 stars: 39%**
 
 Map 12 of 31, Items 3 of 8, Missions 1 of 7, Manual 4 of 14, Chat 2 of 3
 

@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|---|---|
 | [Final Fantasy IX](README.md) | `SLUS-01251.44df2df8` (shared saves), `SLUS-01295.44df2df8` (shared saves), `SLUS-01296.44df2df8` (unit), `SLUS-01297.44df2df8` (shared saves) | Textured 2D · per-room | pan/zoom | player (heading+room) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (3), chips |
 
-**2.5 stars: 51%**
+**2.5 stars: 52%**
 
 Map 8 of 25, Items 5 of 9, Missions 1 of 7, Manual 7 of 14, Chat 2 of 3
 
@@ -113,6 +113,7 @@ read as its page and its title say (below).
 
 ## Limitations
 
+- **Not tracked:** which enemies were met or beaten. An enemy has its name in Reference once the story is past where it lives, and none has a tick.
 - **Not tracked:** which side of a place is shown, in the 78 places painted from two sides or more. The Map stays on the first,
   and the player can choose another: no run has shown the side change.
 - **Not tracked:** what an enemy has left in a fight. Mabel knows that a fight is on, and Reference says what each enemy has in full.

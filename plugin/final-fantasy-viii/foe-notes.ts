@@ -14,7 +14,7 @@ export const ff8FoePicture = (card: number): string => `foe-card-${card}`;
 export const FF8_FOES_REFERENCE: ActorNotesReference = {
     id: 'enemies',
     title: 'Enemies',
-    intro: 'What each enemy is weak to, what to draw from it, what it carries and how to beat it. One is named here once the story is past the place it lives in, or, for a boss, once you are on your way to it.',
+    intro: 'What each enemy is weak to, what to draw from it, what it carries and how to beat it. One is named here once the story is past the place it lives in, or, for a boss, once you are on your way to it. A boss is ticked once it is beaten: the game keeps no record of the others.',
     filters: [{ id: 'kind', label: 'Kind', choices: [{ id: 'boss', label: 'Bosses' }] }],
 };
 
@@ -175,21 +175,29 @@ function illsOf({ ills, isUndead }: Ff8Foe): { label: string; value: string }[] 
 /** Four that the game calls by one name, told apart by their colour alone: two lists of fights, made apart from each other, name the colour of each. */
 const COLOURS: Readonly<Record<number, string>> = { 89: 'Purple', 97: 'Green', 98: 'Yellow', 111: 'Red' };
 
+/** What says in the save that one of these was beaten, each once: only a fight with a mark on the Map leaves something. */
+function wonWhen(enemies: readonly number[]): Condition[] {
+    const won = FF8_BOSSES.flatMap(({ foes, beaten }) => (beaten !== undefined && foes.some(f => enemies.includes(f)) ? [beaten] : []));
+    return [...new Map(won.map(beaten => [JSON.stringify(beaten), beaten])).values()];
+}
+
 function factsOf({ foe, enemies, places, regions, seen }: Kind, name: string): ActorFacts {
     const drops = [...new Set([...enemies.values()].flatMap(e => e.drops))];
     const colours = [...enemies].sort(([a], [b]) => a - b).flatMap(([enemy, one]) => (COLOURS[enemy] === undefined ? [] : [{ label: `${COLOURS[enemy]} one leaves`, value: listed(named(FF8_ITEMS, one.drops), MOST_VALUE) }]));
     const [near, countries] = [known(places, seen), known(regions, Math.max(seen, FREE_TO_SAIL))];
     const [card, draws, mugs] = [ff8CardOf(foe.name), listed(named(FF8_SPELLS, foe.draws), MOST_VALUE), listed(named(FF8_ITEMS, foe.mugs), MOST_VALUE)];
     const how = FF8_FOE_TIPS.find(t => enemies.has(t.enemy))?.tip;
+    const won = wonWhen([...enemies.keys()]);
     return {
         name,
-        seenWhen: { all: [NOT_ON_THE_TITLE, { counter: 'story', gte: seen }] },
+        namedWhen: { all: [NOT_ON_THE_TITLE, { counter: 'story', gte: seen }] },
+        ...(won.length === 0 ? {} : { seenWhen: { all: [NOT_ON_THE_TITLE, ...(won.length === 1 ? won : [{ any: won }])] } }),
         where: [...(near.length > 0 ? [listed(near, LONGEST_LINE)] : []), ...(countries.length > 0 ? [`World Map: ${listed(countries, LONGEST_LINE)}`] : [])],
         ...(card === -1 ? {} : { picture: ff8FoePicture(card) }),
         stats: [...healthOf(foe), ...(draws === '' ? [] : [{ label: 'Draw', value: draws }]), ...(mugs === '' ? [] : [{ label: 'Mug', value: mugs }]), ...colours, ...illsOf(foe)],
         ...elementsOf(foe),
         ...(drops.length > 0 ? { drops: drops.flatMap(n => (FF8_ITEMS[n] ? [{ item: FF8_ITEMS[n], itemId: `item_${n}` }] : [])) } : {}),
-        ...([...enemies.keys()].some(e => FF8_BOSS_FOES.has(e)) ? { filters: { kind: ['boss'] } } : {}),
+        ...([...enemies.keys()].some(e => FF8_BOSS_FOES.has(e)) ? { absentUntilNamed: true, filters: { kind: ['boss'] } } : {}),
         ...(how === undefined ? {} : { tip: how }),
     };
 }

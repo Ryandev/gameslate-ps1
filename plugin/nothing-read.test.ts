@@ -65,7 +65,7 @@ import { seedXgFieldConsole } from './xenogears/source.fixtures.js';
 
 /*
  * On a title or loading screen a source reads no save, so a condition on one is `unknown`. The core draws an
- * enemy whose `seenWhen` is unknown by name, at every spoiler level: Chrono Trigger and Castlevania named every
+ * enemy whose `seenWhen` or `namedWhen` is unknown by name, at every spoiler level: Chrono Trigger and Castlevania named every
  * boss there (2026-12-29). So nothing a pack gates may be open on such a screen that a new game keeps shut.
  */
 type Psx = ReturnType<typeof consolePsx>;
@@ -228,7 +228,7 @@ const opened = (pack: Catalogue, state: GameState): Set<string> => {
 };
 /* what the core names below "Everything": an unknown is drawn, as it is for a thing not tracked */
 const named = (actors: Readonly<Record<string, ActorFacts>>, state: GameState): string[] =>
-    Object.entries(actors).filter(([, a]) => a.seenWhen && evaluate(a.seenWhen, state) !== 'unmet').map(([key]) => key);
+    Object.entries(actors).filter(([, a]) => [a.seenWhen, a.namedWhen].some(when => when && evaluate(when, state) !== 'unmet')).map(([key]) => key);
 
 describe('a screen with no save read names nothing a new game keeps back', () => {
     it('has the screens of every game, and every list of enemies', () => {

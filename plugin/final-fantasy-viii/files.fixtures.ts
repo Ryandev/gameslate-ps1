@@ -4,7 +4,7 @@ import { OP, type Ff8ThingKind } from './script.js';
 
 /* Made-up files in the layouts the README names: none of the game's data is here. */
 const SECTOR = 2048;
-const [FIELD_PROGRAM, FIELDS_AT, NUMBERS_FROM] = [0x29000, 0x28900, 72];
+const [FIELD_PROGRAM, FIELDS_AT, NUMBERS_FROM] = [0x29400, 0x28900, 72];
 const [WORLD_PROGRAM, WORLD_FILES_AT, CHANGES_AT] = [0x2e000, 0x2cca4, 0x2d9a0];
 const [FIGHTS_AT, ENEMIES_AT] = [0x499b4, 0x49eec];
 const [BOOT, DRAW_POINTS_AT, PLACE_NAMES_AT] = [0x47000, 0x46c4a, 0x93b8];

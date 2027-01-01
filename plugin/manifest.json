@@ -2,9 +2,9 @@
   "id": "ps1",
   "name": "PlayStation",
   "author": "Ryandev",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "sdkApi": 5,
-  "minSdk": "0.59.0",
+  "minSdk": "0.67.0",
   "games": [
     {
       "id": "chrono-cross",
@@ -146,7 +146,7 @@
       "id": "chrono-trigger",
       "title": "Chrono Trigger",
       "aliases": ["ct"],
-      "mapsSince": "0.12.0",
+      "mapsSince": "0.26.0",
       "inputs": [
         {
           "label": "Chrono Trigger (US Disc, SLUS-01363 / Final Fantasy Chronicles)",
@@ -172,7 +172,7 @@
       "id": "xenogears",
       "title": "Xenogears",
       "aliases": ["xg"],
-      "mapsSince": "0.9.1",
+      "mapsSince": "0.26.0",
       "inputs": [
         {
           "label": "Xenogears (US Disc 1 & Disc 2, SLUS-00664 / SLUS-00669)",
@@ -204,7 +204,7 @@
       "id": "final-fantasy-vii",
       "title": "Final Fantasy VII",
       "aliases": ["ff7"],
-      "mapsSince": "0.24.0",
+      "mapsSince": "0.26.0",
       "inputs": [
         {
           "label": "Final Fantasy VII (US Discs 1 to 3, SCUS-94163 / 94164 / 94165)",
@@ -315,7 +315,7 @@
       "aliases": [
         "ff9"
       ],
-      "mapsSince": "0.13.2",
+      "mapsSince": "0.26.0",
       "inputs": [
         {
           "label": "Final Fantasy IX (US Discs 1 to 4, SLUS-01251 / 01295 / 01296 / 01297)",
@@ -451,7 +451,7 @@
       "id": "final-fantasy-viii",
       "title": "Final Fantasy VIII",
       "aliases": ["ff8"],
-      "mapsSince": "0.25.0",
+      "mapsSince": "0.26.0",
       "inputs": [
         {
           "label": "Final Fantasy VIII (US Discs 1 to 4, SLUS-00892 / 00908 / 00909 / 00910)",

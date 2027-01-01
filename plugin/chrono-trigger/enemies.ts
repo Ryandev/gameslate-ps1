@@ -30,7 +30,7 @@ const BOSS_CHOICE = 'boss';
 export const CT_ENEMY_REFERENCE = {
     id: 'enemies',
     title: 'Enemies',
-    intro: 'What each enemy is weak to, and how to beat the bosses. In a fight, tap an enemy on the Map for its card and how to beat it. A boss is named here once you have beaten it, any other enemy once the place it lives in is behind you.',
+    intro: 'What each enemy is weak to, and how to beat the bosses. In a fight, tap an enemy on the Map for its card and how to beat it. A boss is named here once you have beaten it, any other enemy once the place it lives in is behind you. Only a boss is ticked: the game keeps no record of the others.',
     filters: [{ id: KIND_FILTER, label: 'Kind', choices: [{ id: BOSS_CHOICE, label: 'Bosses' }] }],
 };
 
@@ -95,9 +95,11 @@ const NOT_ON_THE_TITLE: Condition = { not: { at: 'menus' } };
 
 function factsOf(foe: CtFoeKind, place: CtFoePlace, isShared: boolean): ActorFacts {
     const tip = ctFoeTip(foe.kind);
+    /* only a fight of its own leaves a record: that a place is behind the player says nothing of who was met there */
+    const beaten = CT_FOE_RECORDS.get(foe.kind);
     return {
         name: titleOf(foe, isShared),
-        seenWhen: { all: [NOT_ON_THE_TITLE, CT_FOE_RECORDS.get(foe.kind) ?? place.doneWhen] },
+        ...(beaten === undefined ? { namedWhen: { all: [NOT_ON_THE_TITLE, place.doneWhen] } } : { seenWhen: { all: [NOT_ON_THE_TITLE, beaten] } }),
         where: [ctLocationName(place.placeId)],
         ...(isCtSpekkio(foe.kind) ? {} : { hp: foe.hp, stats: [{ label: 'Level', value: String(foe.level) }] }),
         ...(isCtSpekkio(foe.kind) || foe.kind === CT_SHIFTING_BARRIER ? {} : affinities(foe)),

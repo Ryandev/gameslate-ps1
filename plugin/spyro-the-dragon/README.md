@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|---|---|
 | [Spyro the Dragon](README.md) | `SCUS-94228.c56eb4ee` (shared saves) | 3D mesh + 2D · single | pan/zoom, 2D rotate, 3D tilt | player (heading), enemies (dots) | exits, items, objectives, POIs, auto-hide, wayfind, notes | counters; missions (main+side+collectibles) | ref (7), chips, wayfind UI |
 
-**4 stars: 82%**
+**4 stars: 80%**
 
 Map 19 of 27, Items 2 of 2, Missions 5 of 7, Manual 11 of 14, Chat 2 of 3
 

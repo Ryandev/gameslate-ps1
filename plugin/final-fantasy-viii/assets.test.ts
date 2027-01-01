@@ -1,12 +1,13 @@
-import { ActorNotesFileSchema, guardNotNull, LocationMetaSchema, type AssetOutput } from '@mabelguide/sdk';
+import { ActorNotesFileSchema, evaluate, guardNotNull, LocationMetaSchema, type ActorFacts, type AssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
-import { FF8_BOSS_FOES } from './bosses.js';
+import { FF8_BOSSES, FF8_BOSS_FOES } from './bosses.js';
 import { FF8_FOES_REFERENCE, ff8FoeBook, ff8SeenIn } from './foe-notes.js';
 import { seenThrough } from '../painted-room.js';
 import { FF8_BUILDS, FF8_SAVE } from './addresses.js';
 import { buildFf8Part, ff8DiscsOf, ff8ExtractorFor, ff8Parts, type Ff8Discs } from './assets.js';
 import { CHANGED, discOf, END, gives, leaves, leavesForWorld, menuPictureBytes, pieceBytes, push, stands, watches, type Line, type MadeUpDisc, type MadeUpThing } from './files.fixtures.js';
 import { FF8_CARDS } from './names.js';
+import { stateWith } from './pack.fixtures.js';
 import { ff8CardId, FF8_WORLD_ID } from './places.js';
 import { OP } from './script.js';
 import { ff8HolderOf } from './quest-marks.js';
@@ -61,6 +62,23 @@ describe('FF8-04: a field is its own painted picture, and all is placed through 
         expect(pictureOf(picture)).toMatchObject({ id: 'field-110', width: 32, height: 32 });
         expect([...pictureOf(picture).pixels.subarray(0, 4)]).toEqual([255, 0, 0, 255]);
         expect(placeOf(picture)).toEqual(placeOf(town.fieldMap(110)));
+    });
+});
+
+describe('FF8-24: a boss’s mark comes with the story', () => {
+    const begins = (fight: number): MadeUpThing => ({ kind: 'other', scripts: [[...stands(0, 0), ...push(fight, 0), [OP.battle], END]] });
+    /* the made-up disc's list of fields has room for one and its twin */
+    const fieldOf = ({ field, twin }: (typeof FF8_BOSSES)[number]) =>
+        made({ ...(twin === undefined ? {} : { [twin]: { place: MILL } }), [field]: { place: INN, things: FF8_BOSSES.filter(b => b.field === field).map(b => begins(b.fight)) } }).fieldMap(field);
+
+    it.each(FF8_BOSSES.map(b => [b.id, b] as const))('%s has none, named or not, until the player is on the way there', (id, boss) => {
+        const { since, gone } = boss;
+        const mark = placeOf(fieldOf(boss)).layer.landmarks.find(p => p.id === `boss_${id}`);
+        guardNotNull(mark?.hiddenWhen, `no mark of ${id} that can be out`);
+        const isOut = (story: number) => mark.hiddenWhen && evaluate(mark.hiddenWhen, stateWith(story)) === 'met';
+        expect([0, since - 1, since].map(isOut)).toEqual([true, true, false]);
+        expect(isOut(4100)).toBe(gone !== undefined);
+        if (gone !== undefined) expect([gone - 1, gone].map(isOut)).toEqual([false, true]);
     });
 });
 
@@ -271,7 +289,7 @@ describe('FF8-19: the enemies, from the player’s own discs', () => {
     });
 
     it('are named only once the story is past where they are, and never on the title', () => {
-        const seen = Object.values(actors).map(a => JSON.stringify(a.seenWhen));
+        const seen = Object.values(actors).map(a => JSON.stringify(a.namedWhen));
         expect(seen.map(s => Number(/"gte":(\d+)/.exec(s)?.[1]))).toEqual([20, 30, 30, 3167]);
         expect(seen.every(s => s.includes('"not"'))).toBe(true);
     });
@@ -321,6 +339,21 @@ describe('FF8-19: the enemies, from the player’s own discs', () => {
         expect(left).toEqual(expect.arrayContaining(['Foe 61', 'Foe 90', 'Foe 112']));
         expect(left).not.toEqual(expect.arrayContaining(['Foe 4']));
         expect(left).not.toEqual(expect.arrayContaining(['Foe 28']));
+    });
+
+    it('FF8-19: are ticked only where the save keeps the win, as the boss’s mark on the Map is, and no boss is said to be to come', () => {
+        const foe = (n: number) => ({ name: `Foe ${n}`, health: [1, 0, 0, 1] as const, isHpHidden: false, draws: [1], mugs: [], drops: [], elements: [], ills: [], isUndead: false, guardians: [] });
+        const { notes: { actors: all } } = ff8FoeBook({
+            fights: { enemiesIn: n => (n < 144 ? [n] : []), laterIn: () => [], foe }, world: [],
+            fields: [{ field: 131, code: 'bdin1', place: 'Cavern', random: [], scripted: Array.from({ length: 144 }, (_, n) => n) }],
+        });
+        const numbers = (has: (facts: ActorFacts) => boolean) => Object.values(all).filter(has).map(a => Number(a.name?.slice(4))).sort((a, b) => a - b);
+        const won = FF8_BOSSES.filter(b => b.beaten !== undefined).flatMap(b => b.foes);
+        expect(numbers(a => a.seenWhen !== undefined)).toEqual([...new Set(won)].sort((a, b) => a - b));
+        expect(numbers(a => a.absentUntilNamed === true)).toEqual([...FF8_BOSS_FOES].sort((a, b) => a - b));
+        /* Ifrit by the story, the machine that can be left behind never, and one of several fights by any of them */
+        const says = (n: number) => JSON.stringify(all[`foe_${n}`]?.seenWhen ?? null);
+        expect([says(61).includes('"gte":30'), says(92), says(52).includes('"any"')]).toEqual([true, 'null', true]);
     });
 
     it('have their card’s picture', () => {

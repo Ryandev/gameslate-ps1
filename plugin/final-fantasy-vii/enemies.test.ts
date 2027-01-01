@@ -54,18 +54,32 @@ describe('Final Fantasy VII: the cards of its enemies', () => {
     });
     it('FF7-42: says where a kind is met, from when it may be named, and of a great one how to win', () => {
         const kind = (name: string, level: number) => ff7EnemyNotes([enemy(name, level)]).actors[ff7EnemyKey(name, level)];
-        expect(kind('Vice', 7)).toMatchObject({ where: ['Midgar’s slums'], seenWhen: seenFrom(158), filters: { area: ['slums'] } });
+        expect(kind('Vice', 7)).toMatchObject({ where: ['Midgar’s slums'], namedWhen: seenFrom(158), filters: { area: ['slums'] } });
         /* two of one name, each where its own level is fought */
         expect(kind('Turks:Reno', 17)?.filters).toEqual({ area: ['slums'], kind: ['boss'] });
         expect(kind('Turks:Reno', 50)?.where).toEqual(['Midgar, the second time']);
         expect(kind('Turks:Reno', 50)?.tip).not.toBe(kind('Turks:Reno', 17)?.tip);
         /* one part of the world, and a later place in it */
-        expect(kind('Ceasar', 8)?.seenWhen).toEqual(seenFrom(206));
-        expect(kind('Hard Attacker', 32)).toMatchObject({ where: ['Underwater Reactor'], seenWhen: seenFrom(1253) });
-        expect(kind('Roulette Cannon', 38)).toMatchObject({ where: ['Junon, the second time'], seenWhen: seenFrom(1010) });
+        expect(kind('Ceasar', 8)?.namedWhen).toEqual(seenFrom(206));
+        expect(kind('Hard Attacker', 32)).toMatchObject({ where: ['Underwater Reactor'], namedWhen: seenFrom(1253) });
+        expect(kind('Roulette Cannon', 38)).toMatchObject({ where: ['Junon, the second time'], namedWhen: seenFrom(1010) });
         /* met twice: named from the first time */
-        expect(kind('Malboro', 44)).toMatchObject({ where: ['The snow and Gaea’s Cliff', 'Northern Crater'], seenWhen: seenFrom(677) });
+        expect(kind('Malboro', 44)).toMatchObject({ where: ['The snow and Gaea’s Cliff', 'Northern Crater'], namedWhen: seenFrom(677) });
         expect(kind('Aa', 1)).toBeUndefined();
+    });
+
+    it('FF7-42: ticks nobody the save keeps no win of, and says of no great one that it is to come', () => {
+        const names = FF7_ENEMY_PLACES.flatMap(({ foes, bosses }) => [...Object.values(foes).flat(), ...Object.keys(bosses)]);
+        const great = new Set(FF7_ENEMY_PLACES.flatMap(({ bosses }) => Object.keys(bosses)));
+        /* where kinds of one name are told apart, the table has the level after a dash */
+        const cards = [...new Set(names)].map(name => {
+            const [, bare = name, level = '0'] = /^(.+)-(\d+)$/.exec(name) ?? [];
+            return { name, card: ff7EnemyNotes([enemy(bare, Number(level))]).actors[ff7EnemyKey(bare, Number(level))] };
+        });
+        expect(cards.filter(({ card }) => card === undefined)).toEqual([]);
+        expect(cards.filter(({ name, card }) => (card?.seenWhen !== undefined) !== great.has(name)).map(c => c.name)).toEqual([]);
+        expect(cards.filter(({ name, card }) => (card?.absentUntilNamed === true) !== great.has(name)).map(c => c.name)).toEqual([]);
+        expect(cards.filter(({ card }) => card?.seenWhen === undefined && card?.namedWhen === undefined)).toEqual([]);
     });
 
     it('FF7-42: names one that can be gone past only once the save has it beaten', () => {

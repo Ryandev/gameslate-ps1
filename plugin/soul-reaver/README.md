@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|---|---|
 | [Legacy of Kain: Soul Reaver](README.md) | `SLUS-00708.3773b4d3` (unit) | Textured 2D · single | pan/zoom, 2D rotate | player (heading+room) | items, objectives, POIs, auto-hide, notes | counters; missions (main+collectibles) | ref (1), chips |
 
-**2 stars: 37%**
+**1.5 stars: 37%**
 
 Map 9 of 30, Items 3 of 7, Missions 1 of 7, Manual 3 of 14, Chat 1 of 3
 

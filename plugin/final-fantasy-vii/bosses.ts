@@ -3,7 +3,7 @@ import { FF7_BOSS_FIGHTS, FF7_MARSH_FIGHT, ff7BossPinId, type Ff7BossFight } fro
 import { ff7Marked } from './find-pins.js';
 import type { FieldPoint } from './field-file.js';
 import { ff7PersonSpots } from './field-finds.js';
-import { ff7StepDone, ff7StepFight, ff7StepReached } from './guide.js';
+import { ff7StepDone, ff7StepFight, ff7StepMayBeReached, ff7StepReached } from './guide.js';
 import { COLLECTIONS } from './notes/collections.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { ff7SideLost, ff7SideStatus } from './side-missions.js';
@@ -13,6 +13,8 @@ import { fromStory } from './story.js';
 export interface Ff7BossTold {
     readonly tip: string;
     readonly from: Condition | undefined;
+    /** From when it has a mark at all: as `from`, but it stays when the player walks away. */
+    readonly markedFrom: Condition | undefined;
     /** None where nothing in the save shows it. */
     readonly over: Condition | undefined;
     /** When it is gone for somebody who never had it. */
@@ -38,11 +40,15 @@ export function ff7BossTold({ id, step, quest, tip, ...ends }: Omit<Told, 'label
     const status = quest === undefined ? null : ff7SideStatus(quest);
     const how = tip ?? (step === undefined ? entry?.how : ff7StepFight(step)?.tip);
     guardNotNull(how, () => `nothing says how to win the fight ${id}`);
-    return { tip: how, from: step === undefined ? status?.revealWhen : ff7StepReached(step), over: overOf({ step, ...ends }) ?? status?.done, missed: missedOf(ends) ?? (quest === undefined ? undefined : ff7SideLost(quest)) };
+    return { tip: how, from: step === undefined ? status?.revealWhen : ff7StepReached(step), markedFrom: step === undefined ? status?.revealWhen : ff7StepMayBeReached(step), over: overOf({ step, ...ends }) ?? status?.done, missed: missedOf(ends) ?? (quest === undefined ? undefined : ff7SideLost(quest)) };
 }
 
 function pinOf(fight: Told, world: MapLandmark['world']): MapLandmark {
-    const { tip, from, over, missed } = ff7BossTold(fight);
+    const { tip, from, markedFrom, over, missed } = ff7BossTold(fight);
+    /* a mark with no name would still tell that a boss waits there, so there is none until it may be told */
+    const notYet: Condition[] = markedFrom === undefined ? [] : [{ not: over === undefined ? markedFrom : { any: [markedFrom, over] } }];
+    const away = [...notYet, ...(missed === undefined ? [] : [missed])];
+    const [only] = away;
     return {
         id: ff7BossPinId(fight.id),
         label: fight.label,
@@ -52,7 +58,7 @@ function pinOf(fight: Told, world: MapLandmark['world']): MapLandmark {
         tint: 'red',
         context: tip,
         ...(over === undefined ? {} : { collectedBy: over }),
-        ...(missed === undefined ? {} : { hiddenWhen: missed }),
+        ...(only === undefined ? {} : { hiddenWhen: away.length === 1 ? only : { any: away } }),
         ...(from === undefined ? {} : { revealWhen: from, contextRevealWhen: from }),
     };
 }

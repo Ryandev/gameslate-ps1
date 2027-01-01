@@ -85,7 +85,8 @@ describe.skipIf(!rom)('CT-28 to CT-30: the enemies off the disc', () => {
         const LAVOS = 0xec;
         expect([...CT_BOSS_KINDS].filter(k => !card(k))).toEqual([LAVOS]);
         expect([...CT_FOE_RECORDS.keys()].filter(k => !card(k))).toEqual([]);
-        expect(Object.values(actors).filter(a => !a.seenWhen || !a.where)).toEqual([]);
+        expect(Object.values(actors).filter(a => (a.seenWhen === undefined) === (a.namedWhen === undefined) || !a.where)).toEqual([]);
+        expect(Object.values(actors).filter(a => a.seenWhen)).toHaveLength(CT_FOE_RECORDS.size);
         expect([...CT_NOT_FOES].filter(k => card(k))).toEqual([]);
         expect(Object.keys(actors).length).toBeGreaterThan(120);
         const names = Object.values(actors).map(a => a.name);
@@ -124,7 +125,7 @@ describe.skipIf(!rom)('CT-28 to CT-30: the enemies off the disc', () => {
     describe.skipIf(!saveRuns)('CT-29: on the shared card’s files', () => {
         const saves = saveRuns ? savedStates() : [];
         const metAt = (state: GameState) =>
-            new Set(Object.values(actors).filter(a => a.seenWhen && evaluate(a.seenWhen, state, createEvaluationContext(ctPack.catalogue, state)) === 'met').map(a => a.name));
+            new Set(Object.values(actors).filter(a => [a.seenWhen, a.namedWhen].some(when => when && evaluate(when, state, createEvaluationContext(ctPack.catalogue, state)) === 'met')).map(a => a.name));
 
         it('names no boss before the story can have reached it', () => {
             expect(saves.length).toBeGreaterThan(8);

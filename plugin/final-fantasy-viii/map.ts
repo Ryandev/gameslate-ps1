@@ -1,7 +1,7 @@
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { FF8_BOSSES, type Ff8Boss } from './bosses.js';
 import type { Ff8FoePage } from './foe-notes.js';
-import { extent, type MapLandmark } from '@mabelguide/sdk';
+import { extent, type Condition, type MapLandmark } from '@mabelguide/sdk';
 import { paintedCameraMatrix, paintedFloor, seenThrough, type PaintedFloor, type PaintedFrame } from '../painted-room.js';
 import type { Vec3 } from '../topdown.js';
 import { ff8ShopPinId, ff8ShopWords } from './shops.js';
@@ -107,12 +107,14 @@ function bossPins(number: number, { field, finds }: Ff8FieldParts, { nameOf, foe
         const here = finds.fights.filter(f => f.fight === fight);
         const at = here.length === 0 ? null : (here.find(f => f.at !== null)?.at ?? middleOfGround(field));
         if (at === null) return [];
-        const revealWhen = { counter: 'story', gte: since };
+        const revealWhen: Condition = { counter: 'story', gte: since };
+        /* a mark with no name would still tell that a boss waits there, so there is none until it may be told */
+        const notYet: Condition = { not: beaten === undefined ? revealWhen : { any: [revealWhen, beaten] } };
         const context = twin === undefined ? (tip ?? 'A boss.') : `The other one of its colour: ${nameOf(twin)}${nameOf(twin) === nameOf(number) ? ', another part of it' : ''}. Beat that one next.`;
         return [{ at, pin: {
             id: `boss_${id}`, label, ...cardOf(boss, foeOf), category: PIN_CATEGORIES.bosses, revealWhen,
             ...(beaten === undefined ? {} : { collectedBy: beaten }),
-            ...(gone === undefined ? {} : { hiddenWhen: { counter: 'story', gte: gone } }),
+            hiddenWhen: gone === undefined ? notYet : { any: [notYet, { counter: 'story', gte: gone }] },
             context, contextRevealWhen: revealWhen,
         } }];
     });

@@ -56,6 +56,27 @@ describe('Final Fantasy VII: the great fights on the Map', () => {
         expect([384, 385].map(story => met(pin?.revealWhen, story))).toEqual(['unmet', 'met']);
     });
 
+    it.each(FF7_BOSS_FIGHTS.map(f => [f.id, f] as const))('FF7-38: %s has no mark, named or not, before the player has come to it', (_, fight) => {
+        const [pin] = ff7BossPins(fight.field, peopleBytes(Array.from({ length: fight.person + 1 }, () => [placed(1, 2, 3), placed(4, 5, 6)])), asPlace).filter(p => p.id === `boss_${fight.id}`);
+        /* just before and at each number of the story that the pin asks for, standing anywhere and in the fight's own field */
+        const asked = [...JSON.stringify([pin?.revealWhen, pin?.hiddenWhen]).matchAll(/"gte":(\d+)/g)].map(([, number]) => Number(number));
+        const stories = [...new Set(asked.flatMap(number => [number - 1, number]))].filter(story => story >= 0).sort((one, other) => one - other);
+        const isMet = (condition: Condition | undefined, story: number, place: string): boolean => {
+            const state = stateAt(story, place);
+            return condition !== undefined && evaluate(condition, state, createEvaluationContext(ff7Pack.catalogue, state)) === 'met';
+        };
+        const out = (place: string) => stories.filter(story => isMet(pin?.hiddenWhen, story, place));
+        /* the places whose being stood in says that the story has come so far */
+        const places = ['field-0', ...[...JSON.stringify(pin?.revealWhen).matchAll(/"at":"([^"]+)"/g)].map(([, place = '']) => place)];
+        const named = stories.filter(story => places.some(place => isMet(pin?.revealWhen, story, place)));
+        const [first = NaN] = named;
+        expect(first).toBeGreaterThan(0);
+        expect(out('field-0').filter(story => story < first)).toEqual(stories.filter(story => story < first));
+        /* once it has come it doesn't go with the place the player is in, only with the story */
+        expect(out('field-0')).toEqual(out(`field-${fight.field}`));
+        expect(out('field-0')).not.toContain(first);
+    });
+
     const TURKS = { index: 385, bit: 3 };
     const WRECK = { index: 391, bit: 4 };
     const RAID_OVER = { index: 1152, bit: 2 };

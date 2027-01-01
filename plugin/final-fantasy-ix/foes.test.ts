@@ -73,8 +73,11 @@ describe('FF9-17: the list of enemies', () => {
 
     it('names one only once the place it lives in is behind the player, and none on the title', () => {
         const state = (counters: Record<string, number>, locationId = 'field-1'): GameState => ({ phase: 'in_stage', provenance: { source: 'ram', asOf: 0 }, locationId, position: null, objectives: {}, flags: {}, counters });
-        const seen = (counters: Record<string, number>, locationId?: string) => { const s = state(counters, locationId); return actors.warden?.seenWhen && evaluate(actors.warden.seenWhen, s, createEvaluationContext(ff9Pack.catalogue, s)); };
+        const seen = (counters: Record<string, number>, locationId?: string) => { const s = state(counters, locationId); return actors.warden?.namedWhen && evaluate(actors.warden.namedWhen, s, createEvaluationContext(ff9Pack.catalogue, s)); };
         expect([seen({ storyProgress: 2039 }), seen({ storyProgress: 2040 }), seen({}, FF9_MENUS_ID)]).toEqual(['unmet', 'met', 'unmet']);
+        /* the save keeps no list of who was met: nobody is ticked, and no boss is said to be to come */
+        expect(Object.values(actors).filter(a => a.seenWhen !== undefined)).toEqual([]);
+        expect(Object.values(actors).filter(a => a.absentUntilNamed).map(a => a.name)).toEqual(['Warden']);
         /* the last fights wait for the last step, though the road to them is one number block */
         expect([ff9SeenFrom(2904), ff9SeenFrom(2905), ff9SeenFrom(2928), ff9SeenFrom(1)]).toEqual([11_620, 11_670, 12_000, 1000]);
     });

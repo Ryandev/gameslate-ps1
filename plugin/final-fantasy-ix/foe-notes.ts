@@ -115,14 +115,15 @@ function factsOf({ foe, places, areas, forests, seen, isMetByChance }: Kind, nam
     const isBoss = foe.exp === 0 && !isMetByChance && steals.length > 0;
     return {
         name,
-        seenWhen: { all: [NOT_ON_THE_TITLE, { counter: 'storyProgress', gte: seen }] },
+        /* the save keeps no list of who was met, so nobody is ticked */
+        namedWhen: { all: [NOT_ON_THE_TITLE, { counter: 'storyProgress', gte: seen }] },
         where: lines,
         picture: ff9FoePicture(foe.looks.model),
         hp: foe.hp,
         stats: [{ label: 'Level', value: String(foe.level) }, ...(steals.length > 0 ? [{ label: 'Steal', value: listed(steals, MOST_VALUE) }] : [])],
         ...Object.fromEntries(Object.entries(words).filter(([, list]) => list.length > 0).map(([key, list]) => [key, [...list]])),
         ...(foe.drops.length > 0 ? { drops: foe.drops.map(n => ({ item: itemName(n), ...(FF9_ITEM_NAMES[n] === undefined ? {} : { itemId: `item_${n}` }) })) } : {}),
-        ...(isBoss ? { filters: { [KIND_FILTER]: [BOSS] } } : {}),
+        ...(isBoss ? { absentUntilNamed: true, filters: { [KIND_FILTER]: [BOSS] } } : {}),
     };
 }
 

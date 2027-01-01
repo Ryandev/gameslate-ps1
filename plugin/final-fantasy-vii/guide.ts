@@ -33,9 +33,13 @@ const ELSEWHERE = SHOWN.flatMap(({ at, shown: { story: _story, ...elsewhere } })
  * Everything that shows the story has gone past step `at`. The story word only rises, so the lowest value it can be over by stands for
  * every later one, and for a place told only from that value on: written out for each step, they were a third of all this plugin holds.
  */
-function findPastFrom(at: number): Condition[] {
+function lowestPast(at: number): number {
     let lowest = Infinity;
     for (const { at: later, shown } of SHOWN) if (later >= at && shown.story !== undefined && shown.story < lowest) lowest = shown.story;
+    return lowest;
+}
+function findPastFrom(at: number): Condition[] {
+    const lowest = lowestPast(at);
     const past = lowest === Infinity ? [] : [fromStory(lowest)];
     for (const e of ELSEWHERE) if (e.at >= at && e.from < lowest) for (const shown of e.past) past.push(shown);
     return past;
@@ -80,6 +84,14 @@ function stepAt(id: string): number {
 
 export const ff7StepFight = (id: string): Fight | undefined => STEPS[stepAt(id)]?.fight;
 export const ff7StepReached = (id: string): Condition | undefined => reached(stepAt(id)).revealWhen;
+/**
+ * From the first story number the step can have been reached at, and on from there wherever the player stands: `ff7StepReached` may ask
+ * for a place as well, and takes the step back when the player leaves it.
+ */
+export function ff7StepMayBeReached(id: string): Condition | undefined {
+    const before = lastShownBefore(stepAt(id));
+    return before === undefined ? undefined : fromStory(ELSEWHERE.reduce((least, e) => (e.at >= before ? Math.min(least, e.from) : least), lowestPast(before)));
+}
 /** The step's own end; none for one nothing read shows. */
 export function ff7StepDone(id: string): Condition | undefined {
     const step = STEPS[stepAt(id)];
@@ -149,9 +161,13 @@ const lists = LISTS.filter(({ id }) => id in JOINED || !Object.values(JOINED).fl
 });
 
 /** The player has come to step `at`: the last one before it that anything shows is over. Always so for the first. */
-function reached(at: number): Pick<ReferenceEntry, 'revealWhen'> {
+function lastShownBefore(at: number): number | undefined {
     let before: number | undefined;
     for (const shown of SHOWN) if (shown.at < at) before = shown.at;
+    return before;
+}
+function reached(at: number): Pick<ReferenceEntry, 'revealWhen'> {
+    const before = lastShownBefore(at);
     return before === undefined ? {} : { revealWhen: pastFrom(before) };
 }
 

@@ -234,7 +234,12 @@ export const FF7_ENEMY_FILTERS = [
 
 export interface Ff7EnemyMet {
     readonly where: string[];
-    readonly seenWhen: Condition;
+    /** A great one is beaten, which the save shows. Of the others it keeps nothing, so they are never said to be met. */
+    readonly seenWhen?: Condition;
+    /** The story has come to where an ordinary one lives. */
+    readonly namedWhen?: Condition;
+    /** Until then nothing says that a great one is to come. */
+    readonly absentUntilNamed?: true;
     readonly filters: Record<string, string[]>;
 }
 
@@ -259,9 +264,12 @@ export function ff7EnemyMet(name: string, level: number): Ff7EnemyMet | null {
         return story === undefined ? [] : [{ place, story, isBoss: won.length > 0 }];
     });
     if (met.length === 0) return null;
+    const first = (isBoss: boolean): number[] => met.flatMap(m => (m.isBoss === isBoss ? [m.story] : [])).sort((a, b) => a - b).slice(0, 1);
+    const [[beaten], [lives]] = [first(true), first(false)];
     return {
         where: met.map(({ place }) => place.label),
-        seenWhen: from(met.reduce((least, { story }) => Math.min(least, story), Infinity)),
+        ...(beaten === undefined ? {} : { seenWhen: from(beaten), absentUntilNamed: true }),
+        ...(lives === undefined ? {} : { namedWhen: from(lives) }),
         filters: { [FF7_ENEMY_AREA]: met.map(({ place }) => place.id), ...(met.some(m => m.isBoss) ? { [FF7_ENEMY_KIND]: [BOSS] } : {}) },
     };
 }

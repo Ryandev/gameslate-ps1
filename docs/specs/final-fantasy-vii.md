@@ -111,7 +111,7 @@ Four stars, asked by the maintainer on 2026-12-31. First, that Next can't be lef
   while Next is that step. A step without one has its reason in the test.
 - **FF7-38** Each great fight has a pin where the field's own script starts it, with how to win on its card. The name and
   the words are there from the point of the story the fight is at, at the player's spoiler level, and the pin is beaten
-  when the save shows it, by the fight's own mark where the script leaves one. One that is gone unfought has no pin any more. One whose name tells the story says only "Boss". Six that go about, or are in no field, have none.
+  when the save shows it, by the fight's own mark where the script leaves one. Before that point there is no pin, for one with no name still says that a boss waits there. One that is gone unfought has no pin any more. One whose name tells the story says only "Boss". Six that go about, or are in no field, have none.
 - **FF7-39** The Map marks who speaks to the player by a name of their own, each save point, and who gives the party
   their HP and MP back, where the field's own script stands them and only while the story and the save have them there. The
   name is the game's own window's, and waits until the player has been to the place. Where the script asks something the
@@ -124,7 +124,8 @@ Four stars, asked by the maintainer on 2026-12-31. First, that Next can't be lef
 - **FF7-42** The Manual lists every enemy of the player's own disc: what it is weak to, carries and where it is met, with
   filters for bosses and for the part of the world. An enemy is named from the point of the story that comes to its
   place, not of the first place in that part of the world, a boss once it is beaten, one that can be gone past only when the
-  save has it beaten, and a boss's card says how to win.
+  save has it beaten, and a boss's card says how to win. Only a boss is ticked and counted: of the others the save keeps nothing. Until it is
+  beaten the list doesn't show that a boss is to come, but at Everything. (2026-12-31 and 2027-01-01, mabelguide#1487 and #1499)
 - **FF7-43** Items counts what a player hunts through the whole game, and a tap on a count lists it, with what is left: the enemy skills, the summons and
   the last limit breaks. Each ticks by the save, says where it is and how to get it, and opens the Map where it lies in one
   place. A hunt is told once it can begin, and lists each thing once it can be had, with where it can be had now: a way that

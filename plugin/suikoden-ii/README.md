@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|---|---|
 | [Suikoden II](README.md) | `SLUS-00958.9eaa9ae8` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, notes | —; missions (main+side+collectibles) | ref (1), chips |
 
-**2 stars: 42%**
+**2 stars: 41%**
 
 Map 12 of 26, Items 2 of 9, Missions 2 of 6, Manual 3 of 14, Chat 1 of 3
 

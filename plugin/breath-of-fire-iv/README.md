@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|---|---|
 | [Breath of Fire IV](README.md) | `SLUS-01324.33c88cff` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (6), chips, hints |
 
-**3.5 stars: 71%**
+**3.5 stars: 72%**
 
 Map 16 of 29, Items 5 of 9, Missions 2 of 7, Manual 12 of 14, Chat 3 of 3
 

@@ -36,7 +36,7 @@ Third on the maintainer's list of games to add. A first version, 2026-12-30, run
 - **FF9-16** How to Play names each button as the game's own lessons do.
 - **FF9-17** Reference lists each kind of enemy once, from the player's own discs: its health, level, what it is weak to,
   what can be stolen from it and what it drops, and where it lives. One is named once the place it lives in is behind the
-  player. The health a boss holds back for its last scene isn't counted.
+  player, and none is ticked, for the save keeps nothing of who was met. Until then the list doesn't show that a boss is to come, but at Everything. The health a boss holds back for its last scene isn't counted.
 - **FF9-18** Items opens a list of all gear, from the player's own discs: who can wear each piece, what it teaches, and
   whether one is held.
 - **FF9-19** An open menu or the pause reads as paused, the ending and the game-over picture as nothing to play, and the

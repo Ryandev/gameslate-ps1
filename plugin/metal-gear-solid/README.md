@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|---|---|
 | [Metal Gear Solid](README.md) | `SLUS-00594.b8fabd8e` (shared saves), `SLUS-00776.b8fabd8e` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room), enemies (dots) | exits, items, POIs, auto-hide, notes | items (full)+gear+game icons; missions (main) | ref (3), chips |
 
-**2 stars: 41%**
+**2 stars: 42%**
 
 Map 9 of 31, Items 5 of 8, Missions 0 of 5, Manual 4 of 14, Chat 1 of 3
 
