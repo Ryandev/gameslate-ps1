@@ -120,27 +120,15 @@ const setOf = (id: SotnHowToId): Partial<ReferenceEntry> => {
     return set ? { pad: 'ps', ...set[1] } : {};
 };
 
-/** A move waits for all it needs, and a form's spell for its cast, when the game lists its motion (mabelguide#540). */
-function howToRow({ cast, ...row }: SotnHowToRow): ReferenceRow {
-    const held = [...(row.needs ?? []).map(has), ...(cast ? [{ flag: cast }] : [])];
-    return held.length > 0 ? { ...row, revealWhen: { all: held } } : row;
-}
-
 /**
- * A button that does nothing until a relic is found says "?" (SOTN-122): a row in the place of each such
- * move while something it needs is missing. A row held back is off its button, and one with `needs` and no
- * reveal is told in full, so neither says it. Not for a spell's button, whose motion waits for the cast,
- * nor while Richter is played: no relic wakes a button of his.
+ * A move waits for all it needs, and a form's spell for its cast, when the game lists its motion (mabelguide#540).
+ * Mabel says "?" on a button whose move only waits for an item (SOTN-122); no relic wakes one while Richter is
+ * played, so then the row waits for more than its relic and nothing is said.
  */
-function buttonsThatWait(rows: readonly SotnHowToRow[]): ReferenceRow[] {
-    const awake = new Set(rows.filter(r => !r.needs).flatMap(r => [...(r.buttons ?? []), ...(r.with ?? [])]));
-    return rows.flatMap(({ needs, cast, buttons = [] }) => {
-        const asleep = buttons.filter(b => !awake.has(b));
-        if (!needs || cast || asleep.length === 0) return [];
-        const waits: Condition = { all: [{ not: { all: needs.map(has) } }, { not: { flag: 'isRichter' } }] };
-        const name = asleep.join(' or ');
-        return [{ label: `${name}: nothing yet`, short: '?', detail: `${name} takes something you haven’t found yet.`, buttons: asleep, needs, revealWhen: waits }];
-    });
+function howToRow({ cast, ...row }: SotnHowToRow): ReferenceRow {
+    const relics = row.needs?.length ? [...row.needs.map(has), { not: { flag: 'isRichter' } }] : [];
+    const held = [...relics, ...(cast ? [{ flag: cast }] : [])];
+    return held.length > 0 ? { ...row, revealWhen: { all: held } } : row;
 }
 
 export const SOTN_STORY_SECTION_ID = 'story_so_far';
@@ -169,7 +157,7 @@ export function manualSections(): ReferenceSection[] {
             id: `how_${h.id}`,
             title: h.title,
             ...(h.summary ? { summary: h.summary } : {}),
-            ...(h.rows ? { rows: [...h.rows.map(howToRow), ...buttonsThatWait(h.rows)] } : {}),
+            ...(h.rows ? { rows: h.rows.map(howToRow) } : {}),
             ...(h.notes ? { notes: [...h.notes] } : {}),
             ...setOf(h.id),
         };

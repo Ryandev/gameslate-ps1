@@ -418,7 +418,7 @@ describe('SOTN-45, SOTN-99: how to play gives the PlayStation’s buttons, every
         ['how_mist', 'R2', 'Into a wolf', ['relic_soul_of_wolf']],
     ];
     it('SOTN-99: those are all the moves that wait', () =>
-        expect(rows.filter(r => r.row.revealWhen && r.row.short !== '?').map(r => `${r.e.id}/${r.row.short ?? r.row.label}`).sort()).toEqual(
+        expect(rows.filter(r => r.row.revealWhen).map(r => `${r.e.id}/${r.row.short ?? r.row.label}`).sort()).toEqual(
             WAITS.map(([set, , text]) => `${set}/${text}`).sort(),
         ));
 
@@ -451,21 +451,27 @@ describe('SOTN-45, SOTN-99: how to play gives the PlayStation’s buttons, every
         ['how_mist', 'R1', ['relic_soul_of_bat']],
         ['how_mist', 'R2', ['relic_soul_of_wolf']],
     ];
-    it.each(ASLEEP)('SOTN-122: %s, %s says "?" and nothing more until its relic is found, then its move', (set, button, needs) => {
-        for (const level of [0, 1, 2] as const) {
-            for (const missing of needs) expect(texts(set, save(CAST, ALL_RELICS.filter(r => r !== missing)), button, level), missing).toEqual(['?']);
-            const found = texts(set, save(CAST, ALL_RELICS), button, level);
-            expect(found).toHaveLength(1);
-            expect(found).not.toContain('?');
+    /* Mabel's own "?" (PADREF-100 to 103): a row waits for its items alone when, with them held, it is met */
+    const waitsForItemsAlone = (row: ReferenceRow, s: GameState) =>
+        rowView(row, s) === 'withheld' && rowView(row, { ...s, inventory: save({}, ALL_RELICS).inventory }) === 'shown';
+
+    it.each(ASLEEP)('SOTN-122: %s, %s has no move until its relic is found, only one that waits for it, then its move', (set, button, needs) => {
+        for (const missing of needs) {
+            const s = save(CAST, ALL_RELICS.filter(r => r !== missing));
+            expect(texts(set, s, button), missing).toEqual([]);
+            const waiting = rows.filter(r => r.e.id === set && r.row.buttons?.includes(button) && waitsForItemsAlone(r.row, s));
+            expect(waiting.map(r => r.row.needs?.includes(missing)), missing).toEqual([true]);
         }
+        expect(texts(set, save(CAST, ALL_RELICS), button)).toHaveLength(1);
     });
-    it('SOTN-122: those are all the buttons that wait, no "?" names what it waits for, and none shows while Richter is played', () => {
-        const waiting = rows.filter(r => r.row.short === '?');
-        expect(waiting.flatMap(r => (r.row.buttons ?? []).map(b => `${r.e.id}/${b}`)).sort()).toEqual(ASLEEP.map(([set, b]) => `${set}/${b}`).sort());
-        for (const { row, at } of waiting) {
-            expect(SOTN_RELICS.filter(r => row.detail.includes(r.label)).map(r => r.id), at).toEqual([]);
-            expect(rowView(row, save({ isRichter: true })), at).toBe('withheld');
-        }
+    it('SOTN-122: the pack writes no "?" of its own, and no move waits for a relic while Richter is played', () => {
+        expect(rows.filter(r => r.row.short === '?' || r.row.label === '?').map(r => r.at)).toEqual([]);
+        const relicMoves = rows.filter(r => r.row.needs?.length && r.row.revealWhen);
+        expect(relicMoves.length).toBe(WAITS.length);
+        const richter = save({ ...CAST, isRichter: true });
+        expect(relicMoves.filter(r => waitsForItemsAlone(r.row, richter)).map(r => r.at)).toEqual([]);
+        /* and it is Richter alone that stops them */
+        expect(relicMoves.filter(r => !waitsForItemsAlone(r.row, save({ ...CAST, isRichter: false }))).map(r => r.at)).toEqual([]);
     });
 
     it('SOTN-99: the words shown with a set name no relic but its own form’s', () => {
