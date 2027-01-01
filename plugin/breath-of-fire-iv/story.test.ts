@@ -5,7 +5,8 @@ import { BOF4_ALL_GROUPS } from './evidence.js';
 import { BOF4_PEOPLE } from './names.js';
 import { BOF4_MASTER_MISSIONS, BOF4_MASTERS, BOF4_SHAPES, BOF4_SHAPES_SET, bof4GaveCounter, bof4ShapeFlag } from './masters.js';
 import { BOF4_CHESTS_SET } from './treasure.js';
-import { BOF4_LAST_CHANCES, BOF4_LAST_CHANCE_MISSIONS, BOF4_SIDE_SECTION } from './on-the-side.js';
+import { BOF4_LAST_CHANCES, BOF4_LAST_CHANCE_MISSIONS, BOF4_MIST_MARK, BOF4_MIST_MISSION, BOF4_SIDE_SECTION } from './on-the-side.js';
+import { BOF4_MARKS_SET } from './marks.js';
 import { bof4Pack } from './pack.js';
 import { BOF4_PLACES } from './places.js';
 import { readBof4Raw } from './raw.js';
@@ -151,6 +152,16 @@ describe('Breath of Fire IV’s Ref', () => {
             expect([at(shut), at(shut, all)], id).toEqual([[true, false, true], [true, true, false]]);
             for (const one of all) expect(at(shut, all.filter(c => c !== one)), `${id} but ${one}`).toEqual([true, false, true]);
         }
+    });
+
+    it('BOF4-34: has the one fight that can be passed by as a side quest, from when one can go there, ticked by the game’s own mark', () => {
+        const [won, over] = [BOF4_MIST_MARK, upTo('to_chedo')];
+        const is = (state: GameState) => [BOF4_MIST_MISSION.revealWhen, BOF4_MIST_MISSION.done].map(when => when && evaluate(when, state) === 'met');
+        expect(catalogue.missions).toContain(BOF4_MIST_MISSION);
+        expect([is(upTo('chek_again')), is(upTo('new_friend')), is(over)]).toEqual([[false, false], [true, false], [true, false]]);
+        const marks = [...(over.flagSets?.[BOF4_MARKS_SET] ?? [])];
+        marks[won[0] * 4 + (won[1] >> 3)] = 1 << (won[1] & 7);
+        expect(is({ ...over, flagSets: { ...over.flagSets, [BOF4_MARKS_SET]: marks } })).toEqual([true, true]);
     });
 
     it('BOF4-17: tells of the stalls that go while there is time to go to them, and nowhere else', () => {

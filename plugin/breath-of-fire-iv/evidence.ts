@@ -11,12 +11,16 @@ export const BOF4_EVIDENCE_GROUPS = [
     'party',
     /* Their level and what they wear */
     'gear',
+    /* How far each is from the next level */
+    'next',
     'zenny',
     'playtime',
     /* The lists of what is held */
     'items',
     /* Which things were ever held */
     'had',
+    /* The magic each one knows */
+    'magic',
     /* The story's marks */
     'marks',
     /* Which chests are opened and which hidden things are found */
@@ -25,6 +29,8 @@ export const BOF4_EVIDENCE_GROUPS = [
     'masters',
     /* Which kinds of enemy were beaten */
     'kinds',
+    /* Those who are fought, with their health */
+    'foes',
     /* The shapes one can change into */
     'shapes',
 ] as const;

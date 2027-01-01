@@ -26,8 +26,11 @@
     "zenny",
     "playtimeMs"
   ],
-  "icons": "none",
+  "icons": "rom",
   "reference": [
+    "before",
+    "so_far",
+    "who",
     "on_the_side",
     "how_to_play",
     "enemies"
@@ -49,7 +52,8 @@
       "seen": "Seen in the app, on a phone and an iPad, on states from the runs and on ones made for it."
     },
     "map.hybrid": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Seen in the app: the lines lie on the edges of the paths and the buildings."
     },
     "map.tilt3d": {
       "state": "na"
@@ -94,22 +98,27 @@
       "state": "no"
     },
     "map.enemies": {
-      "state": "na"
+      "state": "yes",
+      "seen": "A test: “has those still up in a fight round the player, by name, with their health and the card of their kind”."
     },
     "map.enemyPictures": {
-      "state": "na"
+      "state": "partial",
+      "note": "154 of 172. The others are models, with no drawing on the disc: the README names them."
     },
     "map.enemyHealthBars": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A test: “has those still up in a fight round the player, by name, with their health and the card of their kind”."
     },
     "map.enemyTips": {
-      "state": "no"
+      "state": "partial",
+      "note": "Its weaknesses; how to beat it isn't said."
     },
     "map.bosses": {
       "state": "no"
     },
     "map.bossTips": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A test holds how each fight of the story is won to what the disc says harms its enemies."
     },
     "map.people": {
       "state": "no"
@@ -138,7 +147,8 @@
       "seen": "A chest and a hidden thing each cleared as they were taken, near the end of the game."
     },
     "map.nextMarked": {
-      "state": "no"
+      "state": "partial",
+      "note": "37 of the 130 steps: those that end at one spot. The others end in a scene, and have their place in words."
     },
     "map.routes": {
       "state": "no"
@@ -161,7 +171,7 @@
     },
     "items.level": {
       "state": "yes",
-      "seen": "Compared with the game’s own screens on runs from a new game and from shared saves, early, midway and near the end."
+      "seen": "Level and what the next takes, compared with the game’s own screens on runs from shared saves."
     },
     "items.gamePictures": {
       "state": "partial",
@@ -186,15 +196,16 @@
       "note": "The story’s chapters, each ticked as you go. No whole story was played beside it yet."
     },
     "missions.walkthrough": {
-      "state": "partial",
-      "note": "The whole story, 130 steps. When a step ends comes from the disc’s own scripts; no whole story was played beside it yet."
+      "state": "yes",
+      "seen": "Seen in the app on a phone and an iPad, on states made from shared saves. Not yet played through beside it."
     },
     "missions.side": {
       "state": "partial",
       "note": "The eleven masters, with how far you are. Other side trips are in Ref and don’t tick."
     },
     "missions.optionalBosses": {
-      "state": "no"
+      "state": "yes",
+      "seen": "The one fight on the disc that the story passes by: a test ticks it by the game’s own mark."
     },
     "missions.requirements": {
       "state": "partial",
@@ -205,7 +216,8 @@
       "note": "The six dragon shapes, under Journey in Items. Fish and faeries aren’t listed."
     },
     "missions.showOnMap": {
-      "state": "no"
+      "state": "partial",
+      "note": "37 of the 130 steps. The masters’ side quests don’t open the Map."
     },
     "missions.timeline": {
       "state": "na"
@@ -219,41 +231,47 @@
       "seen": "Seen in the app, on a phone and an iPad, on states from the runs and on ones made for it."
     },
     "ref.onScreen": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A picture of a fight, drawn for Mabel, with a note on each of its six parts."
     },
     "ref.howToPlay": {
       "state": "yes",
       "seen": "Seen in the app, on a phone and an iPad, on states from the runs and on ones made for it."
     },
     "ref.moves": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A test holds that every spell and skill on the disc says what it does."
     },
     "ref.moveButtons": {
       "state": "no"
     },
     "ref.enemies": {
-      "state": "partial",
-      "note": "Built from the disc and held to thirteen saves; not looked at in the app yet."
+      "state": "yes",
+      "seen": "172 kinds, from the disc, seen in the app on a phone and an iPad."
     },
     "ref.enemyPictures": {
-      "state": "no"
+      "state": "partial",
+      "note": "154 of 172. The others are models, with no drawing on the disc: the README names them."
     },
     "ref.enemyWeaknesses": {
-      "state": "partial",
-      "note": "Read from the disc; no blow was counted beside it, and it was not looked at in the app yet."
+      "state": "yes",
+      "seen": "From the disc, seen in the app on a phone and an iPad."
     },
     "ref.enemyFilters": {
-      "state": "partial",
-      "note": "Read from the disc; no blow was counted beside it, and it was not looked at in the app yet."
+      "state": "yes",
+      "seen": "By weakness, and the bosses alone, seen in the app."
     },
     "ref.storySoFar": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A test goes through the story: each chapter is told once its last step is over."
     },
     "ref.backstory": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A test holds that nothing in it is told before the game tells it."
     },
     "ref.people": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Fifteen people, each with the face the game gives them, once their name is told. All but two are held to who talks with them. Tests: “is there for everybody in Who is who and for nobody else, and each page names one” and, on the disc, “are each of somebody else”."
     },
     "ref.fillsInAsYouPlay": {
       "state": "yes",
@@ -264,11 +282,12 @@
       "seen": "What the chat is told was read on the runs: the place, who leads, the zenny and that a fight is on."
     },
     "chat.suggestions": {
-      "state": "partial",
-      "note": "Four questions to start from."
+      "state": "yes",
+      "seen": "Four questions, one for a fight and one for the masters, seen in the app."
     },
     "chat.hints": {
-      "state": "no"
+      "state": "yes",
+      "seen": "A test goes through all 130 steps: each has three hints, and only its own answer."
     }
   },
   "pictures": [],
@@ -276,8 +295,6 @@
     "map.tilt3d": "Each place is drawn flat, seen from above",
     "map.heightShading": "Each place is drawn flat, with its height painted in",
     "map.rivals": "Nobody races you",
-    "map.enemies": "Nearly every enemy is met at random, and is not there to see before the fight",
-    "map.enemyPictures": "Nearly every enemy is met at random, and is not there to see before the fight",
     "missions.timeline": "Nothing in the game happens at a set time"
   }
 }

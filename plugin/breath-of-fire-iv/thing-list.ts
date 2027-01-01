@@ -53,26 +53,26 @@ export interface Bof4ThingFacts {
     readonly price: number;
 }
 
-/** In this step the last of the party says who they are; the game has somebody along only after (things.disc.test.ts). Who can wear a thing is told from then on, and words that name one of them: any sooner would name somebody. */
-const EVERYBODY_MET = 'dragons_word';
+/** By the end of this step the last of the party has come along. Who can wear a thing is told from then on, and words that name one of them: any sooner would tell who comes. */
+const EVERYBODY_ALONG = 'chek_again';
 
 export const bof4Had = ({ list, item }: Pick<Bof4ThingId, 'list' | 'item'>): Condition => {
     const index = list * BOF4_HAD_PER_LIST + item;
     return { bit: { set: BOF4_HAD_SET, index: index >> 3, mask: 1 << (index & 7) } };
 };
-/** The step by whose end each has come along for certain; none for the one the game begins with. Till then only what the present party wears counts. */
-const ALONG_BY: readonly (string | null)[] = ['ledge', null, 'mist', 'castle_gate', 'wait_there', 'mist', 'burning'];
+/** The step by whose end each has come along for certain, by the numbers of BOF4_PEOPLE; none for the one the game begins with. Till then only what the present party wears counts. */
+export const BOF4_ALONG_BY: readonly (string | null)[] = ['ledge', null, 'mist', 'castle_gate', 'chek_again', 'mist', 'burning'];
+export const bof4Along = <Person extends { readonly who: number }>(everybody: readonly Person[], marks: Bof4Raw['marks']): Person[] => everybody.filter(({ who }) => {
+    const by = BOF4_ALONG_BY[who];
+    return by === null || (by !== undefined && bof4IsSet(marks, bof4StepNamed(by).mark));
+});
 /**
  * The game's own marks, and what is held or worn now: what somebody comes with, or puts on in the shop, has no mark. While others are
  * played, the rest go on wearing theirs and what they hold lies beside, so both count; what somebody not met yet will bring doesn't.
  */
 export function bof4EverHad({ had, held, laidBy, party, everybody, marks }: Pick<Bof4Raw, 'had' | 'held' | 'laidBy' | 'party' | 'everybody' | 'marks'>): number[] {
     const all = [...had];
-    const along = everybody.filter(({ who }) => {
-        const by = ALONG_BY[who];
-        return by === null || (by !== undefined && bof4IsSet(marks, bof4StepNamed(by).mark));
-    });
-    const worn = [...party, ...along].flatMap(({ weapon, armor, other }) => [weapon, armor, other].map((item, i) => ({ list: i + 1, item })));
+    const worn = [...party, ...bof4Along(everybody, marks)].flatMap(({ weapon, armor, other }) => [weapon, armor, other].map((item, i) => ({ list: i + 1, item })));
     for (const { list, item } of [...held, ...laidBy, ...worn]) {
         const index = list * BOF4_HAD_PER_LIST + item;
         const byte = all[index >> 3];
@@ -92,8 +92,8 @@ const THE_OTHER: string = BOF4_PEOPLE[6];
 const COMPANIONS = BOF4_PEOPLE.length - 1;
 /** Whom the game begins with. */
 const THE_FIRST: string = BOF4_PEOPLE[1];
-/** Whom the game's words of a thing can name, and the step by whose end they are met. */
-const NAMED_FROM: ReadonlyMap<string, string> = new Map([...BOF4_PEOPLE.filter(who => who !== THE_FIRST).map(who => [who, EVERYBODY_MET] as const), ['Mami', 'nursed']]);
+/** Whom the game's words of a thing can name, and the step from whose end on they may. */
+const NAMED_FROM: ReadonlyMap<string, string> = new Map([...BOF4_PEOPLE.filter(who => who !== THE_FIRST).map(who => [who, EVERYBODY_ALONG] as const), ['Mami', 'nursed']]);
 const isNamed = (words: string, who: string): boolean => new RegExp(`\\b${who}\\b`, 'i').test(words);
 
 const placeOf = (file: string): Bof4Place | undefined => BOF4_PLACES.find(p => p.files.includes(file));
@@ -118,11 +118,22 @@ interface Known {
     readonly isGated: boolean;
 }
 /** Whose going away is for good, by the story: their row says so while it lasts. */
-function whenThere(there: Condition): { readonly turn: number; readonly closes: boolean } {
+function whenThere(there: Condition): { readonly turn: number; readonly closes: boolean; readonly isThere: readonly boolean[] } {
     const isThere = storyStates().map(state => evaluate(there, state) === 'met');
     const turn = isThere.indexOf(true);
     /* a mark that ends no step isn't in the states: one that waits for it comes last, and is told live all the same */
-    return { turn: turn < 0 ? isThere.length : turn, closes: turn >= 0 && isThere.at(-1) === false };
+    return { turn: turn < 0 ? isThere.length : turn, closes: turn >= 0 && isThere.at(-1) === false, isThere };
+}
+/** A place's name without the time: the game has another file for the same shop later in the story. */
+const everNamed = (name: string): string => name.replace(/ \(.*\)$/, '');
+/** Whether the shop goes on under another of the game's files once this one shuts. */
+function goesOn(first: Bof4WayTo, name: string, isThere: readonly boolean[], ways: readonly Bof4WayTo[]): boolean {
+    const last = isThere.lastIndexOf(true);
+    return ways.some(({ at, how, goneWhen }) => {
+        const [place, been] = [placeOf(at), bof4BeenOn(at)];
+        if (at === first.at || how !== first.how || !place || !been || everNamed(place.name) !== everNamed(name)) return false;
+        return whenThere(goneWhen ? { all: [been, { not: goneWhen }] } : been).isThere.lastIndexOf(true) > last;
+    });
 }
 /** Two that trade in one shop, one after the other, are one way. */
 function knownWays(ways: readonly Bof4WayTo[], price: number): Known[] {
@@ -135,9 +146,10 @@ function knownWays(ways: readonly Bof4WayTo[], price: number): Known[] {
         const gates = same.flatMap(({ goneWhen }) => (goneWhen ? [goneWhen] : []));
         const isGated = gates.length === same.length;
         const there: Condition = isGated ? { all: [been, { not: { all: gates } }] } : been;
-        const { turn, closes } = isGated ? whenThere(there) : { turn: Math.ceil(visit) + 1, closes: false };
+        const { turn, closes, isThere } = isGated ? whenThere(there) : { turn: Math.ceil(visit) + 1, closes: false, isThere: [] };
+        const isLast = closes && !goesOn(first, place.name, isThere, ways);
         const elsewhere = ways.some(w => placeOf(w.at) !== place) ? '. Elsewhere too' : '';
-        return [{ how: first.how, where: `${place.name}, ${said(first.how, price)}${closes ? ', until the story goes on' : ''}${elsewhere}`, there, turn, isGated }];
+        return [{ how: first.how, where: `${place.name}, ${said(first.how, price)}${isLast ? ', until the story goes on' : ''}${elsewhere}`, there, turn, isGated }];
     });
 }
 /**
@@ -162,7 +174,7 @@ function namesOf({ words, wearers }: Bof4ThingFacts): { readonly always: Facts; 
         always: step === undefined ? reward : {},
         later: [
             ...(step === undefined || Object.keys(reward).length === 0 ? [] : [{ step, facts: reward }]),
-            ...(known.length === 0 || known.length === COMPANIONS ? [] : [{ step: EVERYBODY_MET, facts: { needs: known.map(who => [who]) } }]),
+            ...(known.length === 0 || known.length === COMPANIONS ? [] : [{ step: EVERYBODY_ALONG, facts: { needs: known.map(who => [who]) } }]),
         ].sort((a, b) => turnOfStep(a.step) - turnOfStep(b.step)),
     };
 }

@@ -143,7 +143,7 @@ describe('BOF4-26: where a thing is, once the story has been there', () => {
         const at = rowsOf(PLAIN, [{ ...herb, how: 'chest', at: ROAD }]);
         expect(EVERY_TIME.flatMap(steps => at(after(steps))).filter(row => row.where !== undefined)).toEqual([]);
     });
-    it('says who can wear it once everybody is met, never the other traveller, and nothing where all can', () => {
+    it('says who can wear it once everybody has come along, never the other traveller, and nothing where all can', () => {
         const wearers = (names: readonly string[]) => {
             const at = rowsOf({ ...PLAIN, wearers: names }, []);
             return [...new Set(EVERY_TIME.map(steps => at(after(steps))[0]?.needs?.flat().join()))];
@@ -151,11 +151,11 @@ describe('BOF4-26: where a thing is, once the story has been there', () => {
         expect(wearers(['Ryu', 'Scias', 'Fou-Lu'])).toEqual([undefined, 'Ryu,Scias']);
         expect(wearers(['Fou-Lu'])).toEqual([undefined]);
         expect(wearers(['Ryu', 'Nina', 'Cray', 'Scias', 'Ursula', 'Ershin', 'Fou-Lu'])).toEqual([undefined]);
-        const met = BOF4_STEPS.findIndex(step => step.id === 'step_dragons_word') + 1;
+        const met = BOF4_STEPS.findIndex(step => step.id === 'step_chek_again') + 1;
         const at = rowsOf({ ...PLAIN, wearers: ['Ursula'] }, []);
         expect([at(after(met - 1))[0]?.needs, at(after(met))[0]?.needs]).toEqual([undefined, [['Ursula']]]);
     });
-    it('holds back words that name somebody till everybody is met, but for the one the game begins with, and tells none that name the other traveller', () => {
+    it('holds back words that name somebody till everybody has come along, but for the one the game begins with, and tells none that name the other traveller', () => {
         const said = (words: string) => {
             const at = rowsOf({ ...PLAIN, words }, []);
             return [...new Set(EVERY_TIME.map(steps => at(after(steps))[0]?.reward))];
@@ -183,12 +183,12 @@ describe('BOF4-25: what was ever held', () => {
         expect(bof4HadCount(had([ITEM, 0], [ITEM, 1], [WEAPON, 0], [WEAPON, noName], [OTHER, 1]))).toBe(2);
     });
     it('is what is held and worn now too, which the game marks later or never, and not what the story gives', () => {
-        const worn = { who: 0, level: 1, experience: 0, hp: 1, maxHp: 1, ap: 1, maxAp: 1, weapon: 3, armor: 0, other: 9 };
+        const worn = { who: 0, level: 1, experience: 0, hp: 1, maxHp: 1, ap: 1, maxAp: 1, weapon: 3, armor: 0, other: 9, magic: [], toNext: null };
         const all = bof4EverHad({ had: had([ITEM, 5]), held: [{ list: ITEM, item: 2, count: 1 }, { list: 4, item: 3, count: 1 }], laidBy: [], party: [worn], everybody: [], marks: [] });
         expect(all).toEqual(had([ITEM, 5], [ITEM, 2], [WEAPON, 3], [ARMOR, 0], [OTHER, 9]));
     });
     it('is what the others wear and what lies in their bag too, while somebody else is played, but nothing of whom nobody has met', () => {
-        const everybody = Array.from({ length: 7 }, (_, who) => ({ who, level: 1, experience: 0, hp: 1, maxHp: 1, ap: 1, maxAp: 1, weapon: 10 + who, armor: 0, other: 0 }));
+        const everybody = Array.from({ length: 7 }, (_, who) => ({ who, level: 1, experience: 0, hp: 1, maxHp: 1, ap: 1, maxAp: 1, weapon: 10 + who, armor: 0, other: 0, magic: [], toNext: null }));
         const during = (steps: number) => {
             const marks = after(steps).flagSets?.[BOF4_MARKS_SET];
             const all = bof4EverHad({ had: had(), held: [], laidBy: [{ list: OTHER, item: 80, count: 1 }], party: everybody.slice(6), everybody, marks: Array.isArray(marks) ? marks : [] });
@@ -201,8 +201,8 @@ describe('BOF4-25: what was ever held', () => {
         expect(during(turnAfter('mist'))).toEqual([0, 1, 2, 5, 6]);
         expect(during(turnAfter('castle_gate') - 1)).toEqual([0, 1, 2, 5, 6]);
         expect(during(turnAfter('castle_gate'))).toEqual([0, 1, 2, 3, 5, 6]);
-        expect(during(turnAfter('wait_there') - 1)).toEqual([0, 1, 2, 3, 5, 6]);
-        expect(during(turnAfter('wait_there'))).toEqual([0, 1, 2, 3, 4, 5, 6]);
+        expect(during(turnAfter('chek_again') - 1)).toEqual([0, 1, 2, 3, 5, 6]);
+        expect(during(turnAfter('chek_again'))).toEqual([0, 1, 2, 3, 4, 5, 6]);
     });
     it('ticks each row by its own mark, in the order of the lists of what is held', () => {
         const [built] = bof4ThingList(() => PLAIN, []);

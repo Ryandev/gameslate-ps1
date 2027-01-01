@@ -3,14 +3,16 @@ import { psxTheme } from '../psx-theme.js';
 import { BOF4_SAVE } from './addresses.js';
 import { BOF4_FOES_FILE, BOF4_FOES_REFERENCE, BOF4_KINDS_SET } from './foe-notes.js';
 import { BOF4_HOW_TO } from './how-to.js';
+import { BOF4_MANUAL, BOF4_MANUAL_SECTIONS } from './manual.js';
 import { BOF4_MASTER_COUNTERS, BOF4_MASTER_MISSIONS, BOF4_MASTER_SECTIONS, BOF4_SHAPES, BOF4_SHAPES_COUNTER, BOF4_SHAPES_SET } from './masters.js';
 import { BOF4_PEOPLE } from './names.js';
-import { BOF4_LAST_CHANCE_MISSIONS, BOF4_SIDE_SECTION } from './on-the-side.js';
+import { BOF4_LAST_CHANCE_MISSIONS, BOF4_MIST_MISSION, BOF4_SIDE_SECTION } from './on-the-side.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { BOF4_ELSEWHERE_ID, BOF4_GAME_ID, BOF4_MENUS_ID, BOF4_PLACES, BOF4_WORLD } from './places.js';
 import { BOF4_PERSON_KEYS, bof4PersonCounter } from './source.js';
 import { BOF4_WALKTHROUGH, bof4Over } from './story.js';
 import { BOF4_MARKS_SET } from './marks.js';
+import { BOF4_KNOWN_COUNTER, BOF4_KNOWN_COUNTERS, BOF4_KNOWN_SET, BOF4_SKILLS_SET } from './skill-list.js';
 import { BOF4_HAD_COUNTER, BOF4_HAD_COUNTERS, BOF4_HAD_SET, BOF4_THINGS_SET } from './thing-list.js';
 import { BOF4_CATALOGUE_ITEMS, BOF4_HELD_COUNTERS, BOF4_SAFE_TO_NAME, BOF4_THING_GRIDS, bof4WornNames } from './things.js';
 import { BOF4_CHESTS_SET, BOF4_FINDS_SET } from './treasure.js';
@@ -30,7 +32,7 @@ const PARTY: Catalogue['inventoryLayouts'] = SLOTS.map(({ slot, place }) => ({
 }));
 
 type PersonKey = (typeof BOF4_PERSON_KEYS)[number];
-const LABELS: Readonly<Record<PersonKey, string>> = { who: 'Name', level: 'Level', hp: 'HP', maxHp: 'Max HP', ap: 'AP', maxAp: 'Max AP', weapon: 'Weapon', armor: 'Armor', other: 'Accessory' };
+const LABELS: Readonly<Record<PersonKey, string>> = { who: 'Name', level: 'Level', toNext: 'To next level', hp: 'HP', maxHp: 'Max HP', ap: 'AP', maxAp: 'Max AP', weapon: 'Weapon', armor: 'Armor', other: 'Accessory' };
 const NAMED: Readonly<Partial<Record<PersonKey, Record<string, string>>>> = { who, weapon: bof4WornNames('weapon'), armor: bof4WornNames('armor'), other: bof4WornNames('other') };
 const OF: Readonly<Partial<Record<PersonKey, PersonKey>>> = { hp: 'maxHp', ap: 'maxAp' };
 const memberCounters = ({ slot }: { readonly slot: number }): Catalogue['counters'] => BOF4_PERSON_KEYS.map(key => {
@@ -52,21 +54,23 @@ const catalogue: Catalogue = {
         { id: 'playtimeMs', label: 'Time', format: 'playtime' },
         ...BOF4_HELD_COUNTERS,
         ...BOF4_HAD_COUNTERS,
+        ...BOF4_KNOWN_COUNTERS,
         ...BOF4_MASTER_COUNTERS,
         { id: BOF4_SHAPES_COUNTER, label: 'Dragon shapes', max: BOF4_SHAPES.length },
     ],
-    flagSets: [BOF4_MARKS_SET, BOF4_CHESTS_SET, BOF4_FINDS_SET, BOF4_HAD_SET, BOF4_KINDS_SET],
+    flagSets: [BOF4_MARKS_SET, BOF4_CHESTS_SET, BOF4_FINDS_SET, BOF4_HAD_SET, BOF4_KNOWN_SET, BOF4_KINDS_SET],
     counterRow: [{ kind: 'count', counter: 'zenny' }],
     inventoryLayouts: [
         ...PARTY,
-        { kind: 'counters', id: 'journey', title: 'Journey', counters: ['playtimeMs', BOF4_HAD_COUNTER, BOF4_SHAPES_COUNTER], hideMissing: true },
+        { kind: 'counters', id: 'journey', title: 'Journey', counters: ['playtimeMs', BOF4_HAD_COUNTER, BOF4_KNOWN_COUNTER, BOF4_SHAPES_COUNTER], hideMissing: true },
         ...BOF4_THING_GRIDS,
     ],
-    collectibles: [BOF4_SHAPES_SET, BOF4_THINGS_SET],
-    missions: [...BOF4_LAST_CHANCE_MISSIONS, ...BOF4_MASTER_MISSIONS],
+    collectibles: [BOF4_SHAPES_SET, BOF4_THINGS_SET, BOF4_SKILLS_SET],
+    missions: [...BOF4_LAST_CHANCE_MISSIONS, BOF4_MIST_MISSION, ...BOF4_MASTER_MISSIONS],
     missionSections: BOF4_MASTER_SECTIONS,
     walkthrough: BOF4_WALKTHROUGH,
-    reference: [BOF4_SIDE_SECTION, BOF4_HOW_TO],
+    reference: [...BOF4_MANUAL_SECTIONS, BOF4_SIDE_SECTION, BOF4_HOW_TO],
+    manual: BOF4_MANUAL,
     actorNotes: { file: BOF4_FOES_FILE, reference: BOF4_FOES_REFERENCE },
     pinRules: [],
     chips: [{

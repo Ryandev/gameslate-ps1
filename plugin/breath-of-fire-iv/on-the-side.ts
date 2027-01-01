@@ -1,4 +1,5 @@
 import type { Catalogue, Condition, ReferenceSection } from '@mabelguide/sdk';
+import { bof4MarkSet, type Bof4Mark } from './marks.js';
 import { bof4Over } from './story.js';
 import { BOF4_CHESTS_SET } from './treasure.js';
 
@@ -6,6 +7,18 @@ import { BOF4_CHESTS_SET } from './treasure.js';
  * What the story doesn't ask for: treasure and trips, and what is there only for a time. Each is told once the story has been
  * where it is, and what goes away is told while it is still there. The masters are side quests (masters.ts).
  */
+const MIST = {
+    title: 'What still lives in the mist',
+    text: 'The closed part of Chamba can be entered again. What waits at the bottom now is far stronger than before, and weak to magic.',
+    from: bof4Over('new_friend'),
+} as const;
+/** The game's own mark of the one fight that can be passed by: it is set as the fight begins, and only who wins it can save afterwards. */
+export const BOF4_MIST_MARK: Bof4Mark = [42, 159];
+/** That fight as a side quest: Ref tells of it among the trips too. */
+export const BOF4_MIST_MISSION: Catalogue['missions'][number] = {
+    id: 'mist_again', title: MIST.title, where: 'N.Chamba', detail: MIST.text, group: 'side', section: 'A fight to look for', revealWhen: MIST.from, availableWhen: MIST.from, done: bof4MarkSet(BOF4_MIST_MARK),
+};
+
 /** Treasure and trips the story doesn't lead to, each told once it can be had. */
 export const BOF4_SIDE_SECTION: ReferenceSection = {
     id: 'on_the_side',
@@ -59,9 +72,9 @@ export const BOF4_SIDE_SECTION: ReferenceSection = {
         },
         {
             id: 'side_angler',
-            title: 'What still lives in the mist',
-            revealWhen: bof4Over('new_friend'),
-            notes: ['The closed part of Chamba can be entered again. What waits at the bottom now is far stronger than before, and weak to magic.'],
+            title: MIST.title,
+            revealWhen: MIST.from,
+            notes: [MIST.text],
         },
     ],
 };

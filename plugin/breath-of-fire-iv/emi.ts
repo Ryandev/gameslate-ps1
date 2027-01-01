@@ -16,32 +16,34 @@ export interface EmiPart {
     readonly bytes: Uint8Array;
 }
 
-/** The one part of a file that goes to an address, or null: only it and the table are read. */
-export function readEmiPart(name: string, read: (sector: number, bytes: number) => Uint8Array, to: number): Uint8Array | null {
-    const table = read(0, SECTOR);
+interface EmiRow extends Pick<EmiPart, 'to' | 'isPicture'> {
+    readonly size: number;
+}
+function rowsOf(name: string, table: Uint8Array): EmiRow[] {
     guard(new Bytes(table).toString('latin1', MARK_AT, MARK_AT + MARK.length) === MARK, () => `${name} isn't a container`);
     const view = new DataView(table.buffer, table.byteOffset, table.byteLength);
-    let sector = 1;
-    for (let i = 0; i < view.getUint32(0, true); i++) {
+    return Array.from({ length: view.getUint32(0, true) }, (_, i) => {
         const row = TABLE_AT + i * ROW_BYTES;
-        const size = view.getUint32(row, true);
-        if (view.getUint32(row + 4, true) === to) return read(sector, size);
-        sector += Math.ceil(size / SECTOR);
-    }
-    return null;
+        return { size: view.getUint32(row, true), to: view.getUint32(row + 4, true), isPicture: view.getUint16(row + 12, true) === PICTURE };
+    });
+}
+
+/** The parts of a file that are wanted: only they and the table are read. */
+export function readEmiSome(name: string, read: (sector: number, bytes: number) => Uint8Array, isWanted: (part: Pick<EmiPart, 'to' | 'isPicture'>) => boolean): EmiPart[] {
+    let next = 1;
+    return rowsOf(name, read(0, SECTOR)).flatMap(({ size, to, isPicture }) => {
+        const sector = next;
+        next += Math.ceil(size / SECTOR);
+        return isWanted({ to, isPicture }) ? [{ to, isPicture, bytes: read(sector, size) }] : [];
+    });
 }
 
 export function readEmi(name: string, file: Uint8Array): EmiPart[] {
-    guard(new Bytes(file).toString('latin1', MARK_AT, MARK_AT + MARK.length) === MARK, () => `${name} isn't a container`);
-    const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
-    const parts: EmiPart[] = [];
-    let at = SECTOR;
-    for (let i = 0; i < view.getUint32(0, true); i++) {
-        const row = TABLE_AT + i * ROW_BYTES;
-        const size = view.getUint32(row, true);
+    let next = SECTOR;
+    return rowsOf(name, file).map(({ size, to, isPicture }, i) => {
+        const at = next;
         guard(at + size <= file.length, () => `${name} ends inside its part ${i}`);
-        parts.push({ to: view.getUint32(row + 4, true), isPicture: view.getUint16(row + 12, true) === PICTURE, bytes: file.subarray(at, at + size) });
-        at += Math.ceil(size / SECTOR) * SECTOR;
-    }
-    return parts;
+        next += Math.ceil(size / SECTOR) * SECTOR;
+        return { to, isPicture, bytes: file.subarray(at, at + size) };
+    });
 }

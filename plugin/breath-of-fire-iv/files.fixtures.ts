@@ -1,6 +1,7 @@
 import { BOF4_STOCK } from './keepers.js';
 import { BOF4_GAME_PROGRAM, BOF4_HEADERS, BOF4_NAMES, BOF4_PARTS } from './addresses.js';
 import { BOF4_FIGHT_PART, BOF4_HARMS } from './foes.js';
+import { BOF4_LOOKS } from './looks.js';
 import { BOF4_LISTS } from './program.js';
 
 /* Made-up files in the disc's own layouts: nothing of the game's is here. */
@@ -212,23 +213,81 @@ export interface MadeUpFoe {
     readonly experience?: number;
     /** Its list, its number there, and the place of how often in the game's own table. */
     readonly drops?: readonly (readonly [list: number, item: number, often: number])[];
+    /** Its number among those who are drawn flat; without one it is a model. */
+    readonly look?: number;
     /** The game's number for each kind of harm, where it isn't the usual one. */
     readonly takes?: Readonly<Partial<Record<(typeof BOF4_HARMS)[number], number>>>;
 }
+/** Squares of 32 words: a pixel is a byte or half of one, by its place in the square, with its colour's number. */
+function squares(count: number, pixels: readonly { readonly x: number; readonly y: number; readonly colour: number; readonly isWide?: boolean }[]): Uint8Array {
+    const bytes = new Uint8Array(count * 2048);
+    for (const { x, y, colour, isWide = false } of pixels) {
+        const across = isWide ? 64 : 128;
+        const at = Math.floor(x / across) * 2048 + y * 64 + (isWide ? x % across : (x % across) >> 1);
+        bytes[at] = isWide ? colour : (bytes[at] ?? 0) | (colour << (x % 2 === 0 ? 0 : 4));
+    }
+    return bytes;
+}
+export const [RED, GREEN, BLUE] = [0x001f, 0x03e0, 0x7c00];
+/** Two who are drawn flat: 5 of two pieces with half a byte a pixel, whose first pose begins with its second frame, and 9 of one with a byte. */
+export function lookParts() {
+    const [table, poses, colours] = [new Writer(4 + 2 * 8), new Writer(0x100), new Writer(0x800)];
+    table.u32(0, 2);
+    [[5, 0, 3, 0, 7, 16], [9, 0, 16, 1, 7, 24]].forEach((row, i) => table.u8(4 + i * 8, ...row));
+    poses.u32(0, 8, 0x80);
+    /* the first pose, at 8 past the start: one step, for four pictures, of frame 1; then a frame of the wrong place, and the right one */
+    poses.u32(8, 4);
+    poses.u8(12, 0, 1, 4, 1);
+    poses.u16(16, 4, 12);
+    poses.u8(20, 1, 0, 0, 60, 0, 1, 1, 0);
+    poses.u8(28, 2, -2, -1, 0, 0, 4, 2, 0, 0, 0, 8, 0, 2, 2, 0);
+    poses.u32(0x80, 4);
+    poses.u8(0x84, 0, 1, 4, 0);
+    poses.u16(0x88, 2);
+    poses.u8(0x8a, 1, 0, 0, 0, 0, 2, 1, 0);
+    /* the fourth row's sixteen, and for the other the seventeenth's and on: a byte can name the twentieth */
+    colours.u16(3 * 32 + 2, RED, GREEN);
+    colours.u16(16 * 32 + 20 * 2, BLUE);
+    const [low, lowest] = [16, 24];
+    const sheet = squares(1, [
+        ...[0, 1, 2, 3].flatMap(x => [0, 1].map(y => ({ x, y: low + y, colour: 1 }))),
+        { x: 8, y: low, colour: 2 }, { x: 9, y: low, colour: 2 }, { x: 8, y: low + 1, colour: 2 },
+        { x: 0, y: lowest, colour: 20, isWide: true }, { x: 1, y: lowest, colour: 20, isWide: true },
+    ]);
+    return [
+        { to: BOF4_LOOKS.table, isPicture: false, bytes: table.bytes }, { to: BOF4_LOOKS.poses, isPicture: false, bytes: poses.bytes },
+        { to: BOF4_LOOKS.colours, isPicture: false, bytes: colours.bytes }, { to: 0x0e000100, isPicture: true, bytes: sheet },
+    ];
+}
+/** A sheet of faces, in the menu's place or in a talk's: one spot in each of `faces`, at its top left corner, of its row's own colour. */
+export function faceParts(where: 'menu' | 'talk', faces: readonly { readonly face: number; readonly colours: number; readonly is: number }[]) {
+    const [WIDE, TALL, ACROSS, LEFT, SQUARES] = [40, 48, 6, 8, 2];
+    const [sheetTop, rowsAt] = where === 'menu' ? [192, 0x80039e00] : [0, 0x80037c00];
+    const rows = new Writer(0x200);
+    const spots = faces.map(({ face, colours, is }) => {
+        rows.u16(colours * 32 + 2, is);
+        const [x, y] = [LEFT + (face % ACROSS) * WIDE, sheetTop + Math.floor(face / ACROSS) * TALL];
+        /* a sheet is two squares across */
+        return { x: (x % 256) + Math.floor(y / 32) * SQUARES * 128, y: y % 32, colour: 1 };
+    });
+    return [{ to: where === 'menu' ? 0x1a000200 : 0x1e080200, isPicture: true, bytes: squares(16, spots) }, { to: rowsAt, isPicture: false, bytes: rows.bytes }];
+}
+
 /** A fight's file. */
 export function fightBytes(foes: readonly MadeUpFoe[]): Uint8Array {
     const [FOES, FOE_BYTES, USUAL, USUAL_HOLY] = [0xa0, 0x108, 2, 5];
     const out = new Writer(FOES + 8 * FOE_BYTES);
-    foes.forEach(({ name, kind, hp, zenny = 0, experience = 0, drops = [], takes = {} }, i) => {
+    foes.forEach(({ name, kind, hp, look = 0xffff, zenny = 0, experience = 0, drops = [], takes = {} }, i) => {
         const at = FOES + i * FOE_BYTES;
         out.u8(at, ...new TextEncoder().encode(name));
         out.u16(at + 8, kind);
         out.u16(at + 0x10, zenny, experience);
         out.u32(at + 0x28, hp);
+        out.u16(at + 0xfe, look);
         drops.forEach(([list, item, often], nth) => out.u8(at + 0x38 + nth * 4, item, list, often));
         out.u8(at + 0xc0, ...BOF4_HARMS.map(harm => takes[harm] ?? (harm === 'Holy' ? USUAL_HOLY : USUAL)));
     });
-    return emi([{ to: 1, bytes: new Uint8Array(0x900) }, { to: BOF4_FIGHT_PART, bytes: out.bytes }]);
+    return emi([{ to: 1, bytes: new Uint8Array(0x900) }, { to: BOF4_FIGHT_PART, bytes: out.bytes }, ...lookParts()]);
 }
 
 const FILE_SECTORS = 0x1000;

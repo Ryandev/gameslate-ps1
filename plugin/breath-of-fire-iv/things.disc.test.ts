@@ -5,14 +5,17 @@ import { openRom, ROM, wholeGame } from './disc.fixtures.js';
 import { Bof4Disc } from './disc.js';
 import { BOF4_SAVE } from './addresses.js';
 import { BOF4_ALL_GROUPS } from './evidence.js';
+import { BOF4_FOES_ASSET } from './foe-notes.js';
 import { BOF4_PEOPLE } from './names.js';
 import { savesIn, SAVES } from './saves.fixtures.js';
 import { BOF4_SIGNS_ASSET } from './signs.js';
+import { BOF4_SKILLS_ASSET } from './skill-list.js';
 import { bof4State } from './source.js';
 import { BOF4_PLACES } from './places.js';
 import { BOF4_STEPS } from './story.js';
 import { bof4EverHad, bof4Had, bof4HadCount, BOF4_HAD_SET, BOF4_THINGS_ASSET, storyStates } from './thing-list.js';
 import { BOF4_THINGS } from './thing-rows.js';
+import { namedEarly, textsIn } from './told.fixtures.js';
 
 /** Words the game writes with a capital wherever they stand. */
 const WRITTEN_LARGE = new Set('Agility Agl Assist Causes Confuses Confusion Dead Def Defense Demons Drain Eruption Extra Fireblast Firewind Focus Frost Goo Has Heal Hits Jolt Might Mind Pillar Points Protect Pwr Scroll Sever Shops Skill Southern Storm Weaken Wgt Wis'.split(' '));
@@ -82,6 +85,13 @@ describe.runIf(ROM)('BOF4-25: the things, on the disc', () => {
         expect(at('raft', 'Scramasax')).toEqual([expect.stringMatching(/^Kyoin, for \d+ zenny in a shop, until the story goes on/)]);
         expect(at('sandflier', 'Scramasax')).toEqual([expect.not.stringContaining('Kyoin')]);
     }, wholeGame);
+    it('BOF4-26: names nobody of the party, as a wearer or in the game’s words, before they have come along; nor do the skills or the enemies', () => {
+        const disc = new Bof4Disc(openRom());
+        const texts = [BOF4_THINGS_ASSET, BOF4_SKILLS_ASSET, BOF4_FOES_ASSET].flatMap(part => buildBof4Part(part, disc).flatMap(out => (out.kind === 'notes' ? textsIn(JSON.parse(out.json), part) : [])));
+        expect(texts.length).toBeGreaterThan(3000);
+        expect(texts.filter(({ text }) => text === 'Ursula').length).toBeGreaterThan(20);
+        expect(namedEarly(texts)).toEqual([]);
+    }, wholeGame);
     it('BOF4-26: whoever is last to join is put in the party only by scenes after the one in which they say who they are', () => {
         const [LAST, REGISTER, LOOK_BACK] = [BOF4_PEOPLE.indexOf('Ursula'), 0x1f, 12];
         const disc = new Bof4Disc(openRom());
@@ -97,6 +107,25 @@ describe.runIf(ROM)('BOF4-25: the things, on the disc', () => {
         });
         /* the Plains after the meeting, the empty village, the way over the sea, and what follows it; Astana is the one that lies in ruins */
         expect(joins.sort()).toEqual(['D111', 'D145', 'D146', 'D155', 'E018', 'M013', 'M017', 'M055', 'S030', 'S036', 'S044']);
+    }, wholeGame);
+
+    it('BOF4-26: says that a shop has a thing for a time only where nobody sells it there later', () => {
+        const shopOf = (place: string, list: number, item: number): string => `${place.replace(/ \(.*\)$/, '')} ${list} ${item}`;
+        const timed = new Set(rows().flatMap(row => {
+            const [, place] = /^(.*?), for \d+ zenny in a shop, until the story goes on/.exec(row.where ?? '') ?? [];
+            const thing = BOF4_THINGS.find(({ id }) => id === row.icon);
+            return place && thing ? [shopOf(place, thing.list, thing.item)] : [];
+        }));
+        expect([...timed].filter(key => key.startsWith('Kyoin')).length).toBeGreaterThan(3);
+        const atTheEnd = storyStates().at(-1);
+        const disc = new Bof4Disc(openRom());
+        const sold = BOF4_PLACES.flatMap(({ name, files }) => files.flatMap(file => {
+            const map = disc.map(file);
+            return map.block.sections().flatMap(floors => map.keepers(floors[0]?.number ?? 0, disc.stock, disc.names).flatMap(({ trade, gives, goneWhen }) =>
+                (trade === 'shop' && !(goneWhen && atTheEnd && evaluate(goneWhen, atTheEnd) === 'met') ? gives.map(({ list, item }) => shopOf(name, list, item)) : [])));
+        }));
+        expect(sold.length).toBeGreaterThan(50);
+        expect(sold.filter(key => timed.has(key))).toEqual([]);
     }, wholeGame);
     it('each have a sign, and there are not many of them', () => {
         const signs = buildBof4Part(BOF4_SIGNS_ASSET, new Bof4Disc(openRom())).flatMap(out => (out.kind === 'image' ? [out] : []));

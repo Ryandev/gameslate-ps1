@@ -2,11 +2,12 @@ import { BOF4_KINDS_SET } from './foe-notes.js';
 import { evaluate } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { readsThatDontAbort } from '../fake-psx.js';
-import { BOF4_BUILD, BOF4_FIGHTER, BOF4_MODE, BOF4_NOBODY, BOF4_RAM, BOF4_RECORD, BOF4_SAVE, BOF4_WALKER, BOF4_WALKERS } from './addresses.js';
+import { BOF4_BUILD, BOF4_FIGHTER, BOF4_MODE, BOF4_NOBODY, BOF4_RAM, BOF4_RECORD, BOF4_SAVE, BOF4_WALKER } from './addresses.js';
 import { PARTY, seedBof4Console, seedBof4Fight } from './console.fixtures.js';
 import { BOF4_ALL_GROUPS, BOF4_TRACKED, type Bof4EvidenceGroup } from './evidence.js';
 import { BOF4_SHAPES_SET } from './masters.js';
 import { BOF4_HAD_SET } from './thing-list.js';
+import { BOF4_KNOWN_SET } from './skill-list.js';
 import { bof4IdOf, bof4Room, BOF4_ELSEWHERE_ID, BOF4_WORLD } from './places.js';
 import { readBof4Raw } from './raw.js';
 import { BOF4_MARKS_SET } from './marks.js';
@@ -23,14 +24,14 @@ const without = (group: Bof4EvidenceGroup): Set<Bof4EvidenceGroup> => new Set([.
 describe('BOF4-07: nothing is shown live until a run has shown it', () => {
     it('gives what the runs have shown, nothing without the place, and knows the one release', () => {
         const { memory } = seedBof4Console();
-        expect([...BOF4_TRACKED]).toEqual(['place', 'position', 'party', 'gear', 'zenny', 'playtime', 'items', 'had', 'marks', 'treasure', 'masters', 'kinds', 'shapes']);
+        expect([...BOF4_TRACKED]).toEqual(['place', 'position', 'party', 'gear', 'next', 'zenny', 'playtime', 'items', 'had', 'magic', 'marks', 'treasure', 'masters', 'kinds', 'foes', 'shapes']);
         expect(stateOf(seedBof4Console(), BOF4_TRACKED)?.flagSets).toHaveProperty(BOF4_CHESTS_SET);
         expect(bof4SourceFor(without('place')).createSession(memory)?.poll()).toBeNull();
         expect(bof4Source.createSession(memory)?.poll()).toMatchObject({ locationId: 'sarai' });
         expect([...bof4Source.supportedBuildIds.keys()]).toEqual([BOF4_BUILD]);
     });
 
-    it.each<[Bof4EvidenceGroup, string]>([['zenny', 'zenny'], ['playtime', 'playtimeMs'], ['party', 'member1_hp'], ['gear', 'member1_level'], ['items', 'item_5'], ['had', 'thingsHad'], ['masters', 'feat_hits'], ['masters', 'gave_1'], ['shapes', 'shapes']])('leaves %s out while no run has shown it', (group, counter) => {
+    it.each<[Bof4EvidenceGroup, string]>([['zenny', 'zenny'], ['playtime', 'playtimeMs'], ['party', 'member1_hp'], ['gear', 'member1_level'], ['next', 'member1_toNext'], ['items', 'item_5'], ['had', 'thingsHad'], ['magic', 'magicKnown'], ['masters', 'feat_hits'], ['masters', 'gave_1'], ['shapes', 'shapes']])('leaves %s out while no run has shown it', (group, counter) => {
         expect(stateOf(seedBof4Console())?.counters?.[counter]).toBeTypeOf('number');
         const state = stateOf(seedBof4Console(), without(group));
         expect(state).not.toBeNull();
@@ -41,10 +42,10 @@ describe('BOF4-07: nothing is shown live until a run has shown it', () => {
         expect(stateOf(seedBof4Console(), without('position'))).toMatchObject({ locationId: 'sarai', position: null });
         const state = stateOf(seedBof4Console(), without('marks'));
         expect(state).not.toBeNull();
-        expect(Object.keys(state?.flagSets ?? {})).toEqual([BOF4_CHESTS_SET, BOF4_FINDS_SET, BOF4_HAD_SET, BOF4_KINDS_SET]);
-        expect(Object.keys(stateOf(seedBof4Console(), without('treasure'))?.flagSets ?? {})).toEqual([BOF4_MARKS_SET, BOF4_HAD_SET, BOF4_KINDS_SET]);
-        expect(Object.keys(stateOf(seedBof4Console(), without('kinds'))?.flagSets ?? {})).toEqual([BOF4_MARKS_SET, BOF4_CHESTS_SET, BOF4_FINDS_SET, BOF4_HAD_SET]);
-        expect(Object.keys(stateOf(seedBof4Console(), without('had'))?.flagSets ?? {})).toEqual([BOF4_MARKS_SET, BOF4_CHESTS_SET, BOF4_FINDS_SET, BOF4_KINDS_SET]);
+        expect(Object.keys(state?.flagSets ?? {})).toEqual([BOF4_CHESTS_SET, BOF4_FINDS_SET, BOF4_HAD_SET, BOF4_KNOWN_SET, BOF4_KINDS_SET]);
+        expect(Object.keys(stateOf(seedBof4Console(), without('treasure'))?.flagSets ?? {})).toEqual([BOF4_MARKS_SET, BOF4_HAD_SET, BOF4_KNOWN_SET, BOF4_KINDS_SET]);
+        expect(Object.keys(stateOf(seedBof4Console(), without('kinds'))?.flagSets ?? {})).toEqual([BOF4_MARKS_SET, BOF4_CHESTS_SET, BOF4_FINDS_SET, BOF4_HAD_SET, BOF4_KNOWN_SET]);
+        expect(Object.keys(stateOf(seedBof4Console(), without('had'))?.flagSets ?? {})).toEqual([BOF4_MARKS_SET, BOF4_CHESTS_SET, BOF4_FINDS_SET, BOF4_KNOWN_SET, BOF4_KINDS_SET]);
         expect(stateOf(seedBof4Console(), new Set(['place']))).not.toHaveProperty('flagSets');
     });
 });
@@ -63,21 +64,31 @@ describe('BOF4-08: what is read, and from where', () => {
         expect(shown).toEqual([['Aura', false, false], ['Kaiser', false, false], ['Wyvern, once grown Weyr', true, true], ['Myrmidon, once grown Knight', false, false], ['Behemoth, once grown Mammoth', false, false], ['Mutant, once grown Punk', true, true]]);
     });
 
+    it.each([['there is no level after it', 99, 7001], ['more is had than it would take', 11, 9_999_999]])('says nothing of the next level where %s', (_, level, experience) => {
+        const psx = seedBof4Console();
+        const record = BOF4_RAM.save + BOF4_SAVE.recordBytes;
+        psx.write(record + BOF4_RECORD.level, 2, level);
+        psx.writeU32(record + BOF4_RECORD.experience, experience);
+        const { counters } = stateOf(psx) ?? {};
+        expect(counters).toMatchObject({ member1_level: level, member2_toNext: 1910 });
+        expect(counters).not.toHaveProperty('member1_toNext');
+    });
+
     it('reads the party in its order, the zenny, the time, what is held and the marks', () => {
         const state = stateOf(seedBof4Console());
         expect(state?.counters).toEqual({
             zenny: 123_456, playtimeMs: 205 * 60_000,
-            member1_who: 1, member1_level: 11, member1_hp: 301, member1_maxHp: 401, member1_ap: 51, member1_maxAp: 61, member1_weapon: 71, member1_armor: 81, member1_other: 91,
-            member2_who: 0, member2_level: 10, member2_hp: 300, member2_maxHp: 400, member2_ap: 50, member2_maxAp: 60, member2_weapon: 70, member2_armor: 80, member2_other: 90,
-            member3_who: 4, member3_level: 14, member3_hp: 304, member3_maxHp: 404, member3_ap: 54, member3_maxAp: 64, member3_weapon: 74, member3_armor: 84, member3_other: 94,
+            member1_who: 1, member1_level: 11, member1_toNext: 2755, member1_hp: 301, member1_maxHp: 401, member1_ap: 51, member1_maxAp: 61, member1_weapon: 71, member1_armor: 81, member1_other: 91,
+            member2_who: 0, member2_level: 10, member2_toNext: 1910, member2_hp: 300, member2_maxHp: 400, member2_ap: 50, member2_maxAp: 60, member2_weapon: 70, member2_armor: 80, member2_other: 90,
+            member3_who: 4, member3_level: 14, member3_toNext: 5326, member3_hp: 304, member3_maxHp: 404, member3_ap: 54, member3_maxAp: 64, member3_weapon: 74, member3_armor: 84, member3_other: 94,
             item_5: 2, weapon_9: 1, other_6: 4, key_3: 1,
             feat_hits: 17, feat_hours: 3, feat_kinds: 3, feat_faeries: 2, feat_fishing: 341, feat_bag: 3, feat_combo: 70_001, feat_blow: 5002, feat_level: 10, feat_fights: 298,
             gave_1: 2, gave_2: 0, gave_3: 0, gave_4: 0, gave_5: 0, gave_6: 0, gave_7: 0, gave_8: 0, gave_9: 0, gave_10: 0, gave_11: 4,
             shapes: 2,
             /* three the game has marked, two more that are held, one in the other party's bag, and three weapons that are worn: the other numbers worn here have no name */
-            thingsHad: 9,
+            thingsHad: 9, magicKnown: 6,
         });
-        expect(state?.flags).toEqual({ inBattle: false, shape_1: false, shape_2: false, shape_3: true, shape_4: false, shape_5: false, shape_6: true });
+        expect(state?.flags).toEqual({ inBattle: false, next_step_wreck: true, shape_1: false, shape_2: false, shape_3: true, shape_4: false, shape_5: false, shape_6: true });
         expect(state?.inventory).toEqual(['item_5', 'weapon_9', 'other_6', 'key_3']);
         expect(state?.flagSets?.[BOF4_MARKS_SET]?.[9]).toBe(0x20);
         expect(state?.flagSets?.[BOF4_CHESTS_SET]).toEqual([...Array<number>(21).fill(0), 8]);
@@ -94,9 +105,6 @@ describe('BOF4-08: what is read, and from where', () => {
         const changing = seedBof4Console();
         changing.write(BOF4_RAM.map, 2, 0x201);
         expect(stateOf(changing)).toMatchObject({ locationId: 'sarai', position: null });
-        const unset = seedBof4Console();
-        for (let n = 0; n < BOF4_WALKERS; n++) for (const at of [BOF4_WALKER.x, BOF4_WALKER.z]) unset.write(BOF4_RAM.walkers + n * BOF4_WALKER.bytes + at, 4, 0);
-        expect(stateOf(unset)).toMatchObject({ locationId: 'sarai', position: null });
         const elsewhere = seedBof4Console();
         for (const [map, locationId] of [[0x805, BOF4_WORLD.id], [bof4IdOf('M019'), BOF4_ELSEWHERE_ID]] as const) {
             for (const at of [BOF4_RAM.map, BOF4_RAM.loaded]) elsewhere.write(at, 2, map);
@@ -114,6 +122,45 @@ describe('BOF4-08: what is read, and from where', () => {
         const field = seedBof4Fight();
         field.write(BOF4_RAM.mode, 2, BOF4_MODE.field);
         expect(stateOf(field)?.counters).toMatchObject({ member1_hp: 301 });
+    });
+
+    it('BOF4-27: has those still up in a fight round the player, by name, with their health and the card of their kind', () => {
+        const state = stateOf(seedBof4Fight());
+        const { position, enemies = [] } = state ?? {};
+        expect(enemies).toMatchObject([
+            { id: 'foe_0', label: 'Moth', notes: 'moth-68', health: { left: 41, full: 61 } },
+            { id: 'foe_2', label: 'Molehill', notes: 'molehill-80000', health: { left: 70_000, full: 80_000 } },
+            { id: 'foe_4', label: 'Enemy' },
+        ]);
+        expect(enemies[2]).not.toHaveProperty('health');
+        for (const { x = NaN, y, z = NaN, roomId } of enemies) {
+            expect(Math.hypot(x - (position?.x ?? 0), z - (position?.z ?? 0))).toBeCloseTo(2);
+            expect([y, roomId]).toEqual([position?.y, position?.roomId]);
+        }
+        expect(new Set(enemies.map(e => `${e.x} ${e.z}`)).size).toBe(3);
+    });
+
+    it('BOF4-27: has nobody there once none of the party fights, whatever is left of the others', () => {
+        expect(stateOf(seedBof4Fight({ goesOn: false }))?.enemies).toEqual([]);
+        const field = seedBof4Fight();
+        field.write(BOF4_RAM.mode, 2, BOF4_MODE.field);
+        expect(stateOf(field)).not.toHaveProperty('enemies');
+        expect(stateOf(seedBof4Fight(), without('foes'))).not.toHaveProperty('enemies');
+        /* where the player has no spot nobody else has one */
+        const lost = seedBof4Fight();
+        lost.write(BOF4_RAM.map, 2, 0x805);
+        expect(stateOf(lost)).toMatchObject({ position: null, enemies: [] });
+    });
+
+    it('BOF4-12: has no spot while nobody’s place is filled in, and has the corner of a map', () => {
+        const LEADER = BOF4_RAM.walkers + BOF4_WALKER.bytes;
+        const psx = seedBof4Console();
+        psx.write(LEADER + BOF4_WALKER.x, 4, 0);
+        expect(stateOf(psx)?.position).toMatchObject({ x: 0.5, z: 21.5 });
+        psx.write(LEADER + BOF4_WALKER.z, 4, 0);
+        expect(stateOf(psx)?.position).toMatchObject({ x: 0.5, z: 0.5 });
+        for (let at = 0; at < BOF4_WALKER.bytes; at++) psx.write(LEADER + at, 1, 0);
+        expect(stateOf(psx)).toMatchObject({ locationId: 'sarai', position: null });
     });
 
     it('BOF4-13: stays where the fight was while its winnings are shown', () => {
@@ -165,10 +212,10 @@ describe('BOF4-08: what is read, and from where', () => {
 
     it('gives nothing when any one read fails', () => {
         const { reads, survivors } = readsThatDontAbort(seedBof4Console().memory, readBof4Raw);
-        expect(reads).toEqual(expect.arrayContaining([BOF4_RAM.mode, BOF4_RAM.frames, BOF4_RAM.map, BOF4_RAM.loaded, BOF4_RAM.walkers, BOF4_RAM.leader, BOF4_RAM.save]));
+        expect(reads).toEqual(expect.arrayContaining([BOF4_RAM.mode, BOF4_RAM.frames, BOF4_RAM.map, BOF4_RAM.loaded, BOF4_RAM.walkers, BOF4_RAM.leader, BOF4_RAM.save, BOF4_RAM.levels]));
         expect(survivors).toEqual([]);
         const fight = readsThatDontAbort(seedBof4Fight().memory, readBof4Raw);
-        expect(fight.reads).toContain(BOF4_RAM.fighters);
+        expect(fight.reads).toEqual(expect.arrayContaining([BOF4_RAM.fighters, BOF4_RAM.foes]));
         expect(fight.survivors).toEqual([]);
     });
 });

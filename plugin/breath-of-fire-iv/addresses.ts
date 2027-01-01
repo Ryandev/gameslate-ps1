@@ -32,6 +32,10 @@ export const BOF4_RAM = {
     save: 0x8011a94c,
     /** Documented: those who fight, the party's. A run has shown it. */
     fighters: 0x801c79b8,
+    /** Documented by bof4-recomp, and seen in a run: those the party fights. */
+    foes: 0x801c6ec0,
+    /** Read: the program's own table of what each level takes. */
+    levels: 0x8019bbf8,
 } as const;
 
 /** 0 (from the start to the first map, the title too), 2, 3, 4 and 5 were seen in a run; the others are documented. What 9 is nobody says, so nothing is read then. */
@@ -68,12 +72,15 @@ export const BOF4_SAVE = {
     shapes: { at: 0xf8c, bytes: 6, count: 6 },
 } as const;
 /** In a character's record. */
-export const BOF4_RECORD = { level: 0xa, experience: 0xc, hp: 0x14, ap: 0x18, maxHp: 0x38, maxAp: 0x3c, weapon: 0x80, armor: 0x81, other: 0x82 } as const;
+export const BOF4_RECORD = { level: 0xa, experience: 0xc, hp: 0x14, ap: 0x18, maxHp: 0x38, maxAp: 0x3c, /** Seen in the menu and in a fight: 16 numbers, 0 for none. */ magic: 0x1e, weapon: 0x80, armor: 0x81, other: 0x82 } as const;
+/** For each of the seven, and each level to the last: half of the experience it takes from the one before, and what grows with it. */
+export const BOF4_LEVELS = { personBytes: 800, bytes: 8, last: 99 } as const;
 export const BOF4_NOBODY = 0xff;
 /**
  * One who fights: a copy of their record, which is what the fight changes; the record itself is written when it ends. The lowest
  * bit of the first byte is on while the fight goes on. A copy is left lying there after it, with that bit off.
  */
+export const BOF4_FOE = { bytes: 0x1c8, count: 6, fights: 1, name: 0x9c, nameBytes: 8, hp: 0xb0, maxHp: 0xd4, /** What its kind has on the disc: a spell can lower the most it has. */ ownHp: 0xf8 } as const;
 export const BOF4_FIGHTER = { bytes: 0x1a4, count: 6, fights: 1, record: 0x9c, who: 8 } as const;
 /** Seen of the first, read of the other: a dragon fights under a number of its own, with HP of its own, in the place of the one who changed. */
 export const BOF4_DRAGONS: ReadonlyMap<number, number> = new Map([[7, 0], [8, 6]]);
