@@ -1,56 +1,18 @@
----
-gameId: legend-of-mana
-title: Legend of Mana
-builds:
-  - id: SLUS-01013.f8c50409
-    label: US Disc (SLUS_010.13, lom-decomp matching)
-    verification: attract_only
-map:
-  status: partial
-  assetSource: local_rom
-  geometry: vector_surfaces
-  layers: per_room
-  controls:
-    panZoom: true
-    rotate2d: true
-    tilt3d: false
-  player:
-    position: true
-    heading: true
-    roomOrFloor: true
-  actors:
-    enemies: dots
-    npcs: dots
-    rivalsOrPlayers: none
-  pins:
-    exits: true
-    collectiblesOrItems: true
-    objectives: false
-    pointsOfInterest: true
-    autoHideCollected: true
-    customNotes: true
-    wayfinding: false
-panels:
-  vitals: [hp, level, expToNext, expStep, stGauge, weaponPower, power, skill, defense, magic, con, spirit, charm, luck, playtimeMs]
-  inventory:
-    items: partial
-    equipment: true
-    counters: true
-    icons: rom
-  missions:
-    main: true
-    side: false
-    collectibles: true
-  reference: [land_make_and_mana, mana_spirits, fadiel_lands, all_locations, backstory, story_so_far, people, how_to_play]
-  timelines: false
-  ai:
-    stateFacts: true
-    chips: true
-    curatedHints: false
-    wayfindNudges: false
----
-
 # Legend of Mana
+
+<!-- mabel:game-support:start -->
+
+| Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
+|---|---|---|---|---|---|---|---|
+| [Legend of Mana](README.md) | `SLUS-01013.f8c50409` (attract) | 2D surfaces · per-room | pan/zoom | player (heading+room), enemies (dots), NPCs (dots) | exits, items, auto-hide, wayfind, notes | items (partial)+game icons; missions (main+collectibles) | ref (8), chips, wayfind UI |
+
+**2 stars: 43%**
+
+Map 12 of 29, Items 4 of 9, Missions 1 of 8, Manual 4 of 14, Chat 1 of 3
+
+Not in this game: 3D tilt (Each place is one painting, seen from one side); Height shading (Each place is one painting, with its height painted in); Rivals and other players (Nobody races you)
+
+<!-- mabel:game-support:end -->
 
 ## Builds & Asset Extraction
 
@@ -91,6 +53,24 @@ panels:
 What ships with a known gap, a line each. [Limitations](#limitations) has the detail.
 
 - **A golem as the companion:** its HP and level are read where a pet's are, and only a pet has been seen there on screen.
+
+## What is missing, most useful first
+
+What would help a player most, in that order. Nothing here is begun.
+
+1. What to do in each Event, step by step, and where to go next.
+2. Where each Event starts, with its place on the Map.
+3. Every item carried: weapons, armour, produce and materials.
+4. Names for the rooms in place of a number, on the list and on the doors.
+5. Shops, places to save and the Lands placed, marked on the Map.
+6. What Circle, Square and Triangle do.
+7. The Weapon Techniques and abilities by name, with what each does and its button.
+8. Lists of the diaries, abilities and pets still to find.
+9. Where each Artifact comes from.
+10. The enemies by kind, with what hurts each, and how to beat each boss.
+11. The side stories told apart from the main one.
+12. The people met later, in Characters.
+13. Each part of the game’s own screens explained, in the manual.
 
 ## Limitations
 

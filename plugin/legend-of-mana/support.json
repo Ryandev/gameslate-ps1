@@ -1,0 +1,315 @@
+{
+  "gameId": "legend-of-mana",
+  "title": "Legend of Mana",
+  "builds": [
+    {
+      "id": "SLUS-01013.f8c50409",
+      "label": "US Disc (SLUS_010.13, lom-decomp matching)",
+      "verification": "attract_only"
+    }
+  ],
+  "map": {
+    "status": "partial",
+    "assetSource": "local_rom",
+    "geometry": "vector_surfaces",
+    "layers": "per_room",
+    "actors": {
+      "enemies": "dots",
+      "npcs": "dots",
+      "rivalsOrPlayers": "none"
+    }
+  },
+  "vitals": [
+    "hp",
+    "level",
+    "expToNext",
+    "expStep",
+    "stGauge",
+    "weaponPower",
+    "power",
+    "skill",
+    "defense",
+    "magic",
+    "con",
+    "spirit",
+    "charm",
+    "luck",
+    "playtimeMs"
+  ],
+  "icons": "rom",
+  "reference": [
+    "land_make_and_mana",
+    "mana_spirits",
+    "fadiel_lands",
+    "all_locations",
+    "backstory",
+    "story_so_far",
+    "people",
+    "how_to_play"
+  ],
+  "links": [],
+  "features": {
+    "map.follow": {
+      "state": "yes",
+      "seen": "The app’s own, the same in every game: this game has no test of it."
+    },
+    "map.notes": {
+      "state": "yes",
+      "seen": "The app’s own, the same in every game: this game has no test of it."
+    },
+    "map.render": {
+      "state": "yes",
+      "seen": "Counted in the built maps: all 813 drawings have the game’s own painting."
+    },
+    "map.outline": {
+      "state": "yes",
+      "seen": "Counted in the built maps: all 813 drawings."
+    },
+    "map.hybrid": {
+      "state": "no",
+      "note": "The app offers the painting or the outline, not one over the other."
+    },
+    "map.tilt3d": {
+      "state": "na"
+    },
+    "map.rotate": {
+      "state": "no",
+      "note": "Two fingers turn it, but the ground is painted from one side, as the game draws it."
+    },
+    "map.heightShading": {
+      "state": "na"
+    },
+    "map.floors": {
+      "state": "yes",
+      "seen": "In the app, the bedroom at Home, on a moment of a real game: the Map is on the player’s room, and the list above it has every other room of Home."
+    },
+    "map.floorNames": {
+      "state": "no",
+      "note": "Most rooms are a number after their Land’s name, for the disc names none. A few say what they are, such as “Study”."
+    },
+    "map.floorsBelow": {
+      "state": "no",
+      "note": "Each room is a painting of its own, upstairs or downstairs, picked from the list above the Map."
+    },
+    "map.wholeMap": {
+      "state": "no",
+      "note": "Every room has a painting of its own. Only the World Map is one whole."
+    },
+    "map.everyArea": {
+      "state": "yes",
+      "seen": "A test on the game’s disc: “extracts all 37 WebP icons, 68 Event titles, World Map, and all 27 Fa'Diel Land floorplans”."
+    },
+    "map.playerPosition": {
+      "state": "yes",
+      "seen": "A test: “a pin, the outline and the painting meet on the map, a height a pixel up for each unit”."
+    },
+    "map.playerHeading": {
+      "state": "yes",
+      "seen": "A test: “aligns all 8 actor direction bearings with the way the painting shows a step in each”."
+    },
+    "map.fogOfWar": {
+      "state": "no"
+    },
+    "map.secretAreasHidden": {
+      "state": "no",
+      "note": "Every room is on the list from the start."
+    },
+    "map.enemies": {
+      "state": "yes",
+      "note": "While you fight them.",
+      "seen": "A test: “the battle is the group being fought”."
+    },
+    "map.enemyPictures": {
+      "state": "no"
+    },
+    "map.enemyHealthBars": {
+      "state": "yes",
+      "seen": "A test: “a monster has what it has left and its full amount”."
+    },
+    "map.enemyTips": {
+      "state": "no"
+    },
+    "map.bosses": {
+      "state": "partial",
+      "note": "A boss is marked while you fight it. Nothing on the Map says beforehand where one waits.",
+      "seen": "A test: “a boss is one the game gives its boss panel, in its fight”."
+    },
+    "map.bossTips": {
+      "state": "no"
+    },
+    "map.people": {
+      "state": "partial",
+      "note": "Everyone you can talk to has a mark. Most read “Person or object”, for the game gives them no name.",
+      "seen": "A test: “what the game gives no name is a person or an object, since it stands both in a room the same way”."
+    },
+    "map.rivals": {
+      "state": "na"
+    },
+    "map.items": {
+      "state": "yes",
+      "seen": "Counted in the built maps: 336 treasure chests, each where it stands."
+    },
+    "map.exits": {
+      "state": "partial",
+      "note": "Each says the room it leads to, but most rooms are only a number.",
+      "seen": "A test: “a doorway to a room the build draws nothing for says no number”."
+    },
+    "map.stairLinks": {
+      "state": "no",
+      "note": "A stair says where it leads, such as “To Downstairs”. The other room is picked from the list above the Map."
+    },
+    "map.pointsOfInterest": {
+      "state": "no",
+      "note": "Shops and the places to save have no mark, and the Lands aren’t on the World Map."
+    },
+    "map.clearsFound": {
+      "state": "yes",
+      "seen": "A test: “each chest's saved flag ticks its own pin, whatever the variables cleared on leaving a land hold”."
+    },
+    "map.nextMarked": {
+      "state": "no"
+    },
+    "map.routes": {
+      "state": "partial",
+      "note": "The app’s own straight line to the pin, not a way they can walk",
+      "seen": "In the app, the bedroom at Home, on a moment of a real game: a mark tapped and Mark route pressed, and the line goes from the player’s mark to it."
+    },
+    "items.carried": {
+      "state": "partial",
+      "note": "The 26 Artifacts. Weapons, armour, produce and materials aren’t listed.",
+      "seen": "A test: “tracks World Map cursor, 26 Artifacts (incl. Lucemia slot 33), 68 Events, companions, and combat monsters”."
+    },
+    "items.equipment": {
+      "state": "no",
+      "note": "The power of the weapon in hand is shown, but not its name, nor what else is worn."
+    },
+    "items.counts": {
+      "state": "yes",
+      "seen": "A test: “tracks World Map cursor, 26 Artifacts (incl. Lucemia slot 33), 68 Events, companions, and combat monsters”."
+    },
+    "items.vitals": {
+      "state": "yes",
+      "note": "HP of the hero, the partner and the pet, and the gauge for Special Techniques.",
+      "seen": "A test: “tracks World Map cursor, 26 Artifacts (incl. Lucemia slot 33), 68 Events, companions, and combat monsters”."
+    },
+    "items.level": {
+      "state": "yes",
+      "seen": "A test: “Items shows the EXP left beside the hero’s Level”."
+    },
+    "items.gamePictures": {
+      "state": "yes",
+      "seen": "A test: “an Artifact is named alone, one way, with its picture on its Ref entry and the Land it makes out of its name”."
+    },
+    "items.details": {
+      "state": "partial",
+      "note": "What each Artifact becomes is in the Manual. A tap on one in Items says nothing of it.",
+      "seen": "Counted in the pack: the Manual says for all 26 which Land each one makes."
+    },
+    "items.whereToFind": {
+      "state": "no"
+    },
+    "items.showOnMap": {
+      "state": "no"
+    },
+    "missions.main": {
+      "state": "yes",
+      "note": "All 68 Events, each by the game’s own title once you have met it.",
+      "seen": "A test: “tracks World Map cursor, 26 Artifacts (incl. Lucemia slot 33), 68 Events, companions, and combat monsters”."
+    },
+    "missions.walkthrough": {
+      "state": "no"
+    },
+    "missions.side": {
+      "state": "no",
+      "note": "The side stories are among the 68 Events and tick there. Nothing tells them from the main one."
+    },
+    "missions.optionalBosses": {
+      "state": "no"
+    },
+    "missions.requirements": {
+      "state": "no"
+    },
+    "missions.collectibles": {
+      "state": "partial",
+      "note": "The Lands. The diaries, the abilities and the pets are counts that open no list.",
+      "seen": "In the app: a tap on Lands Placed opens the list of all 26, with the one placed ticked."
+    },
+    "missions.showOnMap": {
+      "state": "no"
+    },
+    "missions.timeline": {
+      "state": "no"
+    },
+    "ref.controls": {
+      "state": "partial",
+      "note": "What Circle, Square and Triangle do isn’t there yet.",
+      "seen": "A test: “gives exactly the agreed rows, no more”."
+    },
+    "ref.controllerPicture": {
+      "state": "yes",
+      "seen": "In the app: How to Play draws the PlayStation’s pad with the buttons named on it."
+    },
+    "ref.onScreen": {
+      "state": "no"
+    },
+    "ref.howToPlay": {
+      "state": "yes",
+      "seen": "Counted in the pack: four pages beside the buttons: Land Make, Mana and spirits, battles, and Home."
+    },
+    "ref.moves": {
+      "state": "no",
+      "note": "Weapon Techniques and abilities are counted, not listed."
+    },
+    "ref.moveButtons": {
+      "state": "no"
+    },
+    "ref.enemies": {
+      "state": "no"
+    },
+    "ref.enemyPictures": {
+      "state": "no"
+    },
+    "ref.enemyWeaknesses": {
+      "state": "no"
+    },
+    "ref.enemyFilters": {
+      "state": "no"
+    },
+    "ref.storySoFar": {
+      "state": "yes",
+      "seen": "A test: “tells the opening from the start, and each tale only once its own last Event is over”."
+    },
+    "ref.backstory": {
+      "state": "yes",
+      "seen": "A test: “keeps the pack’s own sections, then the manual’s in a manual’s order”."
+    },
+    "ref.people": {
+      "state": "partial",
+      "note": "Ten: those the game’s own manual introduces. Those met later have no page yet.",
+      "seen": "A test: “names Li’l Cactus and the manual’s nine party members, in its order”."
+    },
+    "ref.fillsInAsYouPlay": {
+      "state": "partial",
+      "note": "Four of the five parts of the story wait. The people are there from the start.",
+      "seen": "A test: “tells the opening from the start, and each tale only once its own last Event is over”."
+    },
+    "chat.knowsYourGame": {
+      "state": "partial",
+      "note": "Where you are, your health, the Artifacts and the Events. Not what to do next.",
+      "seen": "A test: “tracks World Map cursor, 26 Artifacts (incl. Lucemia slot 33), 68 Events, companions, and combat monsters”."
+    },
+    "chat.suggestions": {
+      "state": "yes",
+      "seen": "Counted in the pack: three questions of this game’s own."
+    },
+    "chat.hints": {
+      "state": "no"
+    }
+  },
+  "pictures": [],
+  "notInGameReasons": {
+    "map.tilt3d": "Each place is one painting, seen from one side",
+    "map.heightShading": "Each place is one painting, with its height painted in",
+    "map.rivals": "Nobody races you"
+  }
+}
