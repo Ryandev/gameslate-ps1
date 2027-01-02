@@ -1,5 +1,6 @@
 import { isValidAssetOutput, type AssetOutput } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
+import { FF7_BOSS_PICTURES } from './enemy-pictures.js';
 import { PICTURE_FILES, rowRed } from './icons.fixtures.js';
 import { FF7_ICON_IDS, ff7Icons } from './icons.js';
 import { ff7Pack } from './pack.js';
@@ -33,7 +34,8 @@ describe('Final Fantasy VII: small pictures', () => {
         const { items, pinRules, manual } = ff7Pack.catalogue;
         const asked = [...items, ...pinRules].flatMap(i => (i.icon === undefined ? [] : [i.icon]));
         for (const page of manual?.sections ?? []) if (page.kind === 'onScreen') asked.push(page.picture);
-        expect([...new Set(asked)].sort()).toEqual([...FF7_ICON_IDS].sort());
+        /* the pictures of the great fights are built with the enemies' */
+        expect([...new Set(asked)].sort()).toEqual([...FF7_ICON_IDS, ...FF7_BOSS_PICTURES.flatMap(({ icon }) => icon ?? [])].sort());
     });
 
     it('FF7-22: leaves the name of each thing carried where it is: a picture would take its place', () => {

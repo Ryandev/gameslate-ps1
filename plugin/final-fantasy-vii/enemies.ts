@@ -23,6 +23,8 @@ export interface Ff7EnemyRecord {
     readonly name: string;
     readonly level: number;
     readonly hp: number;
+    /** The number of its shape on the disc. */
+    readonly model: number;
     /** An element or a state beside how it counts for this enemy. */
     readonly affinities: readonly { readonly what: number; readonly how: number }[];
     /** The things it leaves behind, has to steal, or becomes, by the game's numbers. */
@@ -31,7 +33,9 @@ export interface Ff7EnemyRecord {
     readonly morphs: readonly number[];
 }
 
-function recordAt(scene: Uint8Array, at: number): Ff7EnemyRecord | null {
+/** One of the three kinds a scene has room for. The numbers of their shapes stand at its start. */
+function recordAt(scene: Uint8Array, kind: number): Ff7EnemyRecord | null {
+    const at = FF7_SCENE.enemies + kind * FF7_ENEMY.bytes;
     const view = new DataView(scene.buffer, scene.byteOffset + at, FF7_ENEMY.bytes);
     const name = readFf7Text(scene.subarray(at, at + FF7_ENEMY.nameBytes));
     if (!name) return null;
@@ -48,6 +52,7 @@ function recordAt(scene: Uint8Array, at: number): Ff7EnemyRecord | null {
         name,
         level: view.getUint8(FF7_ENEMY.level),
         hp: view.getUint32(FF7_ENEMY.hp, true),
+        model: new DataView(scene.buffer, scene.byteOffset).getUint16(FF7_SCENE.models + 2 * kind, true),
         affinities,
         drops: carried.filter(c => !c.isStolen).map(c => c.thing),
         steals: carried.filter(c => c.isStolen).map(c => c.thing),
@@ -71,7 +76,7 @@ export function readFf7Scenes(file: Uint8Array): Uint8Array[] {
 
 /** Every kind of enemy in every fight of the disc. One that is in several fights comes as often. */
 export const readFf7Enemies = (file: Uint8Array): Ff7EnemyRecord[] =>
-    readFf7Scenes(file).flatMap(scene => Array.from({ length: FF7_ENEMY.kinds }, (_, kind) => recordAt(scene, FF7_SCENE.enemies + kind * FF7_ENEMY.bytes) ?? []).flat());
+    readFf7Scenes(file).flatMap(scene => Array.from({ length: FF7_ENEMY.kinds }, (_, kind) => recordAt(scene, kind) ?? []).flat());
 
 const elements = ({ affinities }: Ff7EnemyRecord, how: number): string[] =>
     FF7_ELEMENTS.filter((_, what) => affinities.some(a => a.what === what && a.how === how));
@@ -94,6 +99,9 @@ const CARRIED_LINES = [['steals', 'To steal'], ['morphs', 'By Morph']] as const;
 function carriedBy(same: readonly Ff7EnemyRecord[], how: 'drops' | 'steals' | 'morphs'): number[] {
     return [...new Set(same[0]?.[how])].filter(thing => same.every(record => record[how].includes(thing)));
 }
+
+/** The one shape on the disc with nothing in it to draw: an eye that is part of a greater enemy. */
+const UNDRAWN = 15;
 
 /** The cards, by name and level. Where two records share both, a card says only what holds for each. */
 export function ff7EnemyNotes(records: readonly Ff7EnemyRecord[], metAt: (name: string, level: number) => Partial<Ff7EnemyMet> | null = ff7EnemyMet): ActorNotesFile {
@@ -120,7 +128,7 @@ export function ff7EnemyNotes(records: readonly Ff7EnemyRecord[], metAt: (name: 
         const tip = ff7EnemyTip(first.name, first.level);
         const won = ff7EnemyWon(first.name, first.level);
         const seen = won === undefined || met.seenWhen === undefined ? {} : { seenWhen: { all: [met.seenWhen, won] } };
-        const facts: ActorFacts = { name: first.name, ...met, ...seen, ...(tip === undefined ? {} : { tip }), stats: [{ label: 'Level', value: String(first.level) }, ...none, ...carried] };
+        const facts: ActorFacts = { name: first.name, ...(first.model === UNDRAWN ? {} : { picture: key }), ...met, ...seen, ...(tip === undefined ? {} : { tip }), stats: [{ label: 'Level', value: String(first.level) }, ...none, ...carried] };
         if (weakTo.length > 0) facts.weakTo = weakTo;
         const drops = carriedBy(same, 'drops').map(thing => ({ item: thingName(thing), itemId: thingId(thing) }));
         if (drops.length > 0) facts.drops = drops;

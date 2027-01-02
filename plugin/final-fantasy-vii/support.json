@@ -132,7 +132,9 @@
       "seen": "A test: “draws each enemy by the player with its name and bar, until it is beaten or the fight is over”."
     },
     "map.enemyPictures": {
-      "state": "no"
+      "state": "yes",
+      "note": "317 of 318 enemies. The one named Eye has no shape on the disc to draw.",
+      "seen": "A test on the game’s disc: “317 of the 318 cards have a picture with something in it, and the Eye has no shape to draw”."
     },
     "map.enemyHealthBars": {
       "state": "yes",
@@ -285,7 +287,9 @@
       "seen": "A test on the game’s disc: “names in each part of the world those whom its places and its open ground have, and no other”."
     },
     "ref.enemyPictures": {
-      "state": "no"
+      "state": "yes",
+      "note": "317 of 318 enemies. The one named Eye has no shape on the disc to draw.",
+      "seen": "A test on the game’s disc: “317 of the 318 cards have a picture with something in it, and the Eye has no shape to draw”."
     },
     "ref.enemyWeaknesses": {
       "state": "yes",

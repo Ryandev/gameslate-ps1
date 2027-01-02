@@ -1,4 +1,4 @@
-import type { Condition } from '@mabelguide/sdk';
+import type { ActorNotesReference, Condition } from '@mabelguide/sdk';
 import { FF7_MENUS_ID, ff7FieldLocation } from './places.js';
 
 /*
@@ -229,14 +229,23 @@ const UNRECORDED: ReadonlySet<string> = new Set(['Midgar Zolom', 'Turks:Elena', 
 /** One the story's number doesn't place: its name waits for the field after its own. */
 const NAMED_IN: Readonly<Record<string, number>> = { 'Jenova·SYNTHESIS': 768 };
 
+/** The choices above the list take several parts of the world together, so that there are few: a card still says which part. */
+const REGIONS: readonly { readonly id: string; readonly label: string; readonly places: readonly string[] }[] = [
+    { id: 'midgar', label: 'Midgar', places: ['reactors', 'slums', 'shinra', 'midgar_again'] },
+    { id: 'east', label: 'Kalm to Junon', places: ['midgar_plain', 'grasslands', 'junon', 'junon_again', 'reactor_deep'] },
+    { id: 'west', label: 'Costa del Sol to Rocket Town', places: ['corel', 'gold_saucer', 'gongaga', 'cosmo', 'nibel', 'coal_train', 'rocket'] },
+    { id: 'islands', label: 'The islands and the sea', places: ['wutai', 'temple', 'islands', 'seabed'] },
+    { id: 'north', label: 'The north', places: ['forest', 'north', 'crater_rim', 'northern_cave'] },
+];
+
 export const FF7_ENEMY_KIND = 'kind';
 export const FF7_ENEMY_AREA = 'area';
 const BOSS = 'boss';
 
 /** The choices above the list. A part of the world the player hasn't come to isn't offered. */
-export const FF7_ENEMY_FILTERS = [
+export const FF7_ENEMY_FILTERS: NonNullable<ActorNotesReference['filters']> = [
     { id: FF7_ENEMY_KIND, label: 'Kind', choices: [{ id: BOSS, label: 'Bosses' }] },
-    { id: FF7_ENEMY_AREA, label: 'Where', choices: FF7_ENEMY_PLACES.map(place => ({ id: place.id, label: place.label, ...(place.from === 0 ? {} : { revealWhen: from(place.from) }) })) },
+    { id: FF7_ENEMY_AREA, label: 'Where', choices: REGIONS.map(({ id, label, places }) => ({ id, label, revealWhen: from(FF7_ENEMY_PLACES.filter(p => places.includes(p.id)).reduce((first, p) => Math.min(first, p.from), AFTER_THE_LAST)) })) },
 ];
 
 export interface Ff7EnemyMet {
@@ -279,6 +288,6 @@ export function ff7EnemyMet(name: string, level: number): Ff7EnemyMet | null {
         where: met.map(({ place }) => place.label),
         ...(lives === undefined ? {} : { namedWhen: from(lives) }),
         ...(past === undefined ? {} : { [isRecorded ? 'seenWhen' : 'namedWhen']: room === undefined ? from(past) : { at: ff7FieldLocation(room) }, absentUntilNamed: true }),
-        filters: { [FF7_ENEMY_AREA]: met.map(({ place }) => place.id), ...(met.some(m => m.isBoss) ? { [FF7_ENEMY_KIND]: [BOSS] } : {}) },
+        filters: { [FF7_ENEMY_AREA]: REGIONS.filter(({ places }) => met.some(({ place }) => places.includes(place.id))).map(({ id }) => id), ...(met.some(m => m.isBoss) ? { [FF7_ENEMY_KIND]: [BOSS] } : {}) },
     };
 }

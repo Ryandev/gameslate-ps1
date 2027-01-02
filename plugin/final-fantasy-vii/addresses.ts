@@ -256,8 +256,8 @@ export const FF7_ENEMY = {
     nothing: 0xffff,
 } as const;
 
-/** One fight's scene on the disc, unpacked. */
-export const FF7_SCENE = { enemies: OFFSETS['SceneContainer.enemy'] } as const;
+/** One fight's scene on the disc, unpacked. It begins with the number of each kind's shape, a u16 each (the wiki, "Battle Scenes"). */
+export const FF7_SCENE = { models: 0, enemies: OFFSETS['SceneContainer.enemy'] } as const;
 
 export const FF7_WORLD_ACTOR = {
     bytes: SIZES.WorldActor,

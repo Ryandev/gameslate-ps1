@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { fightsFile, madeEnemy as enemy, sceneOf } from './enemies.fixtures.js';
 import { ff7EnemyNotes, readFf7Enemies } from './enemies.js';
 import { FF7_ENEMY_NAMES, ff7EnemyKey } from './enemy-names.js';
-import { FF7_ENEMY_PLACES } from './enemy-places.js';
+import { FF7_ENEMY_FILTERS, FF7_ENEMY_PLACES, ff7EnemyMet } from './enemy-places.js';
 import { ff7EnemyTip } from './enemy-tips.js';
 import { stateAt } from './guide.fixtures.js';
 import { FF7_MARKS_SET } from './places.js';
@@ -27,7 +27,7 @@ describe('Final Fantasy VII: the cards of its enemies', () => {
         expect(ActorNotesFileSchema.parse(file)).toEqual({
             actors: {
                 'aa_bb-level-7': {
-                    name: 'Aa·Bb', hp: 70_007, stats: [{ label: 'Level', value: '7' }],
+                    name: 'Aa·Bb', picture: 'aa_bb-level-7', hp: 70_007, stats: [{ label: 'Level', value: '7' }],
                     weakTo: ['Ice', 'Holy'], resists: ['Fire'], immuneTo: ['Earth'], absorbs: ['Poison'],
                 },
             },
@@ -41,7 +41,7 @@ describe('Final Fantasy VII: the cards of its enemies', () => {
         ]);
         expect(actors['aa-level-1']?.weakTo).toEqual(['Fire']);
         expect(actors['aa-level-2']?.weakTo).toEqual(['Ice']);
-        expect(actors['bb-level-1']).toEqual({ name: 'Bb', stats: [{ label: 'Level', value: '1' }], immuneTo: ['Ice'] });
+        expect(actors['bb-level-1']).toEqual({ name: 'Bb', picture: 'bb-level-1', stats: [{ label: 'Level', value: '1' }], immuneTo: ['Ice'] });
     });
 
     it('FF7-36: says what an enemy leaves behind, has to steal and becomes, and of two alike only what both carry', () => {
@@ -54,9 +54,9 @@ describe('Final Fantasy VII: the cards of its enemies', () => {
     });
     it('FF7-42: says where a kind is met, from when it may be named, and of a great one how to win', () => {
         const kind = (name: string, level: number) => ff7EnemyNotes([enemy(name, level)]).actors[ff7EnemyKey(name, level)];
-        expect(kind('Vice', 7)).toMatchObject({ where: ['Midgar’s slums'], namedWhen: seenFrom(158), filters: { area: ['slums'] } });
+        expect(kind('Vice', 7)).toMatchObject({ where: ['Midgar’s slums'], namedWhen: seenFrom(158), filters: { area: ['midgar'] } });
         /* two of one name, each where its own level is fought */
-        expect(kind('Turks:Reno', 17)?.filters).toEqual({ area: ['slums'], kind: ['boss'] });
+        expect(kind('Turks:Reno', 17)?.filters).toEqual({ area: ['midgar'], kind: ['boss'] });
         expect(kind('Turks:Reno', 50)?.where).toEqual(['Midgar, the second time']);
         expect(kind('Turks:Reno', 50)?.tip).not.toBe(kind('Turks:Reno', 17)?.tip);
         /* one part of the world, and a later place in it */
@@ -66,6 +66,20 @@ describe('Final Fantasy VII: the cards of its enemies', () => {
         /* met twice: named from the first time */
         expect(kind('Malboro', 44)).toMatchObject({ where: ['The snow and Gaea’s Cliff', 'Northern Crater'], namedWhen: seenFrom(677) });
         expect(kind('Aa', 1)).toBeUndefined();
+    });
+
+    it('FF7-50: has few choices above it, each offered once a place in it is come to, and every kind is in one', () => {
+        const [kinds, areas] = FF7_ENEMY_FILTERS;
+        expect([kinds, areas].flatMap(filter => filter?.choices.map(({ label }) => label))).toEqual(['Bosses', 'Midgar', 'Kalm to Junon', 'Costa del Sol to Rocket Town', 'The islands and the sea', 'The north']);
+        const offeredAt = (story: number) => areas?.choices.filter(({ revealWhen }) => revealWhen !== undefined && evaluate(revealWhen, stateAt(story), {}) === 'met').map(({ id }) => id);
+        expect([1, 334, 335, 422, 566, 652].map(offeredAt)).toEqual([['midgar'], ['midgar'], ['midgar', 'east'], ['midgar', 'east', 'west'], ['midgar', 'east', 'west', 'islands'], ['midgar', 'east', 'west', 'islands', 'north']]);
+        const nowhere = FF7_ENEMY_PLACES.flatMap(({ foes, bosses }) => [...Object.values(foes).flat(), ...Object.keys(bosses)]).filter(named => {
+            const [, name = named, level = '0'] = /^(.+)-(\d+)$/.exec(named) ?? [];
+            return !ff7EnemyMet(name, Number(level))?.filters.area?.length;
+        });
+        expect(nowhere).toEqual([]);
+        /* met in two parts of the world, and in two places of one */
+        expect([ff7EnemyMet('Malboro', 44)?.filters.area, ff7EnemyMet('MP', 2)?.filters.area]).toEqual([['north'], ['midgar']]);
     });
 
     it('FF7-42: ticks nobody the save keeps no win of, and says of no great one that it is to come', () => {

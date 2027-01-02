@@ -1,9 +1,11 @@
 import { guard, guardNotNull, isCoreInput, type AssetDescriptor, type AssetList, type AssetOutput, type InputFile, type LocationMeta } from '@mabelguide/sdk';
 import type { AssetExtractor } from '@mabelguide/sdk/plugin';
+import { unpackLzs } from '../lzs.js';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import type { Ff7Build } from './addresses.js';
 import { frameOfFf7Tiles, paintFf7Field, readFf7Tiles } from './background.js';
-import { FF7_ENEMIES_ASSET, FF7_FIGHTS_FILE, ff7EnemyCards } from './enemies.js';
+import { FF7_ENEMIES_ASSET, FF7_FIGHTS_FILE, ff7EnemyCards, readFf7Enemies, type Ff7EnemyRecord } from './enemies.js';
+import { FF7_PICTURE_SHARES, ff7EnemyPictures } from './enemy-pictures.js';
 import { findFf7File, listFf7Fields, readFf7File, type Ff7FieldFiles } from './disc-files.js';
 import { readFf7Field, type Ff7Field } from './field-file.js';
 import { readFf7FieldWords } from './field-script.js';
@@ -27,6 +29,7 @@ import { ff7Marsh, ff7WorldMap, ff7WorldNames, paintFf7World } from './world-map
 const SERIAL = /^SC[UE]S-(?:94163|94164|94165)\./;
 const PICTURE = 'picture-';
 const ICONS = 'icons';
+const ENEMY_PICTURES = 'enemy-pictures-';
 const WORLD_FILE = 'WM0.MAP';
 const WORLD_PICTURES_FILE = 'WM0.TXZ';
 const WORLD_SCRIPTS_FILE = 'WM0.EV';
@@ -51,6 +54,7 @@ export class Ff7Discs {
     private readonly names = new Map<number, readonly string[]>();
     /** Where each field read so far leads, by its own table and by its scripts. */
     private readonly ways = new Map<number, ReadonlySet<number>>();
+    private enemiesRead: readonly Ff7EnemyRecord[] | null = null;
 
     constructor(private readonly discs: readonly Disc[]) {
         this.fields = fieldsOf(discs);
@@ -109,6 +113,11 @@ export class Ff7Discs {
         return [ff7PictureOutput(field, paintFf7Field(read.tiles, readFf7File(disc, pixels))), locationOf(field, layer)];
     }
 
+    enemyPictures(share: number): AssetOutput[] {
+        this.enemiesRead ??= readFf7Enemies(this.file(FF7_FIGHTS_FILE));
+        return ff7EnemyPictures(share, this.enemiesRead, name => unpackLzs(this.file(name)));
+    }
+
     /** One of the files every disc has, wherever it keeps it. */
     file(name: string): Uint8Array {
         for (const disc of this.discs) {
@@ -137,6 +146,7 @@ export function ff7Parts(fields: Iterable<number>): AssetDescriptor[] {
         { id: FF7_ENEMIES_ASSET, label: 'What each enemy is weak to' },
         { id: `${PICTURE}${FF7_WORLD_ID}`, label: 'World Map: picture', locations: [FF7_WORLD_ID] },
         ...all.map(field => ({ id: `${PICTURE}${ff7FieldLocation(field)}`, label: `Field ${field}: picture`, ...place(field) })),
+        ...Array.from({ length: FF7_PICTURE_SHARES }, (_, i) => ({ id: `${ENEMY_PICTURES}${i}`, label: `Enemies: pictures ${i + 1} of ${FF7_PICTURE_SHARES}` })),
     ];
 }
 
@@ -144,6 +154,7 @@ export function ff7Parts(fields: Iterable<number>): AssetDescriptor[] {
 export function buildFf7Part(id: string, discs: Ff7Discs): AssetOutput[] {
     if (id === ICONS) return ff7Icons(name => discs.file(name));
     if (id === FF7_ENEMIES_ASSET) return ff7EnemyCards(discs.file(FF7_FIGHTS_FILE));
+    if (id.startsWith(ENEMY_PICTURES)) return discs.enemyPictures(Number(id.slice(ENEMY_PICTURES.length)));
     const isPicture = id.startsWith(PICTURE);
     const place = isPicture ? id.slice(PICTURE.length) : id;
     if (place === FF7_WORLD_ID) {

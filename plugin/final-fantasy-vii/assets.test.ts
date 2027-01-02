@@ -6,8 +6,9 @@ import { FF7_BUILDS, type Ff7Build } from './addresses.js';
 import { buildFf7Part, Ff7Discs, ff7ExtractorFor, ff7Parts } from './assets.js';
 import { discImage } from './disc.fixtures.js';
 import { fightsFile, madeEnemy, sceneOf } from './enemies.fixtures.js';
-import { letters, madeDisc, scriptBytes, triggerBytes } from './field.fixtures.js';
+import { letters, madeDisc, packLzs, scriptBytes, triggerBytes } from './field.fixtures.js';
 import { FF7_FIELDS } from './field-file.js';
+import { MADE_FIGURE } from './figures.fixtures.js';
 import { PICTURE_FILES } from './icons.fixtures.js';
 import { FF7_STEP_GOALS } from './step-goals.js';
 import { enterRow, MADE_TEXTURES, meshBytes, worldMapBytes, worldPicturesBytes, worldScriptsBytes, worldTableBytes } from './world.fixtures.js';
@@ -28,7 +29,7 @@ const sea = { texture: MADE_TEXTURES.sea, walk: 3 };
 /** The other ways in that steps of the guide go to: a World Map without one stops the build. */
 const STEPS_INTO = Object.values(FF7_STEP_GOALS).flatMap(g => ('into' in g && g.into !== 335 ? [g.into] : []));
 const world = worldMapBytes(() => meshBytes(sea));
-const FILES = { ...PICTURE_FILES, 'WORLD/WM0.MAP': world, 'WORLD/WM0.TXZ': worldPicturesBytes(), 'WORLD/WM0.EV': worldScriptsBytes([{ mesh: 0, script: 4, orders: enterRow(1) }, ...STEPS_INTO.map((_, i) => ({ mesh: i + 1, script: 4, orders: enterRow(i + 2) }))]), 'WORLD/FIELD.TBL': worldTableBytes([335, ...STEPS_INTO]), 'BATTLE/SCENE.BIN': fightsFile([[sceneOf([madeEnemy('Aa', 1)])]]) };
+const FILES = { ...PICTURE_FILES, 'WORLD/WM0.MAP': world, 'WORLD/WM0.TXZ': worldPicturesBytes(), 'WORLD/WM0.EV': worldScriptsBytes([{ mesh: 0, script: 4, orders: enterRow(1) }, ...STEPS_INTO.map((_, i) => ({ mesh: i + 1, script: 4, orders: enterRow(i + 2) }))]), 'WORLD/FIELD.TBL': worldTableBytes([335, ...STEPS_INTO]), 'BATTLE/SCENE.BIN': fightsFile([[sceneOf([madeEnemy('MP', 1)])]]), 'ENEMY1/ENEMY001.LZS': packLzs(MADE_FIGURE) };
 const discs = (...all: readonly Disc[]): Ff7Discs => new Ff7Discs(all);
 const only = (outputs: readonly AssetOutput[], kind: AssetOutput['kind']): AssetOutput => {
     const [found, more] = outputs.filter(o => o.kind === kind);
@@ -46,7 +47,7 @@ describe('Final Fantasy VII: the parts', () => {
 
     it('come outlines first, each field alone and naming its place', () => {
         const parts = ff7Parts([4, 9]);
-        expect(parts.map(p => p.id)).toEqual(['world-map', 'field-4', 'field-9', 'icons', 'enemies', 'picture-world-map', 'picture-field-4', 'picture-field-9']);
+        expect(parts.map(p => p.id)).toEqual(['world-map', 'field-4', 'field-9', 'icons', 'enemies', 'picture-world-map', 'picture-field-4', 'picture-field-9', ...Array.from({ length: 16 }, (_, i) => `enemy-pictures-${i}`)]);
         expect(parts.filter(p => p.id.endsWith('field-9')).map(p => p.locations)).toEqual([['field-9'], ['field-9']]);
         expect(new Set(parts.map(p => p.label)).size).toBe(parts.length);
     });
@@ -55,7 +56,8 @@ describe('Final Fantasy VII: the parts', () => {
         const made = discs(withFiles(madeDisc(7), FILES));
         for (const { id } of ff7Parts(made.fields.keys())) {
             const outputs = buildFf7Part(id, made);
-            expect(outputs.length, id).toBeGreaterThan(0);
+            /* there is one enemy, so the later shares of the pictures have nobody */
+            if (!/^enemy-pictures-[1-9]/.test(id)) expect(outputs.length, id).toBeGreaterThan(0);
             expect(outputs.filter(o => !isValidAssetOutput(o)).map(o => o.kind), id).toEqual([]);
         }
         expect(() => buildFf7Part('field-x', made)).toThrow(/unknown/);

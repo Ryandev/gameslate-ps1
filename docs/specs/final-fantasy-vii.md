@@ -122,7 +122,7 @@ Four stars, asked by the maintainer on 2026-12-31. First, that Next can't be lef
   buttons and rules, a fight's display with a number at each part, magic and commands, limit breaks, then the guide's
   lists. The words are ours. A part of the story, and each person, waits until the game has told it.
 - **FF7-42** The Manual lists every enemy of the player's own disc: what it is weak to, carries and where it is met, with
-  filters for bosses and for the part of the world. An enemy is named from the point of the story that comes to its
+  filters for bosses and for the part of the world (FF7-50). An enemy is named from the point of the story that comes to its
   place, not of the first place in that part of the world, a boss once it is beaten, one that can be gone past only when the
   save has it beaten, and a boss's card says how to win. Only a boss is ticked and counted, and only one whose win the save shows: eight have their name and no tick (Midgar Zolom, the three in the raid's tunnels and the last four), and the last three no name below Everything. Of the others the save keeps nothing. Until it is
   beaten the list doesn't show that a boss is to come, but at Everything. (2026-12-31 and 2027-01-01, mabelguide#1487 and #1499)
@@ -140,3 +140,11 @@ Four stars, asked by the maintainer on 2026-12-31. First, that Next can't be lef
   The World Map's towns have their names and no door each: with both, a phone had room for seven names of eleven.
 - **FF7-46** The support record says yes or half only of what a test holds, and names that test; a number it gives is the pack's.
 - **FF7-47** The quest to find Yuffie, who can be met in any of many woods and so has no pin, shows Yuffie's face at its row.
+
+The enemies' own pictures (asked by the lead for the maintainer, 2027-01-02):
+
+- **FF7-48** An enemy's card in Ref and its mark in a fight on the Map have its picture, drawn on the player's PC from the shape the disc has for it, as it stands in its fight. An enemy
+  with several shapes has that of its first fight on the disc. One whose shape has nothing to draw has its plain mark and no picture. A picture shows nobody sooner than the name does.
+- **FF7-49** The pin of a great fight has the picture of who is fought, and of a fight with several, of one of them. A pin that says only "Boss" has none, at any spoiler level. Nobody of the same
+  name who may be there to talk to has it.
+- **FF7-50** Above the list of enemies are seven choices at the most: all, bosses, and five parts of the world, each offered once one of its places is come to. Which place it is stays on the card.

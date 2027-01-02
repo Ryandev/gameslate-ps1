@@ -4,6 +4,7 @@ import { FF7_BATTLE, FF7_GAME_ID } from './addresses.js';
 import { FF7_PIN_PICTURES } from './find-pins.js';
 import { FF7_ENEMY_NOTES_FILE } from './enemies.js';
 import { FF7_ELEMENTS, FF7_ENEMY_NAMES } from './enemy-names.js';
+import { FF7_BOSS_PICTURES } from './enemy-pictures.js';
 import { FF7_ENEMY_FILTERS } from './enemy-places.js';
 import { FF7_GUIDE, ff7NamedFromStep } from './guide.js';
 import { FF7_HUNT_COUNTERS, FF7_HUNTS } from './hunts.js';
@@ -93,7 +94,7 @@ const catalogue: Catalogue = {
         ...FF7_HUNT_COUNTERS,
     ],
     flagSets: [FF7_MARKS_SET, FF7_LEARNED_SET],
-    pinRules: FF7_PIN_PICTURES,
+    pinRules: [...FF7_PIN_PICTURES, ...FF7_BOSS_PICTURES],
     actorNotes: {
         file: FF7_ENEMY_NOTES_FILE,
         reference: {
