@@ -1,0 +1,307 @@
+{
+  "gameId": "vagrant-story",
+  "title": "Vagrant Story",
+  "builds": [
+    {
+      "id": "SLUS-01040.130240e8",
+      "label": "US Disc (SLUS_010.40, rood-reverse matching)",
+      "verification": "tas_verified"
+    }
+  ],
+  "map": {
+    "status": "partial",
+    "assetSource": "local_rom",
+    "geometry": "vector_surfaces",
+    "layers": "per_room",
+    "actors": {
+      "enemies": "dots",
+      "npcs": "dots",
+      "rivalsOrPlayers": "none"
+    }
+  },
+  "vitals": [
+    "hp",
+    "mp",
+    "risk",
+    "str",
+    "int",
+    "agl",
+    "weaponDp",
+    "weaponPp",
+    "playtimeMs"
+  ],
+  "icons": "rom",
+  "reference": [
+    "combat_mechanics",
+    "lea_monde_areas",
+    "backstory",
+    "story_so_far",
+    "people",
+    "how_to_play"
+  ],
+  "links": [],
+  "features": {
+    "map.follow": {
+      "state": "yes",
+      "seen": "The app’s own, the same in every game: this game has no test of it."
+    },
+    "map.notes": {
+      "state": "yes",
+      "seen": "The app’s own, the same in every game: this game has no test of it."
+    },
+    "map.render": {
+      "state": "yes",
+      "seen": "Counted in the built maps: all 369 rooms have the game’s own ground, seen from straight above."
+    },
+    "map.outline": {
+      "state": "yes",
+      "seen": "Counted in the built maps: all 369 rooms."
+    },
+    "map.hybrid": {
+      "state": "yes",
+      "seen": "In the app, a room of the Sanctum, on a moment of a real game: the lines lie over the picture and meet its edges."
+    },
+    "map.tilt3d": {
+      "state": "no"
+    },
+    "map.rotate": {
+      "state": "yes",
+      "seen": "In the app: its options have the switch for turning, and the ground is drawn from straight above."
+    },
+    "map.heightShading": {
+      "state": "yes",
+      "seen": "In the app, a room of the Sanctum, on a moment of a real game: the higher ground in the corner is lighter. All 369 rooms have their heights."
+    },
+    "map.floors": {
+      "state": "yes",
+      "seen": "In the app, a room of the Sanctum, on a moment of a real game: the Map is on the player’s room, and the list above it has the others."
+    },
+    "map.floorNames": {
+      "state": "yes",
+      "seen": "Counted in the built maps: 362 of the 369 rooms have the name the game gives them, such as “The Cleansing Chantry”."
+    },
+    "map.floorsBelow": {
+      "state": "no",
+      "note": "Each room is a drawing of its own, upstairs or downstairs, picked from the list above the Map."
+    },
+    "map.wholeMap": {
+      "state": "no",
+      "note": "Every room has a drawing of its own."
+    },
+    "map.everyArea": {
+      "state": "yes",
+      "seen": "Counted in the built maps: 29 areas, with all the rooms the game has in them."
+    },
+    "map.playerPosition": {
+      "state": "yes",
+      "seen": "A test: “a painted room lies exactly where its outline and its pins do”."
+    },
+    "map.playerHeading": {
+      "state": "yes",
+      "seen": "A test: “aligns North (+Z) up, East (+X) right, and rotates facing bearings accurately”."
+    },
+    "map.fogOfWar": {
+      "state": "no"
+    },
+    "map.secretAreasHidden": {
+      "state": "no",
+      "note": "An area’s name waits until you reach it, but its rooms are there from the start."
+    },
+    "map.enemies": {
+      "state": "yes",
+      "seen": "A test: “decodes Ashley Riot vitals, RISK, weapon DP/PP, enemies, keys/sigils, and chest/boss flags”."
+    },
+    "map.enemyPictures": {
+      "state": "no"
+    },
+    "map.enemyHealthBars": {
+      "state": "yes",
+      "seen": "A test: “a foe has its hit points left and full, and the total rather than a body part’s”."
+    },
+    "map.enemyTips": {
+      "state": "no"
+    },
+    "map.bosses": {
+      "state": "partial",
+      "note": "A boss is marked while you fight it. Nothing on the Map says beforehand where one waits.",
+      "seen": "In the app, a room of the Sanctum, on a moment of a real game: the Dragon has a boss’s mark, its name and its health."
+    },
+    "map.bossTips": {
+      "state": "no",
+      "note": "The step says how to win the fight. The boss’s card on the Map doesn’t."
+    },
+    "map.people": {
+      "state": "na"
+    },
+    "map.rivals": {
+      "state": "na"
+    },
+    "map.items": {
+      "state": "yes",
+      "seen": "Counted in the built maps: 53 treasure chests, each where it stands."
+    },
+    "map.exits": {
+      "state": "yes",
+      "seen": "Counted in the built maps: 796 of the 832 ways out have the name of where they lead."
+    },
+    "map.stairLinks": {
+      "state": "no",
+      "note": "A door says where it leads. The other room is picked from the list above the Map."
+    },
+    "map.pointsOfInterest": {
+      "state": "no",
+      "note": "The places to save and the workshops have no mark."
+    },
+    "map.clearsFound": {
+      "state": "yes",
+      "seen": "A test: “decodes Ashley Riot vitals, RISK, weapon DP/PP, enemies, keys/sigils, and chest/boss flags”."
+    },
+    "map.nextMarked": {
+      "state": "no",
+      "note": "Next says the room to go to. The Map has no mark for it."
+    },
+    "map.routes": {
+      "state": "partial",
+      "note": "The app’s own straight line to the pin, not a way they can walk",
+      "seen": "In the app, a room of the Sanctum, on a moment of a real game: a mark tapped and Mark route pressed, and the line goes from the player’s mark to it."
+    },
+    "items.carried": {
+      "state": "partial",
+      "note": "The 8 keys and the sigils in hand. Weapons, armour, gems and things to use up aren’t listed.",
+      "seen": "A test: “decodes Ashley Riot vitals, RISK, weapon DP/PP, enemies, keys/sigils, and chest/boss flags”."
+    },
+    "items.equipment": {
+      "state": "no",
+      "note": "The weapon’s DP and PP are shown, but not its name, nor what else is worn."
+    },
+    "items.counts": {
+      "state": "partial",
+      "note": "Chests, rooms, spells and arts are counted. Things to use up aren’t.",
+      "seen": "A test: “decodes Ashley Riot vitals, RISK, weapon DP/PP, enemies, keys/sigils, and chest/boss flags”."
+    },
+    "items.vitals": {
+      "state": "yes",
+      "note": "HP, MP, RISK, and the DP and PP of the weapon in hand.",
+      "seen": "A test: “decodes Ashley Riot vitals, RISK, weapon DP/PP, enemies, keys/sigils, and chest/boss flags”."
+    },
+    "items.level": {
+      "state": "na"
+    },
+    "items.gamePictures": {
+      "state": "partial",
+      "note": "The game’s own signs. Every key has the same one, and so has every sigil.",
+      "seen": "In the app, a room of the Sanctum, on a moment of a real game: Items shows the signs for keys and sigils."
+    },
+    "items.details": {
+      "state": "no"
+    },
+    "items.whereToFind": {
+      "state": "no",
+      "note": "The steps say where to get the sigils the story asks for. The sigil itself doesn’t."
+    },
+    "items.showOnMap": {
+      "state": "no"
+    },
+    "missions.main": {
+      "state": "yes",
+      "seen": "Counted in the pack: the whole story, from the manor to the last fight, in 19 chapters."
+    },
+    "missions.walkthrough": {
+      "state": "yes",
+      "note": "76 steps. The last fight’s stays open once it is won.",
+      "seen": "A test: “every step comes up in its turn, standing where it sends the player too, and the last one stays”."
+    },
+    "missions.side": {
+      "state": "no",
+      "note": "The places off the main way have no steps."
+    },
+    "missions.optionalBosses": {
+      "state": "no",
+      "note": "The fights off the main way aren’t listed."
+    },
+    "missions.requirements": {
+      "state": "no",
+      "note": "A step says it in its text, with no sign of whether you have it."
+    },
+    "missions.collectibles": {
+      "state": "yes",
+      "seen": "A test: “each count opens its own list, as long as its maximum, in the file the extractor writes”."
+    },
+    "missions.showOnMap": {
+      "state": "no"
+    },
+    "missions.timeline": {
+      "state": "na"
+    },
+    "ref.controls": {
+      "state": "yes",
+      "seen": "A test: “gives exactly these rows”."
+    },
+    "ref.controllerPicture": {
+      "state": "yes",
+      "seen": "Counted in the pack: all 21 rows of the buttons are on the drawing of the PlayStation’s pad."
+    },
+    "ref.onScreen": {
+      "state": "no"
+    },
+    "ref.howToPlay": {
+      "state": "yes",
+      "seen": "Counted in the pack: seven pages beside the buttons, and three more on RISK, affinity, DP and PP."
+    },
+    "ref.moves": {
+      "state": "no",
+      "note": "All 50 spells, 40 Break Arts and 28 abilities are listed with how to learn them. What each does isn’t said."
+    },
+    "ref.moveButtons": {
+      "state": "no"
+    },
+    "ref.enemies": {
+      "state": "no"
+    },
+    "ref.enemyPictures": {
+      "state": "no"
+    },
+    "ref.enemyWeaknesses": {
+      "state": "no"
+    },
+    "ref.enemyFilters": {
+      "state": "no"
+    },
+    "ref.storySoFar": {
+      "state": "yes",
+      "seen": "A test: “at every step of a playthrough, nothing shown tells a turn the save hasn’t reached”."
+    },
+    "ref.backstory": {
+      "state": "yes",
+      "seen": "A test: “shows all of How to Play and the Backstory from the start”."
+    },
+    "ref.people": {
+      "state": "yes",
+      "seen": "A test: “names the cast in the order the story meets them”."
+    },
+    "ref.fillsInAsYouPlay": {
+      "state": "partial",
+      "note": "The story and the people you meet on the way wait. Five people are there from the start.",
+      "seen": "A test: “once shown at a step of the playthrough, an entry stays shown at every later step”."
+    },
+    "chat.knowsYourGame": {
+      "state": "yes",
+      "seen": "A test: “decodes Ashley Riot vitals, RISK, weapon DP/PP, enemies, keys/sigils, and chest/boss flags”."
+    },
+    "chat.suggestions": {
+      "state": "partial",
+      "note": "Two questions of this game’s own.",
+      "seen": "Counted in the pack: one on RISK when it is high, one on where the keys and sigils lead."
+    },
+    "chat.hints": {
+      "state": "no"
+    }
+  },
+  "pictures": [],
+  "notInGameReasons": {
+    "map.people": "There is nobody to talk to: the people of the story stand only in its scenes",
+    "map.rivals": "Nobody races you",
+    "items.level": "The game has no levels to gain",
+    "missions.timeline": "Nothing in the game happens at a set time"
+  }
+}

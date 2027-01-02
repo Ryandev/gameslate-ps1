@@ -1,56 +1,18 @@
----
-gameId: vagrant-story
-title: Vagrant Story
-builds:
-  - id: SLUS-01040.130240e8
-    label: US Disc (SLUS_010.40, rood-reverse matching)
-    verification: tas_verified
-map:
-  status: partial
-  assetSource: local_rom
-  geometry: vector_surfaces
-  layers: per_room
-  controls:
-    panZoom: true
-    rotate2d: true
-    tilt3d: false
-  player:
-    position: true
-    heading: true
-    roomOrFloor: true
-  actors:
-    enemies: dots
-    npcs: dots
-    rivalsOrPlayers: none
-  pins:
-    exits: true
-    collectiblesOrItems: true
-    objectives: false
-    pointsOfInterest: false
-    autoHideCollected: true
-    customNotes: true
-    wayfinding: false
-panels:
-  vitals: [hp, mp, risk, str, int, agl, weaponDp, weaponPp, playtimeMs]
-  inventory:
-    items: full
-    equipment: true
-    counters: true
-    icons: rom
-  missions:
-    main: true
-    side: false
-    collectibles: true
-  reference: [combat_mechanics, lea_monde_areas, backstory, story_so_far, people, how_to_play]
-  timelines: false
-  ai:
-    stateFacts: true
-    chips: true
-    curatedHints: false
-    wayfindNudges: false
----
-
 # Vagrant Story
+
+<!-- mabel:game-support:start -->
+
+| Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
+|---|---|---|---|---|---|---|---|
+| [Vagrant Story](README.md) | `SLUS-01040.130240e8` (TAS) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, auto-hide, wayfind, notes | items (partial)+game icons; missions (main+collectibles) | ref (6), chips, wayfind UI |
+
+**2.5 stars: 50%**
+
+Map 17 of 30, Items 1 of 8, Missions 3 of 7, Manual 6 of 14, Chat 1 of 3
+
+Not in this game: People (There is nobody to talk to: the people of the story stand only in its scenes); Rivals and other players (Nobody races you); Level and experience (The game has no levels to gain); Timeline or best results (Nothing in the game happens at a set time)
+
+<!-- mabel:game-support:end -->
 
 ## Builds & Asset Extraction
 
@@ -84,6 +46,24 @@ panels:
 What ships with a known gap, in a line each. [Limitations](#limitations) has the detail.
 
 - **Sydney at Ashley’s side (untested):** in the fight they share he should be a friendly dot on the Map, not a foe; no run has stopped there yet. Nobody else is ever a friendly dot: the player's disc puts no friendly person in any room (`enemies.test.ts`), and the people of the story stand only in its scenes.
+
+## What is missing, most useful first
+
+What would help a player most, in that order. Nothing here is begun.
+
+1. Where the next step is, marked on the Map, and a tap on a step to open its place.
+2. Every item carried: weapons, armour, gems and things to use up.
+3. What each spell, Break Art and ability does, beside how to learn it.
+4. The enemies, with what hurts each, where they are and what they drop.
+5. How to win a boss’s fight on its card on the Map. The step says it now.
+6. Places to save and workshops, marked on the Map.
+7. A tap on a way out to open the room behind it.
+8. Steps for the places off the main way, such as the Iron Maiden and most of The Keep.
+9. The weapon in hand and what else is worn, by name.
+10. Whether you hold the key or sigil a step asks for.
+11. Where each sigil is, on the sigil itself.
+12. Each part of the game’s own screens explained, in the manual.
+13. More questions for Chat.
 
 ## Limitations
 
