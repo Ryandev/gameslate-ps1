@@ -83,7 +83,8 @@
       "state": "no"
     },
     "map.rotate": {
-      "state": "no"
+      "state": "no",
+      "note": "It doesn’t turn: each place is a painting from the game’s own fixed camera."
     },
     "map.heightShading": {
       "state": "yes",
@@ -252,7 +253,8 @@
       "seen": "A test: “opens four quests in five on the Map, and the others can be anywhere”."
     },
     "missions.timeline": {
-      "state": "na"
+      "state": "no",
+      "note": "The Gold Saucer keeps your best times and scores, and Mabel doesn’t show them."
     },
     "ref.controls": {
       "state": "yes",
@@ -324,7 +326,6 @@
   "pictures": [],
   "notInGameReasons": {
     "map.stairLinks": "Places have no floors to change",
-    "missions.timeline": "Nothing in the game happens at a set time",
     "ref.moveButtons": "Every move is picked from a menu"
   }
 }

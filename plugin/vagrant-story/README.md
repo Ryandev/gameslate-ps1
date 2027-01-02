@@ -4,13 +4,13 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Vagrant Story](README.md) | `SLUS-01040.130240e8` (TAS) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, auto-hide, wayfind, notes | items (partial)+game icons; missions (main+collectibles) | ref (6), chips, wayfind UI |
+| [Vagrant Story](README.md) | `SLUS-01040.130240e8` (TAS) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, auto-hide, wayfind, notes | counters+game icons; missions (main+collectibles) | ref (6), chips, wayfind UI |
 
-**2.5 stars: 50%**
+**2 stars: 47%**
 
-Map 17 of 30, Items 1 of 8, Missions 3 of 7, Manual 6 of 14, Chat 1 of 3
+Map 17 of 30, Items 1 of 8, Missions 2 of 8, Manual 6 of 14, Chat 1 of 3
 
-Not in this game: People (There is nobody to talk to: the people of the story stand only in its scenes); Rivals and other players (Nobody races you); Level and experience (The game has no levels to gain); Timeline or best results (Nothing in the game happens at a set time)
+Not in this game: People (There is nobody to talk to: the people of the story stand only in its scenes); Rivals and other players (Nobody races you); Level and experience (The game has no levels to gain)
 
 <!-- mabel:game-support:end -->
 

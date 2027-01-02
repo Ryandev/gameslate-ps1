@@ -76,7 +76,8 @@
       "state": "no"
     },
     "map.rotate": {
-      "state": "no"
+      "state": "no",
+      "note": "It doesn’t turn: each place is a painting from the game’s own fixed camera."
     },
     "map.heightShading": {
       "state": "yes",

@@ -56,8 +56,9 @@
       "state": "na"
     },
     "map.rotate": {
-      "state": "yes",
-      "seen": "Every map of this game turns with two fingers."
+      "state": "partial",
+      "note": "Two fingers turn it. The ground is painted from one side, as the game draws it.",
+      "seen": "Its maps were looked at: every wall and house is painted from the front, as on the game’s screen."
     },
     "map.heightShading": {
       "state": "na"

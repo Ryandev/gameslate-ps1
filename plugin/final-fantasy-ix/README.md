@@ -6,11 +6,11 @@
 |---|---|---|---|---|---|---|---|
 | [Final Fantasy IX](README.md) | `SLUS-01251.44df2df8` (shared saves), `SLUS-01295.44df2df8` (shared saves), `SLUS-01296.44df2df8` (unit), `SLUS-01297.44df2df8` (shared saves) | Textured 2D · per-room | pan/zoom | player (heading+room) | exits, items, objectives, POIs, auto-hide, wayfind, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (3), chips, wayfind UI |
 
-**2.5 stars: 52%**
+**2.5 stars: 51%**
 
-Map 8 of 26, Items 5 of 9, Missions 1 of 7, Manual 7 of 14, Chat 2 of 3
+Map 8 of 26, Items 5 of 9, Missions 1 of 8, Manual 7 of 14, Chat 2 of 3
 
-Not in this game: 3D tilt (Each place is one painting, seen from one side); Height shading (Each place is one painting, with its height painted in); Enemies (Nearly every enemy is met at random, and is not there to see before the fight); Enemy pictures (Nearly every enemy is met at random, and is not there to see before the fight); Rivals and other players (Nobody races you); Tap a stair to change floor (Places have no floors to change); Timeline or best results (Nothing in the game happens at a set time)
+Not in this game: 3D tilt (Each place is one painting, seen from one side); Height shading (Each place is one painting, with its height painted in); Enemies (Nearly every enemy is met at random, and is not there to see before the fight); Enemy pictures (Nearly every enemy is met at random, and is not there to see before the fight); Rivals and other players (Nobody races you); Tap a stair to change floor (Places have no floors to change)
 
 <!-- mabel:game-support:end -->
 

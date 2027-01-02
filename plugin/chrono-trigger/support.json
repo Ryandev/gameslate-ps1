@@ -79,8 +79,9 @@
       "state": "na"
     },
     "map.rotate": {
-      "state": "no",
-      "note": "Two fingers turn it, but the ground is painted from one side, as the game draws it."
+      "state": "partial",
+      "note": "Two fingers turn it. The ground is painted from one side, as the game draws it.",
+      "seen": "In the app, on a moment of a real game: the options have the switch for turning, and the ground is a painting seen from one side."
     },
     "map.heightShading": {
       "state": "na"

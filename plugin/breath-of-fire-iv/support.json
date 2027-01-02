@@ -222,7 +222,8 @@
       "note": "37 of the 130 steps. The masters’ side quests don’t open the Map."
     },
     "missions.timeline": {
-      "state": "na"
+      "state": "no",
+      "note": "The game keeps your best score in its side games, and Mabel doesn’t show it."
     },
     "ref.controls": {
       "state": "yes",
@@ -296,7 +297,6 @@
   "notInGameReasons": {
     "map.tilt3d": "Each place is drawn flat, seen from above",
     "map.heightShading": "Each place is drawn flat, with its height painted in",
-    "map.rivals": "Nobody races you",
-    "missions.timeline": "Nothing in the game happens at a set time"
+    "map.rivals": "Nobody races you"
   }
 }

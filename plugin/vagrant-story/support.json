@@ -166,9 +166,8 @@
       "seen": "In the app, a room of the Sanctum, on a moment of a real game: a mark tapped and Mark route pressed, and the line goes from the player’s mark to it."
     },
     "items.carried": {
-      "state": "partial",
-      "note": "The 8 keys and the sigils in hand. Weapons, armour, gems and things to use up aren’t listed.",
-      "seen": "A test: “decodes Ashley Riot vitals, RISK, weapon DP/PP, enemies, keys/sigils, and chest/boss flags”."
+      "state": "no",
+      "note": "Only the 8 keys and the sigils in hand are listed, of over 350 things the game has."
     },
     "items.equipment": {
       "state": "no",
@@ -203,8 +202,9 @@
       "state": "no"
     },
     "missions.main": {
-      "state": "yes",
-      "seen": "Counted in the pack: the whole story, from the manor to the last fight, in 19 chapters."
+      "state": "partial",
+      "note": "The story’s chapters stand in for a list of missions: the walkthrough ticks them as you go.",
+      "seen": "A test: “every step comes up in its turn, standing where it sends the player too, and the last one stays”."
     },
     "missions.walkthrough": {
       "state": "yes",
@@ -231,7 +231,8 @@
       "state": "no"
     },
     "missions.timeline": {
-      "state": "na"
+      "state": "no",
+      "note": "The game keeps your best times in its time trials, and a Score page. Mabel shows neither."
     },
     "ref.controls": {
       "state": "yes",
@@ -301,7 +302,6 @@
   "notInGameReasons": {
     "map.people": "There is nobody to talk to: the people of the story stand only in its scenes",
     "map.rivals": "Nobody races you",
-    "items.level": "The game has no levels to gain",
-    "missions.timeline": "Nothing in the game happens at a set time"
+    "items.level": "The game has no levels to gain"
   }
 }

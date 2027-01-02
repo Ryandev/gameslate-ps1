@@ -53,8 +53,9 @@
       "state": "na"
     },
     "map.rotate": {
-      "state": "yes",
-      "seen": "Every map of this game turns with two fingers."
+      "state": "partial",
+      "note": "Two fingers turn it. The ground is painted from one side, as the game draws it.",
+      "seen": "Its maps were looked at: every wall and house is painted from the front, as on the game’s screen."
     },
     "map.heightShading": {
       "state": "na"
@@ -202,7 +203,8 @@
       "state": "no"
     },
     "missions.timeline": {
-      "state": "na"
+      "state": "no",
+      "note": "The card game in Kirov keeps the best times, and Mabel doesn’t show them."
     },
     "ref.controls": {
       "state": "yes",
@@ -268,7 +270,6 @@
     "map.rivals": "Nobody races you",
     "map.enemies": "Nearly every enemy is met at random, and is not there to see before the fight",
     "map.enemyPictures": "Nearly every enemy is met at random, and is not there to see before the fight",
-    "missions.optionalBosses": "Every big fight belongs to the story",
-    "missions.timeline": "Nothing in the game happens at a set time"
+    "missions.optionalBosses": "Every big fight belongs to the story"
   }
 }

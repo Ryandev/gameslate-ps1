@@ -189,7 +189,7 @@
     },
     "items.carried": {
       "state": "partial",
-      "note": "Heroes, Gears, 28 key items and 16 rare parts. What the shops sell isn’t listed.",
+      "note": "28 key items and 16 rare parts, of about 360 things. What the shops sell isn’t listed.",
       "seen": "A test: “decodes 3D Field entities, pilot & Gear stats, Omnigear inheritance, Key Items, rare parts, and Contract 5 views”."
     },
     "items.equipment": {

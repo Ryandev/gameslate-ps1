@@ -6,9 +6,9 @@
 |---|---|---|---|---|---|---|---|
 | [Chrono Cross](README.md) | `SLUS-01041.3d7086f2` (attract), `SLUS-01080.3d7086f2` (attract) | 2D surfaces · per-room | pan/zoom | player (heading+room), NPCs (dots) | exits, items, objectives, auto-hide, wayfind, notes | items (partial)+game icons; missions (main+side) | ref (6), chips, wayfind UI |
 
-**2 stars: 46%**
+**2 stars: 45%**
 
-Map 12 of 30, Items 2 of 9, Missions 2 of 7, Manual 6 of 13, Chat 2 of 3
+Map 12 of 30, Items 2 of 9, Missions 1 of 7, Manual 6 of 13, Chat 2 of 3
 
 Not in this game: 3D tilt (Each place is one painting, seen from one side); Rivals and other players (Nobody races you); Timeline or best results (Nothing in the game happens at a set time); Buttons for each move (Every move is picked from a menu)
 

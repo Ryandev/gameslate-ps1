@@ -238,7 +238,8 @@
       "note": "Every walkthrough step and optional boss can be shown, still to be checked in play."
     },
     "missions.timeline": {
-      "state": "na"
+      "state": "yes",
+      "seen": "A test: “beaten story bosses list their clear times, in the order beaten, under the story, and no optional one”. 23 of the 28 the game keeps."
     },
     "ref.controls": {
       "state": "yes",
@@ -316,7 +317,6 @@
     "map.floorNames": "Areas have no floors to name",
     "map.floorsBelow": "Areas have no floors to show",
     "map.rivals": "Nobody races or fights beside you",
-    "map.stairLinks": "Areas have no floors to change",
-    "missions.timeline": "Nothing in the game happens at a set time"
+    "map.stairLinks": "Areas have no floors to change"
   }
 }

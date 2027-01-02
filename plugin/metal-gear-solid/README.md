@@ -6,11 +6,11 @@
 |---|---|---|---|---|---|---|---|
 | [Metal Gear Solid](README.md) | `SLUS-00594.b8fabd8e` (shared saves), `SLUS-00776.b8fabd8e` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room), enemies (dots) | exits, items, POIs, auto-hide, wayfind, notes | items (full)+gear+game icons; missions (main) | ref (3), chips, wayfind UI |
 
-**2 stars: 43%**
+**2 stars: 42%**
 
-Map 9 of 31, Items 5 of 8, Missions 0 of 5, Manual 4 of 14, Chat 1 of 3
+Map 9 of 31, Items 5 of 8, Missions 0 of 6, Manual 4 of 14, Chat 1 of 3
 
-Not in this game: Rivals and other players (Nobody races you); Level and experience (Snake has no level; the ID card’s is shown with the items); Side missions (The story is the only mission); Optional bosses (Every fight belongs to the story); Timeline or best results (Nothing in the game happens at a set time)
+Not in this game: Rivals and other players (Nobody races you); Level and experience (Snake has no level; the ID card’s is shown with the items); Side missions (The story is the only mission); Optional bosses (Every fight belongs to the story)
 
 <!-- mabel:game-support:end -->
 

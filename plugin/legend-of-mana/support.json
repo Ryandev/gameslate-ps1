@@ -73,8 +73,9 @@
       "state": "na"
     },
     "map.rotate": {
-      "state": "no",
-      "note": "Two fingers turn it, but the ground is painted from one side, as the game draws it."
+      "state": "partial",
+      "note": "Two fingers turn it. The ground is painted from one side, as the game draws it.",
+      "seen": "In the app, on a moment of a real game: the options have the switch for turning, and the ground is a painting seen from one side."
     },
     "map.heightShading": {
       "state": "na"
@@ -175,9 +176,8 @@
       "seen": "In the app, the bedroom at Home, on a moment of a real game: a mark tapped and Mark route pressed, and the line goes from the player’s mark to it."
     },
     "items.carried": {
-      "state": "partial",
-      "note": "The 26 Artifacts. Weapons, armour, produce and materials aren’t listed.",
-      "seen": "A test: “tracks World Map cursor, 26 Artifacts (incl. Lucemia slot 33), 68 Events, companions, and combat monsters”."
+      "state": "no",
+      "note": "Only the 26 Artifacts are listed. Arms and some 250 kinds of produce and materials aren’t."
     },
     "items.equipment": {
       "state": "no",
@@ -238,7 +238,8 @@
       "state": "no"
     },
     "missions.timeline": {
-      "state": "no"
+      "state": "no",
+      "note": "Some tales and people wait for a certain day of the game’s week. Mabel doesn’t show which day it is."
     },
     "ref.controls": {
       "state": "partial",

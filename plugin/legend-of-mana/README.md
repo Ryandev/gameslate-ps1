@@ -4,7 +4,7 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Legend of Mana](README.md) | `SLUS-01013.f8c50409` (attract) | 2D surfaces · per-room | pan/zoom | player (heading+room), enemies (dots), NPCs (dots) | exits, items, auto-hide, wayfind, notes | items (partial)+game icons; missions (main+collectibles) | ref (8), chips, wayfind UI |
+| [Legend of Mana](README.md) | `SLUS-01013.f8c50409` (attract) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, auto-hide, wayfind, notes | counters+game icons; missions (main+collectibles) | ref (8), chips, wayfind UI |
 
 **2 stars: 43%**
 

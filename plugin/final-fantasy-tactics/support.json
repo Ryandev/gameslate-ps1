@@ -232,7 +232,7 @@
     },
     "missions.main": {
       "state": "yes",
-      "seen": "A test: “the table above has every mission”."
+      "seen": "A test: “the table above has every mission”. Its 19 missions are each named for what to do, apart from the chapters."
     },
     "missions.walkthrough": {
       "state": "yes",

@@ -4,13 +4,13 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Castlevania: Symphony of the Night](README.md) | `SLUS-00067.f9c90ea5` (TAS) | 2D surfaces · per-mode | pan/zoom, 2D rotate | player (heading), enemies (tokens) | exits, items, objectives, POIs, auto-hide, wayfind, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (13), chips, hints, wayfind UI |
+| [Castlevania: Symphony of the Night](README.md) | `SLUS-00067.f9c90ea5` (TAS) | 2D surfaces · per-mode | pan/zoom, 2D rotate | player (heading), enemies (tokens) | exits, items, objectives, POIs, auto-hide, wayfind, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (13), timeline, chips, hints, wayfind UI |
 
 **4.5 stars: 93%**
 
-Map 22 of 25, Items 7 of 9, Missions 6 of 7, Manual 14 of 14, Chat 2 of 3
+Map 22 of 25, Items 7 of 9, Missions 7 of 8, Manual 14 of 14, Chat 2 of 3
 
-Not in this game: 3D tilt (The game is seen from the side, so there is nothing to tilt); Height shading (The game is seen from the side, so height is up the map already); Switch floors (Each area is one drawing from top to bottom, with no floors); Floor names as in the game (Areas have no floors to name); Other floors shown faintly (Areas have no floors to show); Rivals and other players (Nobody races or fights beside you); Tap a stair to change floor (Areas have no floors to change); Timeline or best results (Nothing in the game happens at a set time)
+Not in this game: 3D tilt (The game is seen from the side, so there is nothing to tilt); Height shading (The game is seen from the side, so height is up the map already); Switch floors (Each area is one drawing from top to bottom, with no floors); Floor names as in the game (Areas have no floors to name); Other floors shown faintly (Areas have no floors to show); Rivals and other players (Nobody races or fights beside you); Tap a stair to change floor (Areas have no floors to change)
 
 <!-- mabel:game-support:end -->
 

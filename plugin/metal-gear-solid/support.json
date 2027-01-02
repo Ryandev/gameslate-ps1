@@ -209,7 +209,8 @@
       "state": "no"
     },
     "missions.timeline": {
-      "state": "na"
+      "state": "no",
+      "note": "VR Training keeps your best times, and Mabel doesn’t show them."
     },
     "ref.controls": {
       "state": "yes",
@@ -276,7 +277,6 @@
     "map.rivals": "Nobody races you",
     "items.level": "Snake has no level; the ID card’s is shown with the items",
     "missions.side": "The story is the only mission",
-    "missions.optionalBosses": "Every fight belongs to the story",
-    "missions.timeline": "Nothing in the game happens at a set time"
+    "missions.optionalBosses": "Every fight belongs to the story"
   }
 }

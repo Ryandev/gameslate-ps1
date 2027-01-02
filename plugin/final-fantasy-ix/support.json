@@ -71,7 +71,8 @@
       "state": "na"
     },
     "map.rotate": {
-      "state": "no"
+      "state": "no",
+      "note": "It doesn’t turn: each place is a painting from the game’s own fixed camera."
     },
     "map.heightShading": {
       "state": "na"
@@ -224,7 +225,8 @@
       "note": "For the chocographs’ buried treasure."
     },
     "missions.timeline": {
-      "state": "na"
+      "state": "no",
+      "note": "A board in Alexandria keeps the best scores at jump rope, and Mabel doesn’t show them."
     },
     "ref.controls": {
       "state": "yes",
@@ -295,7 +297,6 @@
     "map.stairLinks": "Places have no floors to change",
     "map.rivals": "Nobody races you",
     "map.enemies": "Nearly every enemy is met at random, and is not there to see before the fight",
-    "map.enemyPictures": "Nearly every enemy is met at random, and is not there to see before the fight",
-    "missions.timeline": "Nothing in the game happens at a set time"
+    "map.enemyPictures": "Nearly every enemy is met at random, and is not there to see before the fight"
   }
 }

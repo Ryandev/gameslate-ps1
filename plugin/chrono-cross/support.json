@@ -73,7 +73,7 @@
     },
     "map.rotate": {
       "state": "no",
-      "note": "Each room is painted from one side, as the game draws it."
+      "note": "It doesn’t turn: each place is a painting from the game’s own fixed camera."
     },
     "map.heightShading": {
       "state": "yes",
@@ -211,7 +211,8 @@
       "state": "no"
     },
     "missions.main": {
-      "state": "yes",
+      "state": "partial",
+      "note": "The story’s chapters stand in for a list of missions: the walkthrough ticks them as you go.",
       "seen": "A test: “the 27 chapters, in order and by the title Missions gives them”."
     },
     "missions.walkthrough": {
