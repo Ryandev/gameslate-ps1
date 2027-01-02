@@ -223,7 +223,8 @@
     },
     "missions.timeline": {
       "state": "no",
-      "note": "The game keeps your best score in its side games, and Mabel doesn’t show it."
+      "note": "The game keeps your best score in its side games, and Mabel doesn’t show it.",
+      "seen": "That the game keeps them is from one player’s guide. Nobody has looked in the game itself yet."
     },
     "ref.controls": {
       "state": "yes",

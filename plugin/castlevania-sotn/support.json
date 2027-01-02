@@ -79,8 +79,9 @@
       "state": "na"
     },
     "map.rotate": {
-      "state": "yes",
-      "seen": "Every map of this game turns with two fingers."
+      "state": "partial",
+      "seen": "Every map of this game turns with two fingers.",
+      "note": "Two fingers turn it. The castle is drawn from the side, as the game draws it."
     },
     "map.heightShading": {
       "state": "na"

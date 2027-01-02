@@ -204,7 +204,8 @@
     },
     "missions.timeline": {
       "state": "no",
-      "note": "The card game in Kirov keeps the best times, and Mabel doesn’t show them."
+      "note": "The card game in Kirov keeps the best times, and Mabel doesn’t show them.",
+      "seen": "That the game keeps them is from one player’s guide. Nobody has looked in the game itself yet."
     },
     "ref.controls": {
       "state": "yes",
