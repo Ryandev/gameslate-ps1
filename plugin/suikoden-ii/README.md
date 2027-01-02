@@ -4,9 +4,9 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Suikoden II](README.md) | `SLUS-00958.9eaa9ae8` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, notes | —; missions (main+side+collectibles) | ref (1), chips |
+| [Suikoden II](README.md) | `SLUS-00958.9eaa9ae8` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, wayfind, notes | —; missions (main+side+collectibles) | ref (1), chips, wayfind UI |
 
-**2 stars: 41%**
+**2 stars: 42%**
 
 Map 12 of 26, Items 2 of 9, Missions 2 of 6, Manual 3 of 14, Chat 1 of 3
 

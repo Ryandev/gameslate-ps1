@@ -6,7 +6,7 @@ import { ff7Pack } from './pack.js';
 const here = new URL('./', import.meta.url);
 const RecordSchema = z.object({ features: z.record(z.string(), z.object({ state: z.string(), note: z.string().optional(), seen: z.string().optional() })) });
 /** What the app gives every game alike: its tests are the core's. */
-const THE_APPS_OWN = ['map.notes'];
+const THE_APPS_OWN = ['map.notes', 'map.routes'];
 
 const { catalogue } = ff7Pack;
 const share = <T,>(all: readonly T[], has: (one: T) => boolean): number => all.filter(has).length / all.length;
@@ -23,6 +23,8 @@ describe('Final Fantasy VII: its support record', () => {
         const isThere = (name: string | undefined): boolean => name !== undefined && (tests.includes(`: ${name}',`) || tests.includes(` it('${name}',`));
         /* each place is painted from an angle, and the app turns no such map */
         expect(features['map.rotate']?.state).toBe('no');
+        /* the app's straight line to a pin; a way one can walk would be this game's own, and need a test here */
+        expect(features['map.routes']?.state).toBe('partial');
         expect(claimed.length).toBeGreaterThan(40);
         expect(claimed.filter(([, { seen }]) => !isThere(/“(.+)”\.$/.exec(seen ?? '')?.[1])).map(([id]) => id)).toEqual([]);
     });

@@ -4,9 +4,9 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Final Fantasy IV](README.md) | `SLUS-01360.29b021c5` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, objectives, POIs, auto-hide, notes | items (full)+gear; missions (main+side+collectibles) | ref (3), chips |
+| [Final Fantasy IV](README.md) | `SLUS-01360.29b021c5` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, objectives, POIs, auto-hide, wayfind, notes | items (full)+gear; missions (main+side+collectibles) | ref (3), chips, wayfind UI |
 
-**2.5 stars: 53%**
+**2.5 stars: 54%**
 
 Map 13 of 27, Items 5 of 9, Missions 4 of 7, Manual 1 of 14, Chat 1 of 3
 

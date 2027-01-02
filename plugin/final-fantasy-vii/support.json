@@ -179,7 +179,9 @@
       "seen": "A test: “nine steps in ten have a mark, and every other one has its reason”."
     },
     "map.routes": {
-      "state": "no"
+      "state": "partial",
+      "note": "The app’s own straight line to the pin, not a way they can walk",
+      "seen": "In the app, No.1 Reactor, with a recorded game’s player put there: a pin tapped and Mark route pressed, and the line goes from the player’s mark to the pin."
     },
     "items.carried": {
       "state": "yes",

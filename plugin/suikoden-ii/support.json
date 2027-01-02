@@ -137,7 +137,9 @@
       "state": "no"
     },
     "map.routes": {
-      "state": "no"
+      "state": "partial",
+      "note": "The app’s own straight line to the pin, not a way they can walk",
+      "seen": "In the app on a recorded moment, L’Renouille: a pin tapped and Mark route pressed, and the page draws the line from the player’s mark to the pin, most of it under the pin’s name."
     },
     "items.carried": {
       "state": "no"

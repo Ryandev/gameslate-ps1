@@ -4,9 +4,9 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Resident Evil: Director’s Cut](README.md) | `SLUS-00747.437c968a` (unit) | 2D surfaces · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, notes | items (full)+gear+game icons; missions (main) | ref (8), chips |
+| [Resident Evil: Director’s Cut](README.md) | `SLUS-00747.437c968a` (unit) | 2D surfaces · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, wayfind, notes | items (full)+gear+game icons; missions (main) | ref (8), chips, wayfind UI |
 
-**1.5 stars: 39%**
+**2 stars: 40%**
 
 Map 11 of 29, Items 2 of 8, Missions 0 of 7, Manual 3 of 14, Chat 2 of 3
 

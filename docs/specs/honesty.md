@@ -22,3 +22,5 @@ The core's rule: `mabel/.claude/rules/memory-offsets.md`, "ship untested with a 
 - **HONEST-05** No game says "not in this game" of other floors shown faintly while its own text sends the player upstairs or downstairs,
   or while its Map opens what lies over them: a floor drawn on a map of its own is a "no", with a note that says what the Map does
   instead. (the core's #1497, 2027-01-02: nine games here said so)
+- **HONEST-06** No game that shows its player on the Map says "no" to routes: the app draws a straight line from them to any pin of their
+  place, and the core's list counts a straight line alone as a half. Each that has no more than that says so. (the lead, 2027-01-02: games with the same line were marked two ways)

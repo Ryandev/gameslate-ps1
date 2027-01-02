@@ -4,9 +4,9 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Spyro 2: Ripto’s Rage!](README.md) | `SCUS-94425.cdc0917c` (shared saves) | Textured 2D · single | pan/zoom, 2D rotate | player (heading+room) | exits, items, POIs, auto-hide, notes | counters; missions (main) | ref (3), timeline, chips |
+| [Spyro 2: Ripto’s Rage!](README.md) | `SCUS-94425.cdc0917c` (shared saves) | Textured 2D · single | pan/zoom, 2D rotate | player (heading+room) | exits, items, POIs, auto-hide, wayfind, notes | counters; missions (main) | ref (3), timeline, chips, wayfind UI |
 
-**2 stars: 40%**
+**2 stars: 41%**
 
 Map 10 of 30, Items 2 of 7, Missions 2 of 7, Manual 4 of 14, Chat 1 of 3
 

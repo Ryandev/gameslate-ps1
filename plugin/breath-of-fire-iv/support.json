@@ -151,7 +151,9 @@
       "note": "37 of the 130 steps: those that end at one spot. The others end in a scene, and have their place in words."
     },
     "map.routes": {
-      "state": "no"
+      "state": "partial",
+      "note": "The app’s own straight line to the pin, not a way they can walk",
+      "seen": "In the app on a recorded moment, On the road: a pin tapped and Mark route pressed, and the line goes from the player’s mark to the pin."
     },
     "items.carried": {
       "state": "yes",
