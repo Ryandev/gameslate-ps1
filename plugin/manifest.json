@@ -2,7 +2,7 @@
   "id": "ps1",
   "name": "PlayStation",
   "author": "Ryandev",
-  "version": "0.26.0",
+  "version": "0.26.1",
   "sdkApi": 5,
   "minSdk": "0.67.0",
   "games": [
@@ -172,7 +172,7 @@
       "id": "xenogears",
       "title": "Xenogears",
       "aliases": ["xg"],
-      "mapsSince": "0.26.0",
+      "mapsSince": "0.26.1",
       "inputs": [
         {
           "label": "Xenogears (US Disc 1 & Disc 2, SLUS-00664 / SLUS-00669)",
