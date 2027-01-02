@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import plugin from './live.js';
+import { OLD_RECORDS } from './old-records.fixtures.js';
 import { SPYRO_HEIGHT_COUNTER } from './spyro/level-map.js';
 
 /*
@@ -35,6 +36,11 @@ describe('other floors shown faintly', () => {
         ['a height in a sentence', { steps: ['Jump from this height.'] }, false],
     ])('HONEST-05: reads %s', (_what, catalogue, isOver) => {
         expect(hasFloorsOver(JSON.stringify(catalogue))).toBe(isOver);
+    });
+
+    it('HONEST-05: reads every game but the six whose record is the old block in their README', () => {
+        const unread = plugin.packs.map(pack => pack.id).filter(id => !games.some(game => game.id === id));
+        expect(unread.sort()).toEqual(OLD_RECORDS);
     });
 
     it('HONEST-05: no game with one floor over another says it has none', () => {

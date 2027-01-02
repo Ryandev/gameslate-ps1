@@ -90,10 +90,12 @@
       "seen": "A test on the game’s disc: “reads every field, and its camera puts the floor on its picture”."
     },
     "map.floors": {
-      "state": "na"
+      "state": "no",
+      "note": "Each screen is a place of its own, so the Map has no floor to switch to: another floor is another place."
     },
     "map.floorNames": {
-      "state": "na"
+      "state": "no",
+      "note": "The Map names each screen by its place, and no floor by name."
     },
     "map.floorsBelow": {
       "state": "no",
@@ -322,8 +324,6 @@
   },
   "pictures": [],
   "notInGameReasons": {
-    "map.floors": "Each place is one painting, with no floors to choose",
-    "map.floorNames": "Places have no floors to name",
     "map.stairLinks": "Places have no floors to change",
     "missions.timeline": "Nothing in the game happens at a set time",
     "ref.moveButtons": "Every move is picked from a menu"

@@ -6,11 +6,11 @@
 |---|---|---|---|---|---|---|---|
 | [Final Fantasy VII](README.md) | `SCUS-94163.580ff3b7` (shared saves), `SCUS-94164.580ff3b7` (shared saves), `SCUS-94165.580ff3b7` (shared saves) | Textured 2D · per-room | pan/zoom | player (heading) | exits, items, objectives, POIs, auto-hide, wayfind, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (16), chips, hints, wayfind UI |
 
-**3.5 stars: 79%**
+**3.5 stars: 77%**
 
-Map 19 of 29, Items 6 of 9, Missions 5 of 7, Manual 12 of 13, Chat 3 of 3
+Map 19 of 31, Items 6 of 9, Missions 5 of 7, Manual 12 of 13, Chat 3 of 3
 
-Not in this game: Switch floors (Each place is one painting, with no floors to choose); Floor names as in the game (Places have no floors to name); Tap a stair to change floor (Places have no floors to change); Timeline or best results (Nothing in the game happens at a set time); Buttons for each move (Every move is picked from a menu)
+Not in this game: Tap a stair to change floor (Places have no floors to change); Timeline or best results (Nothing in the game happens at a set time); Buttons for each move (Every move is picked from a menu)
 
 <!-- mabel:game-support:end -->
 
