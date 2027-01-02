@@ -10,7 +10,7 @@
 
 Map 14 of 30, Items 4 of 9, Missions 2 of 7, Manual 6 of 14, Chat 2 of 3
 
-Not in this game: Enemies (Nearly every enemy is met at random, and is not there to see before the fight); Enemy pictures (Nearly every enemy is met at random, and is not there to see before the fight); Timeline or best results (Nothing in the game happens at a set time)
+Not in this game: Enemies (Nearly every enemy is met at random, and is not there to see before the fight); Enemy pictures (Nearly every enemy is met at random, and is not there to see before the fight); Timeline or best results (Nothing in the game happens at a set time, and we found no best results it keeps)
 
 <!-- mabel:game-support:end -->
 

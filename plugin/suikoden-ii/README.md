@@ -10,7 +10,7 @@
 
 Map 11 of 26, Items 2 of 9, Missions 2 of 6, Manual 3 of 14, Chat 1 of 3
 
-Not in this game: 3D tilt (Each place is drawn flat, seen from one side); Height shading (Each place is drawn flat, with its height painted in); Other floors shown faintly (No screen lies under another); Enemies (Nearly every enemy is met at random, and is not there to see before the fight); Enemy pictures (Nearly every enemy is met at random, and is not there to see before the fight); Rivals and other players (Nobody races you); Optional bosses (Every big fight belongs to the story); Timeline or best results (Nothing in the game happens at a set time)
+Not in this game: 3D tilt (Each place is drawn flat, seen from one side); Height shading (Each place is drawn flat, with its height painted in); Other floors shown faintly (No screen lies under another); Enemies (Nearly every enemy is met at random, and is not there to see before the fight); Enemy pictures (Nearly every enemy is met at random, and is not there to see before the fight); Rivals and other players (Nobody races you); Optional bosses (Every big fight belongs to the story); Timeline or best results (Nothing in the game happens at a set time, and we found no best results it keeps)
 
 <!-- mabel:game-support:end -->
 

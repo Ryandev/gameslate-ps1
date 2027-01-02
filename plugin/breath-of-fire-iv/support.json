@@ -102,8 +102,8 @@
       "seen": "A test: “has those still up in a fight round the player, by name, with their health and the card of their kind”."
     },
     "map.enemyPictures": {
-      "state": "partial",
-      "note": "154 of 172. The others are models, with no drawing on the disc: the README names them."
+      "state": "yes",
+      "seen": "Counted in the built pictures: 154 of the 172 kinds have their own. The other 18 are models, with no drawing on the disc; the README names them."
     },
     "map.enemyHealthBars": {
       "state": "yes",
@@ -254,8 +254,8 @@
       "seen": "172 kinds, from the disc, seen in the app on a phone and an iPad."
     },
     "ref.enemyPictures": {
-      "state": "partial",
-      "note": "154 of 172. The others are models, with no drawing on the disc: the README names them."
+      "state": "yes",
+      "seen": "Counted in the built pictures: 154 of the 172 kinds have their own. The other 18 are models, with no drawing on the disc; the README names them."
     },
     "ref.enemyWeaknesses": {
       "state": "yes",

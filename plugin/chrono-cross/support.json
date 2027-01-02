@@ -312,7 +312,7 @@
   "notInGameReasons": {
     "map.tilt3d": "Each place is one painting, seen from one side",
     "map.rivals": "Nobody races you",
-    "missions.timeline": "Nothing in the game happens at a set time",
+    "missions.timeline": "Nothing in the game happens at a set time, and we found no best results it keeps",
     "ref.moveButtons": "Every move is picked from a menu"
   }
 }

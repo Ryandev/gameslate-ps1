@@ -331,6 +331,6 @@
   "notInGameReasons": {
     "ref.moveButtons": "Every move is picked from a menu",
     "map.rivals": "The game has no races and no rivals",
-    "missions.timeline": "The game has no timetable"
+    "missions.timeline": "The game has no timetable, and we found no best results it keeps"
   }
 }

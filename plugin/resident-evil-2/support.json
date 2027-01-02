@@ -276,7 +276,7 @@
   "notInGameReasons": {
     "map.rivals": "Nobody races you",
     "items.level": "Neither Leon nor Claire has a level",
-    "missions.timeline": "Nothing in the game happens at a set time",
+    "missions.timeline": "Nothing in the game happens at a set time, and we found no best results it keeps",
     "map.hybrid": "Its rooms are pictures from fixed cameras, with no floor to draw from above",
     "map.render": "Its rooms are pictures from fixed cameras, with no floor to draw from above"
   }

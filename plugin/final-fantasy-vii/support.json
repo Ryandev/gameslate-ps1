@@ -254,7 +254,8 @@
     },
     "missions.timeline": {
       "state": "no",
-      "note": "The Gold Saucer keeps your best times and scores, and Mabel doesn’t show them."
+      "note": "The Gold Saucer keeps your best times and scores, and Mabel doesn’t show them.",
+      "seen": "That the game keeps them is from players’ guides. Nobody has looked in the game itself yet."
     },
     "ref.controls": {
       "state": "yes",

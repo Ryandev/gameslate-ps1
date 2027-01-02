@@ -10,7 +10,7 @@
 
 Map 13 of 30, Items 7 of 9, Missions 4 of 7, Manual 13 of 14, Chat 1 of 3
 
-Not in this game: Rivals and other players (Nobody races you); Tap a stair to change floor (Places have no floors to change); Timeline or best results (Nothing in the game happens at a set time)
+Not in this game: Rivals and other players (Nobody races you); Tap a stair to change floor (Places have no floors to change); Timeline or best results (Nothing in the game happens at a set time, and we found no best results it keeps)
 
 <!-- mabel:game-support:end -->
 

@@ -10,7 +10,7 @@
 
 Map 16 of 31, Items 6 of 9, Missions 4 of 7, Manual 6 of 13, Chat 2 of 3
 
-Not in this game: Rivals and other players (The game has no races and no rivals); Timeline or best results (The game has no timetable); Buttons for each move (Every move is picked from a menu)
+Not in this game: Rivals and other players (The game has no races and no rivals); Timeline or best results (The game has no timetable, and we found no best results it keeps); Buttons for each move (Every move is picked from a menu)
 
 <!-- mabel:game-support:end -->
 

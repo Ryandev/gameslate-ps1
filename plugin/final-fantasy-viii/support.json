@@ -311,6 +311,6 @@
   "notInGameReasons": {
     "map.stairLinks": "Places have no floors to change",
     "map.rivals": "Nobody races you",
-    "missions.timeline": "Nothing in the game happens at a set time"
+    "missions.timeline": "Nothing in the game happens at a set time, and we found no best results it keeps"
   }
 }

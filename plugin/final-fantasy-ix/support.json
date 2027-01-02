@@ -226,7 +226,8 @@
     },
     "missions.timeline": {
       "state": "no",
-      "note": "A board in Alexandria keeps the best scores at jump rope, and Mabel doesn’t show them."
+      "note": "A board in Alexandria keeps the best scores at jump rope, and Mabel doesn’t show them.",
+      "seen": "That the game keeps them is from players’ guides. Nobody has looked in the game itself yet."
     },
     "ref.controls": {
       "state": "yes",

@@ -10,7 +10,7 @@
 
 Map 12 of 30, Items 2 of 9, Missions 1 of 7, Manual 6 of 13, Chat 2 of 3
 
-Not in this game: 3D tilt (Each place is one painting, seen from one side); Rivals and other players (Nobody races you); Timeline or best results (Nothing in the game happens at a set time); Buttons for each move (Every move is picked from a menu)
+Not in this game: 3D tilt (Each place is one painting, seen from one side); Rivals and other players (Nobody races you); Timeline or best results (Nothing in the game happens at a set time, and we found no best results it keeps); Buttons for each move (Every move is picked from a menu)
 
 <!-- mabel:game-support:end -->
 

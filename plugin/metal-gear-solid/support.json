@@ -210,7 +210,8 @@
     },
     "missions.timeline": {
       "state": "no",
-      "note": "VR Training keeps your best times, and Mabel doesn’t show them."
+      "note": "VR Training keeps your best times, and Mabel doesn’t show them.",
+      "seen": "That the game keeps them is from players’ guides. Nobody has looked in the game itself yet."
     },
     "ref.controls": {
       "state": "yes",

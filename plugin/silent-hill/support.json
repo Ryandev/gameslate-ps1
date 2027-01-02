@@ -201,7 +201,9 @@
       "state": "no"
     },
     "missions.timeline": {
-      "state": "na"
+      "state": "no",
+      "note": "The save keeps how often you finished the game, for the ranking screen. Mabel doesn’t show it.",
+      "seen": "That the game keeps it is from players’ guides. Nobody has looked in the game itself yet."
     },
     "ref.controls": {
       "state": "yes",
@@ -266,7 +268,6 @@
   "pictures": [],
   "notInGameReasons": {
     "map.rivals": "Nobody races you",
-    "items.level": "Harry has no level",
-    "missions.timeline": "Nothing in the game happens at a set time"
+    "items.level": "Harry has no level"
   }
 }
