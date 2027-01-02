@@ -6,6 +6,7 @@ import { SPYRO_FIRST } from '../spyro/formats.js';
 import { spyroSections } from '../spyro/level-file.js';
 import { SPYRO_METRE } from '../spyro/level-map.js';
 import { spyroReach } from '../spyro/reach.js';
+import { spyroShapeFaces, spyroShineOf, type SpyroShine } from '../spyro/shapes.js';
 import { spyroThings } from '../spyro/things.js';
 import { spyroFaces, spyroGround } from '../spyro/world.js';
 import { SPYRO1_BUILDS, SPYRO1_EGG_LEVELS, SPYRO1_RAM, SPYRO1_THING_RECORD } from './addresses.js';
@@ -262,7 +263,7 @@ suite('Spyro the Dragon: the disc', () => {
         }
     });
 
-    it('SPYRO1-38: every enemy and boss has a picture of its own, from its shape on the disc, and only two pairs are drawn alike', { timeout: 120_000 }, () => {
+    it('SPYRO1-38: every enemy and boss has a picture, from its shape on the disc', { timeout: 120_000 }, () => {
         const read = spyro1File(opened());
         const held = SPYRO1_PLACES.map(level => [level, spyroThings(spyro1LevelFile(read, level).things(), SPYRO_FIRST).things] as const);
         const pictures = new Map([0, 1, 2, 3, 4, 5].flatMap(world => spyro1FigureParts(world, held, level => spyro1LevelFile(read, level))).flatMap(out => (out.kind === 'image' ? [[out.id, out.pixels] as const] : [])));
@@ -271,16 +272,44 @@ suite('Spyro the Dragon: the disc', () => {
         /* more than a few lines in its square of 128 */
         const thin = [...pictures].filter(([, pixels]) => pixels.filter((dot, i) => i % 4 === 3 && dot > 200).length < 1000);
         expect(thin.map(([id]) => id)).toEqual([]);
-        /* the game has one figure for each of these pairs; the second differs in a few dots, so a tenth of a figure is the line: the next nearest differ in a third */
-        const size = (dots: Uint8Array): number => dots.filter((dot, i) => i % 4 === 3 && dot > 0).length;
-        const other = (a: Uint8Array, b: Uint8Array): number => a.filter((_, i) => i % 4 === 0 && [0, 1, 2, 3].some(n => Math.abs((a[i + n] ?? 0) - (b[i + n] ?? 0)) > 8)).length;
-        const alike = [...pictures].flatMap(([id, dots]) => [...pictures].filter(([next, its]) => next > id && its.length === dots.length && other(dots, its) < size(dots) / 10).map(([next]) => [id, next]));
-        expect(alike.sort()).toEqual([['big_gnorc_in_a_dress', 'big_gnorc_in_red'], ['big_gnorc_on_his_hands', 'big_gnorc_who_kicks']]);
         /* every world that can be picked has somebody in it, and every card says where he is */
         const facts = Object.values(spyro1FoeFacts(held));
         for (const { id: by, choices } of spyro1Pack.catalogue.actorNotes?.reference?.filters ?? [])
             expect(choices.filter(({ id }) => !facts.some(({ filters }) => filters?.[by]?.includes(id)))).toEqual([]);
         expect(facts.filter(({ where }) => where?.length !== 1)).toEqual([]);
+    });
+
+    it('SPYRO1-38: the game has one figure for two or three kinds five times, and no more often', { timeout: 120_000 }, () => {
+        const read = spyro1File(opened());
+        const levels = SPYRO1_PLACES.map(level => spyro1LevelFile(read, level)).map(file => ({ file, things: spyroThings(file.things(), SPYRO_FIRST).things }));
+        const coloursOf = (kind: number): string[] => {
+            const home = levels.find(({ things }) => things.some(({ type }) => type === kind));
+            const [shape, stands] = [home?.file.shapes().get(kind), home?.things.find(({ type }) => type === kind)];
+            return home && shape && stands ? faceColours(shape, home.file.pictures(), spyroShineOf(home.file.things(), stands)) : [];
+        };
+        const shapes = [...SPYRO1_FOES].map(([kind, { name }]) => ({ name, faces: coloursOf(kind) })).filter(({ faces }) => faces.length > 0);
+        /* the two that another turns into start in no level */
+        expect(shapes).toHaveLength(SPYRO1_FOES.size - 2);
+        const isOne = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.filter((face, i) => face === b[i]).length > 0.95 * a.length;
+        const alike = shapes.flatMap(({ name, faces }, i) => shapes.slice(i + 1).filter(other => other.name !== name && isOne(faces, other.faces)).map(other => [name, other.name]));
+        expect(alike).toEqual([
+            ['Big gnorc in a dress', 'Big gnorc in red'],
+            ['Green wizard who moves the ground', 'Wizard on moving ground'],
+            ['Armoured gnorc with a staff', 'Gnorc in armour who gives orders'],
+            ['Blue wizard', 'Blue wizard with bolts'],
+            ['Blue wizard', 'Blue wizard on a ledge'],
+            ['Blue wizard with bolts', 'Blue wizard on a ledge'],
+            ['Big gnorc on his hands', 'Big gnorc who kicks'],
+        ]);
+    });
+
+    it('SPYRO1-30: the bats, who carry nothing, have a name too, and are in Ice Cavern alone', { timeout: 120_000 }, () => {
+        const read = spyro1File(opened());
+        const held = SPYRO1_PLACES.map(level => [level, spyroThings(spyro1LevelFile(read, level).things(), SPYRO_FIRST).things] as const);
+        expect(spyro1FoeFacts(held)['bat']).toMatchObject({ name: 'Bat', picture: 'bat', where: ['Ice Cavern'] });
+        const all = held.flatMap(([, things]) => things);
+        const empty = [...SPYRO1_FOES].filter(([kind]) => all.some(({ type }) => type === kind) && !all.some(({ type, drops }) => type === kind && SPYRO1_GEMS.has(drops)));
+        expect(empty.map(([, { name }]) => name)).toEqual(['Bat']);
     });
 
     it('SPYRO1-37: no pin but a boss’s own has the picture of an enemy, and his has his', { timeout: 120_000 }, () => {
@@ -300,6 +329,21 @@ suite('Spyro the Dragon: the disc', () => {
         expect(opened().findFile('WAD.WAD')?.size).toBeGreaterThan(0);
     });
 });
+
+/** The colours at the corners of each face: the same however one stands and whatever its size, where two pictures differ by how each stands. */
+function faceColours(shape: Uint8Array, memory: Uint8Array, shine: SpyroShine | undefined): string[] {
+    const poses = Array.from({ length: 8 }, (_, moves) => ({ moves, frame: 0 }));
+    /* the shine on armour is the level's own and moves with the corners, so it is left out but for one whose faces have nothing else */
+    for (const pose of [...poses, ...poses.map(pose => ({ ...pose, shine }))]) {
+        try {
+            const faces = spyroShapeFaces(shape, memory, pose);
+            if (faces.length > 0) return faces.map(({ corners, texel }) => JSON.stringify(corners.map(({ u, v, light }) => [texel(u, v), light])));
+        } catch {
+            /* a shape leaves some of its moves out: the next one is tried, and one with none fails the count */
+        }
+    }
+    return [];
+}
 
 function landmarksOf(outputs: readonly AssetOutput[]): MapLandmark[] {
     const place = outputs.at(-1);

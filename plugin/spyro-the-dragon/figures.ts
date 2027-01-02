@@ -15,7 +15,7 @@ const [SIZE, TURNED] = [128, 2348];
 /** The kinds no level starts with, for they come about as the lamp turns a big one small: where that one is, and how they stand. The turtle shines as the big one does. */
 const TURNED_SMALL: ReadonlyMap<number, { readonly from: number } & Stands> = new Map([[51, { from: 50, moves: 0, frame: 0, shines: 0 }], [54, { from: 53, moves: 0, frame: 0, shines: 1 }]]);
 /** Who starts the level asleep, lying down or out of sight is drawn in another of its own moves (open-spyro's names for what each does). */
-const STANDS_IN: ReadonlyMap<number, number> = new Map([[100, 2], [101, 2], [102, 2], [170, 2], [203, 2], [226, 5], [335, 1]]);
+const STANDS_IN: ReadonlyMap<number, number> = new Map([[100, 2], [101, 2], [102, 2], [170, 2], [203, 2], [213, 1], [226, 5], [335, 1]]);
 
 /** Kinds of one name are one creature with one card, and so one picture: the first of them has it. */
 const firstOfName = new Map([...SPYRO1_FOES].reverse().map(([kind, { name }]) => [name, kind]));

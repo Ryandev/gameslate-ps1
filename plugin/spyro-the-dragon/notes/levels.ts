@@ -47,7 +47,7 @@ export const SPYRO1_LEVEL_NOTES: Readonly<Record<string, Spyro1LevelNote>> = {
         either: 'The birds',
     },
     ice_cavern: {
-        way: 'The key lies on a small ledge below the main path, not far from the locked chest. A charge brings down the poles with gems on top, and the bats fall to a flame or a charge.',
+        way: 'The key lies on a small ledge below the main path, not far from the locked chest. A charge brings down the poles with gems on top.',
         flame: 'The big ones by the way',
         charge: 'The big ones all in metal: push them off the edge. The poles with gems on top as well',
         either: 'The snowball throwers, and the bats',
@@ -105,7 +105,7 @@ export const SPYRO1_LEVEL_NOTES: Readonly<Record<string, Spyro1LevelNote>> = {
         charge: 'The ones with a shell, while the light is on',
         either: 'The small dogs, while the light is on',
     },
-    lofty_castle: { way: 'Flame the cages to let the fairies out. When three of a place are free they make a whirlwind, which is the way on. The key and the ramp are at the top of the second castle. The guards on foot fall to a flame or a charge.', flame: 'The ones who shoot, and the balloons the big ones hold', either: 'The guards on foot' },
+    lofty_castle: { way: 'Flame the cages to let the fairies out. When three of a place are free they make a whirlwind, which is the way on. The key and the ramp are at the top of the second castle.', flame: 'The ones who shoot, and the balloons the big ones hold', either: 'The flying beasts' },
     haunted_towers: {
         way: 'The heaps of metal get up as knights when a wizard calls them. A fairy’s kiss gives a flame that beats knights and metal doors, for a while: use it at once. The big room of doors has a hole to its last part.',
         either: 'The wizards, and the ones who throw rocks',

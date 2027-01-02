@@ -104,7 +104,7 @@
     },
     "map.enemyPictures": {
       "state": "yes",
-      "seen": "Counted on the disc by a test: all 64 kinds have a picture, and two pairs share a figure, as the game draws them. Every one looked at."
+      "seen": "Counted on the disc by a test: all 65 kinds and the 6 bosses have a picture. The game has one figure for two or three of them five times, so 65 kinds are 59 figures. Every one looked at."
     },
     "map.enemyHealthBars": {
       "state": "no"
@@ -244,7 +244,7 @@
     },
     "ref.enemyPictures": {
       "state": "yes",
-      "seen": "Counted on the disc by a test: all 64 kinds have a picture, and two pairs share a figure, as the game draws them. Every one looked at."
+      "seen": "Counted on the disc by a test: all 65 kinds and the 6 bosses have a picture. The game has one figure for two or three of them five times, so 65 kinds are 59 figures. Every one looked at."
     },
     "ref.enemyWeaknesses": {
       "state": "yes",

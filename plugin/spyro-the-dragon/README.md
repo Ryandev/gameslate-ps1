@@ -65,9 +65,10 @@ Each address is found again on the player's own disc, in the routine of the prog
 A level is one part of the disc's big file, all 35 alike: the picture memory, the world in pieces (a rough shape for the distance and a fine
 one), the ground as triangles, the portals, the shape of each kind of thing in it, and a record of 88 bytes for each thing that stands in it. The sky is a dome round the level and isn't drawn.
 
-The enemies' pictures are drawn from those shapes as the maps are built: 64 kinds and the 6 bosses, each in the frame its first level starts it in, with the level's own pictures and
-light, and the shine on armour laid on as the game does. Seven that start asleep, lying down or out of sight are drawn in another of their own moves. Two pairs are
-one figure each on the disc: the big gnorc in a dress and the one in red, and the one on his hands and the one who kicks. So 64 kinds are 62 figures. Left out are the whirl of wind round two of them, and flat signs that turn to who looks.
+The enemies' pictures are drawn from those shapes as the maps are built: 65 kinds and the 6 bosses, each in the frame its first level starts it in, with the level's own pictures and
+light, and the shine on armour laid on as the game does. Eight that start asleep, lying down or out of sight are drawn in another of their own moves. The disc has
+one figure, face for face, for more than one kind five times: the big gnorc in a dress and the one in red; the one on his hands and the one who kicks; the three blue wizards;
+the two green wizards with their ground, one of them larger; and the armoured gnorc with a staff and the one who gives orders. So 65 kinds are 59 figures. Left out are the whirl of wind round two of them, and flat signs that turn to who looks.
 
 ## Map
 

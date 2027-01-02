@@ -36,6 +36,7 @@ export const SPYRO1_FOES: ReadonlyMap<number, Spyro1Foe> = new Map<number, Spyro
     [198, { name: 'Big purple gnorc', tip: TOO_BIG }],
     [211, SNOWBALLS],
     [212, SNOWBALLS],
+    [213, { name: 'Bat', tip: 'Flame it or charge it. It hangs asleep until you are close, then circles round you.' }],
     [231, { name: 'Big gnorc in armour', tip: 'Flames do nothing, and one charge only pushes him. Charge him four times, or over an edge.' }],
     [370, { name: 'Small gnorc in armour', tip: 'Charge him. If you step aside near an edge, he goes over it by himself.' }],
     [372, { name: 'Big gnorc in red', tip: 'She is too big to charge. Flame her, and the small ones first if they are close.' }],
