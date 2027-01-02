@@ -1,0 +1,335 @@
+{
+  "gameId": "chrono-trigger",
+  "title": "Chrono Trigger",
+  "builds": [
+    {
+      "id": "SLUS-01363.12d8bb23",
+      "label": "US Disc (SLUS_013.63 / Final Fantasy Chronicles)",
+      "verification": "attract_only"
+    }
+  ],
+  "map": {
+    "status": "done",
+    "assetSource": "local_rom",
+    "geometry": "vector_surfaces",
+    "layers": "per_room",
+    "actors": {
+      "enemies": "dots",
+      "npcs": "dots",
+      "rivalsOrPlayers": "none"
+    }
+  },
+  "vitals": [
+    "hp",
+    "mp",
+    "level",
+    "expToNext",
+    "expStep",
+    "pow",
+    "sta",
+    "spd",
+    "mag",
+    "mdef",
+    "gold",
+    "silverPoints",
+    "chapter",
+    "storyline",
+    "recruitedCount",
+    "keyItemsHeld",
+    "rocksHeld",
+    "techsLearned",
+    "chestsOpened",
+    "endgameQuestsDone",
+    "playtimeMs"
+  ],
+  "icons": "rom",
+  "reference": [
+    "mysterious_sealed_chests",
+    "rock_triple_techs",
+    "era_time_gates",
+    "backstory",
+    "story_so_far",
+    "people",
+    "how_to_play",
+    "enemies"
+  ],
+  "links": [],
+  "features": {
+    "map.follow": {
+      "state": "yes",
+      "seen": "The app’s own, the same in every game: this game has no test of it."
+    },
+    "map.notes": {
+      "state": "yes",
+      "seen": "The app’s own, the same in every game: this game has no test of it."
+    },
+    "map.render": {
+      "state": "yes",
+      "seen": "A test on the game’s disc: “draws every world and every room, or lists the room and why”."
+    },
+    "map.outline": {
+      "state": "yes",
+      "seen": "A test on the game’s disc: “extracts all 7 portraits, 26 chapter labels, 8 Era World Maps, and all 41 Field places (496 rooms) from retail CT_ROM”."
+    },
+    "map.hybrid": {
+      "state": "no",
+      "note": "The outline is flat areas inside one frame, with no lines to lay over the picture."
+    },
+    "map.tilt3d": {
+      "state": "no"
+    },
+    "map.rotate": {
+      "state": "partial",
+      "note": "Two fingers turn it. The ground is painted from one side, as the game draws it.",
+      "seen": "In the app, Truce Canyon: its options have the switch for turning. The picture is the game’s own, seen from one side."
+    },
+    "map.heightShading": {
+      "state": "no"
+    },
+    "map.floors": {
+      "state": "yes",
+      "seen": "In the app, Truce Canyon, on a moment of a real game: the Map is on the player’s room, and a tap on “Truce Inn, upstairs” in the row of rooms changes to it."
+    },
+    "map.floorNames": {
+      "state": "partial",
+      "note": "Three in four have a name. The rooms only the story shows have a number, so they give nothing away.",
+      "seen": "A test: “gives every room one place and a title of its own there, in words”."
+    },
+    "map.floorsBelow": {
+      "state": "no",
+      "note": "Each floor is a room of its own, picked from the row above the Map."
+    },
+    "map.wholeMap": {
+      "state": "partial",
+      "note": "The eight world maps are each one drawing. Inside a town or a dungeon every room has its own.",
+      "seen": "A test on the game’s disc: “extracts all 7 portraits, 26 chapter labels, 8 Era World Maps, and all 41 Field places (496 rooms) from retail CT_ROM”."
+    },
+    "map.everyArea": {
+      "state": "yes",
+      "seen": "A test on the game’s disc: “extracts all 7 portraits, 26 chapter labels, 8 Era World Maps, and all 41 Field places (496 rooms) from retail CT_ROM”."
+    },
+    "map.playerPosition": {
+      "state": "yes",
+      "seen": "A test: “projects North-up Field coordinates, 4-way facing bearings, and collectedBy chest pins accurately”."
+    },
+    "map.playerHeading": {
+      "state": "yes",
+      "seen": "A test: “on an Overworld, faces the way the leader’s own object does, with the Epoch parked beside them”."
+    },
+    "map.fogOfWar": {
+      "state": "no"
+    },
+    "map.secretAreasHidden": {
+      "state": "no",
+      "note": "Every room is on the Map from the start."
+    },
+    "map.enemies": {
+      "state": "yes",
+      "note": "Before a fight the mark says only Foe; in the fight it has the name.",
+      "seen": "A test: “a foe stands where it does in the room, named as the game names it, with its health”."
+    },
+    "map.enemyPictures": {
+      "state": "no"
+    },
+    "map.enemyHealthBars": {
+      "state": "yes",
+      "seen": "A test: “a foe stands where it does in the room, named as the game names it, with its health”."
+    },
+    "map.enemyTips": {
+      "state": "no",
+      "note": "The card says what the elements do to 61 of the 136. How to win is there for the bosses only."
+    },
+    "map.bosses": {
+      "state": "partial",
+      "note": "A boss is marked while you fight it. Nothing on the Map says beforehand where one waits.",
+      "seen": "A test: “a boss is marked in its fight, and an ordinary foe never”."
+    },
+    "map.bossTips": {
+      "state": "yes",
+      "seen": "A test: “is on the card of every boss, but for the ones the README names”."
+    },
+    "map.people": {
+      "state": "partial",
+      "note": "Everyone near you has a mark, but only your own party is named.",
+      "seen": "A test: “names a field dot by the game’s own kind, and draws no trigger or hidden object”."
+    },
+    "map.rivals": {
+      "state": "no",
+      "note": "The Jetbike race has no map, so the other racer isn’t shown."
+    },
+    "map.items": {
+      "state": "yes",
+      "seen": "A test on the game’s disc: “finds the sealed chests the guides name, each in its room, and no other”."
+    },
+    "map.exits": {
+      "state": "yes",
+      "seen": "A test: “a way out of a room, and every way in on an era’s map, opens its place”."
+    },
+    "map.stairLinks": {
+      "state": "no",
+      "note": "A stair says where it leads. The other floor is picked from the row above the Map."
+    },
+    "map.pointsOfInterest": {
+      "state": "partial",
+      "note": "Time Gates, towns and dungeons, on the world maps. Save points have no mark.",
+      "seen": "A test: “names a place on a world's map, not the room its door opens on”."
+    },
+    "map.clearsFound": {
+      "state": "yes",
+      "seen": "A test: “projects North-up Field coordinates, 4-way facing bearings, and collectedBy chest pins accurately”."
+    },
+    "map.nextMarked": {
+      "state": "partial",
+      "note": "For 10 of the 44 steps, at the way in on an era’s map.",
+      "seen": "A test on the game’s disc: “extracts all 7 portraits, 26 chapter labels, 8 Era World Maps, and all 41 Field places (496 rooms) from retail CT_ROM”."
+    },
+    "map.routes": {
+      "state": "partial",
+      "note": "The app’s own straight line to the pin, not a way they can walk",
+      "seen": "In the app, Truce Canyon, on a moment of a real game: a mark tapped and Mark route pressed, and the line goes from the player’s mark to it."
+    },
+    "items.carried": {
+      "state": "partial",
+      "note": "The seven heroes, 22 key items and the five rocks. Potions, weapons and armour aren’t listed.",
+      "seen": "A test: “decodes Field entity SoA, stats, BCD playtime, equipped & bag relics, chests bitfield, endgame quests, and pack views”."
+    },
+    "items.equipment": {
+      "state": "no",
+      "note": "A rock or a sword someone wears counts as held, but nothing says who wears what."
+    },
+    "items.counts": {
+      "state": "yes",
+      "seen": "A test: “decodes Field entity SoA, stats, BCD playtime, equipped & bag relics, chests bitfield, endgame quests, and pack views”."
+    },
+    "items.vitals": {
+      "state": "partial",
+      "note": "HP and MP of who leads. The other two have their HP on the Map and their MP nowhere.",
+      "seen": "A test: “the party keeps its dots, with the HP the fight has left them, not their record's”."
+    },
+    "items.level": {
+      "state": "yes",
+      "seen": "A test: “the leader’s own NEXT stands beside their Level, 0 at the last level”."
+    },
+    "items.gamePictures": {
+      "state": "partial",
+      "note": "The seven heroes. The disc has no picture of a key item or a rock.",
+      "seen": "A test: “a key item or rock has no picture, for the game has none: a letter of its font, or a hero's face, is no picture of it”."
+    },
+    "items.details": {
+      "state": "yes",
+      "seen": "Counted in the pack: all 34 heroes, key items and rocks have a page that says what they do."
+    },
+    "items.whereToFind": {
+      "state": "yes",
+      "seen": "Counted in the pack: all 34 heroes, key items and rocks say where they are found."
+    },
+    "items.showOnMap": {
+      "state": "no",
+      "note": "The card says where in words. Nothing on it opens the Map."
+    },
+    "missions.main": {
+      "state": "partial",
+      "note": "The game’s 26 chapters stand in for a list of missions: the walkthrough ticks them as you go.",
+      "seen": "A test: “at every value of the story Next is the step whose work is in hand: it never goes back, and none outlives its work”."
+    },
+    "missions.walkthrough": {
+      "state": "yes",
+      "seen": "A test: “at every value of the story Next is the step whose work is in hand: it never goes back, and none outlives its work”."
+    },
+    "missions.side": {
+      "state": "yes",
+      "seen": "A test: “the quests are the eight whose bits are written out here”."
+    },
+    "missions.optionalBosses": {
+      "state": "partial",
+      "note": "Each is part of a side quest that ticks. Two of the quests don’t say a boss waits in them.",
+      "seen": "A test: “every open quest can be read, with nothing found and nowhere visited”."
+    },
+    "missions.requirements": {
+      "state": "no",
+      "note": "A step says it in its text, with no sign of whether you have it."
+    },
+    "missions.collectibles": {
+      "state": "yes",
+      "seen": "A test: “each count opens its own list from the file the extractor writes”."
+    },
+    "missions.showOnMap": {
+      "state": "partial",
+      "note": "For 10 of the 44 steps, while each is the next one. The side quests say their place in words.",
+      "seen": "In the app, Truce Canyon, on a moment of a real game: Show on map pressed under Next, and the Map opens 600 A.D. with Guardia Castle marked as next."
+    },
+    "missions.timeline": {
+      "state": "no",
+      "note": "The game keeps your score in the Jetbike race, and Mabel doesn’t show it."
+    },
+    "ref.controls": {
+      "state": "yes",
+      "seen": "A test: “gives exactly the agreed rows, no more”."
+    },
+    "ref.controllerPicture": {
+      "state": "yes",
+      "seen": "In the app: How to Play draws the PlayStation’s pad with the buttons named on it."
+    },
+    "ref.onScreen": {
+      "state": "no"
+    },
+    "ref.howToPlay": {
+      "state": "yes",
+      "seen": "A test: “shows all of How to Play from the start”."
+    },
+    "ref.moves": {
+      "state": "no",
+      "note": "All 116 Techs are listed with who uses them and ticked as you learn them. What each does is there for five."
+    },
+    "ref.moveButtons": {
+      "state": "na"
+    },
+    "ref.enemies": {
+      "state": "yes",
+      "seen": "A test: “lists a foe once, under the first place it lives in, and tells two of a name apart”."
+    },
+    "ref.enemyPictures": {
+      "state": "no"
+    },
+    "ref.enemyWeaknesses": {
+      "state": "partial",
+      "note": "What the elements do, or how to win, for 101 of the 181. The others’ pages have health, level and place.",
+      "seen": "A test on the game’s disc: “reads the elements the guides give”."
+    },
+    "ref.enemyFilters": {
+      "state": "yes",
+      "seen": "A test: “puts R Series and the two Beasts under the Bosses button, with no bar of their own”."
+    },
+    "ref.storySoFar": {
+      "state": "yes",
+      "seen": "A test: “tells the parts in the chapters’ order”."
+    },
+    "ref.backstory": {
+      "state": "yes",
+      "seen": "A test: “keeps the pack’s own sections, then the manual’s in a manual’s order”."
+    },
+    "ref.people": {
+      "state": "yes",
+      "seen": "A test: “names the seven heroes in the order they join”."
+    },
+    "ref.fillsInAsYouPlay": {
+      "state": "yes",
+      "seen": "A test: “starts with nobody named, and has a place that exists for every row”."
+    },
+    "chat.knowsYourGame": {
+      "state": "yes",
+      "seen": "A test: “decodes Field entity SoA, stats, BCD playtime, equipped & bag relics, chests bitfield, endgame quests, and pack views”."
+    },
+    "chat.suggestions": {
+      "state": "yes",
+      "seen": "A test: “with North Cape left for later, Chat and the strip along the top know the endgame has begun”."
+    },
+    "chat.hints": {
+      "state": "no"
+    }
+  },
+  "pictures": [],
+  "notInGameReasons": {
+    "ref.moveButtons": "Every move is picked from a menu"
+  }
+}

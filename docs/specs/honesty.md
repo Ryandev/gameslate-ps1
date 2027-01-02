@@ -21,10 +21,10 @@ The core's rule: `mabel/.claude/rules/memory-offsets.md`, "ship untested with a 
   that reads a disc runs only where the disc is. (2026-12-31: ten lines of one record had gone untrue as the game grew)
 - **HONEST-05** No game with a `support.json` says "not in this game" of other floors shown faintly while its own text sends the player
   upstairs or downstairs, or while its Map opens what lies over them: a floor drawn on a map of its own is a "no", with a note that says
-  what the Map does instead. Six games have no such file yet and are left out by name: Chrono Cross, Chrono Trigger, Final Fantasy Tactics,
-  Legend of Mana, Vagrant Story and Xenogears keep an older block in their README, which can't say a half or give a note.
+  what the Map does instead. A few games have no such file yet and are left out by name (`plugin/old-records.fixtures.ts`): they keep an older
+  block in their README, which can't say a half or give a note.
   (the core's #1497, 2027-01-02: nine games here said so)
 - **HONEST-06** No game with a `support.json` that shows its player on the Map says "no" to routes: the app draws a straight line from them
-  to any pin of their place, and the core's list counts a straight line alone as a half. Each that has no more than that says so. The six
-  games HONEST-05 names are left out here too: three of them say no and three a full yes, for the same line.
+  to any pin of their place, and the core's list counts a straight line alone as a half. Each that has no more than that says so. The
+  games HONEST-05 leaves out are left out here too: some of them say no and some a full yes, for the same line.
   (the lead, 2027-01-02: games with the same line were marked two ways)

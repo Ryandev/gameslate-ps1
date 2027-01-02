@@ -1,56 +1,18 @@
----
-gameId: chrono-trigger
-title: Chrono Trigger
-builds:
-  - id: SLUS-01363.12d8bb23
-    label: US Disc (SLUS_013.63 / Final Fantasy Chronicles)
-    verification: attract_only
-map:
-  status: done
-  assetSource: local_rom
-  geometry: vector_surfaces
-  layers: per_room
-  controls:
-    panZoom: true
-    rotate2d: true
-    tilt3d: false
-  player:
-    position: true
-    heading: true
-    roomOrFloor: true
-  actors:
-    enemies: dots
-    npcs: dots
-    rivalsOrPlayers: none
-  pins:
-    exits: true
-    collectiblesOrItems: true
-    objectives: true
-    pointsOfInterest: true
-    autoHideCollected: true
-    customNotes: true
-    wayfinding: true
-panels:
-  vitals: [hp, mp, level, expToNext, expStep, pow, sta, spd, mag, mdef, gold, silverPoints, chapter, storyline, recruitedCount, keyItemsHeld, rocksHeld, techsLearned, chestsOpened, endgameQuestsDone, playtimeMs]
-  inventory:
-    items: partial
-    equipment: true
-    counters: true
-    icons: rom
-  missions:
-    main: true
-    side: true
-    collectibles: true
-  reference: [mysterious_sealed_chests, rock_triple_techs, era_time_gates, backstory, story_so_far, people, how_to_play, enemies]
-  timelines: false
-  ai:
-    stateFacts: true
-    chips: true
-    curatedHints: false
-    wayfindNudges: true
----
-
 # Chrono Trigger
+
+<!-- mabel:game-support:start -->
+
+| Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
+|---|---|---|---|---|---|---|---|
+| [Chrono Trigger](README.md) | `SLUS-01363.12d8bb23` (attract) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, objectives, POIs, auto-hide, wayfind, notes | items (partial)+game icons; missions (main+side+collectibles) | ref (8), chips, wayfind UI |
+
+**2.5 stars: 59%**
+
+Map 14 of 32, Items 4 of 9, Missions 3 of 8, Manual 9 of 13, Chat 2 of 3
+
+Not in this game: Buttons for each move (Every move is picked from a menu)
+
+<!-- mabel:game-support:end -->
 
 ## Builds & Asset Extraction
 

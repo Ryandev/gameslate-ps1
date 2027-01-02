@@ -23,7 +23,7 @@ const games = plugin.packs
     });
 
 describe('the straight line to a pin', () => {
-    it('HONEST-06: reads every game but the six whose record is the old block in their README', () => {
+    it('HONEST-06: reads every game but those whose record is the old block in their README', () => {
         const unread = plugin.packs.map(pack => pack.id).filter(id => !games.some(game => game.id === id));
         expect(unread.sort()).toEqual(OLD_RECORDS);
     });

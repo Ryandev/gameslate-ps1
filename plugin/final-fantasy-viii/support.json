@@ -83,10 +83,12 @@
       "seen": "Looked at in pictures of the app at a shared save on disc 2, by somebody who didn’t build it. Not beside the game running."
     },
     "map.floors": {
-      "state": "no"
+      "state": "no",
+      "note": "Each screen is a place of its own, so the Map has no floor to switch to: another floor is another place."
     },
     "map.floorNames": {
-      "state": "na"
+      "state": "no",
+      "note": "The Map names each screen by its place, and no floor by name."
     },
     "map.floorsBelow": {
       "state": "no",
@@ -308,7 +310,6 @@
   "notInGameReasons": {
     "map.stairLinks": "Places have no floors to change",
     "map.rivals": "Nobody races you",
-    "missions.timeline": "Nothing in the game happens at a set time",
-    "map.floorNames": "Places have no floors to name"
+    "missions.timeline": "Nothing in the game happens at a set time"
   }
 }

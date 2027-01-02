@@ -6,11 +6,11 @@
 |---|---|---|---|---|---|---|---|
 | [Final Fantasy VIII](README.md) | `SLUS-00892.0c172592` (shared saves), `SLUS-00908.0c172592` (shared saves), `SLUS-00909.0c172592` (unit), `SLUS-00910.0c172592` (shared saves) | Textured 2D · per-room | pan/zoom | player (heading) | exits, items, objectives, POIs, auto-hide, wayfind, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (9), chips, wayfind UI |
 
-**3 stars: 69%**
+**3 stars: 68%**
 
-Map 13 of 29, Items 7 of 9, Missions 4 of 7, Manual 13 of 14, Chat 1 of 3
+Map 13 of 30, Items 7 of 9, Missions 4 of 7, Manual 13 of 14, Chat 1 of 3
 
-Not in this game: Floor names as in the game (Places have no floors to name); Rivals and other players (Nobody races you); Tap a stair to change floor (Places have no floors to change); Timeline or best results (Nothing in the game happens at a set time)
+Not in this game: Rivals and other players (Nobody races you); Tap a stair to change floor (Places have no floors to change); Timeline or best results (Nothing in the game happens at a set time)
 
 <!-- mabel:game-support:end -->
 
