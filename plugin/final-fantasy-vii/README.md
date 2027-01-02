@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|---|---|
 | [Final Fantasy VII](README.md) | `SCUS-94163.580ff3b7` (shared saves), `SCUS-94164.580ff3b7` (shared saves), `SCUS-94165.580ff3b7` (shared saves) | Textured 2D · per-room | pan/zoom | player (heading) | exits, items, objectives, POIs, auto-hide, wayfind, notes | items (full)+gear+game icons; missions (main+side+collectibles) | ref (16), chips, hints, wayfind UI |
 
-**3.5 stars: 77%**
+**3.5 stars: 76%**
 
 Map 19 of 31, Items 6 of 9, Missions 5 of 7, Manual 12 of 13, Chat 3 of 3
 

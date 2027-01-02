@@ -47,6 +47,24 @@ Not in this game: Buttons for each move (Every move is picked from a menu)
 - **Enemies (Ref, CT-28 to CT-30)**: every named foe with its health, level, what the four elements do to it and the first place it lives in, read when the maps are built from the disc's own table (`ROM.BIN @ 0xC4800`), its list of names (`GAME1/YANBIN6.BIN`) and what each room's script loads (`enemies.ts`). The game keeps no list of foes met, but a boss's fight moves the story on or sets a flag of its own in the room's script, so each boss is named once that is there (`foes.ts`); any other enemy once the place it first lives in is behind the player, with no tick, for nothing says whether it was fought. A foe on the Map opens the same card. 42 cards say how to win, in our words, from what both BradyGames' and Nintendo's guides say. Maps built before 0.26.0 need building again.
 - **Reference & AI**: Mysterious Sealed Chests `600 A.D. -> 1000 A.D.` double-loot upgrade guide, Elemental Rock Triple Techs (each titled by its name, with its rock and its three heroes on the Needs line), all 8 Era Time Gate routes, flame-vermilion & copper-parchment `psxTheme`, low-HP status strip, live state facts, and era-aware prompt chips.
 
+## What is missing, most useful first
+
+What would help a player most, in that order. Nothing here is begun.
+
+1. Every item carried: potions, weapons and armour, with how many.
+2. Who wears what, and the HP and MP of all three in the party, not the leader's alone.
+3. Save points on the Map, and the shops inside a town.
+4. What each Tech does, beside its name.
+5. A mark on the Map for the other 34 steps of the walkthrough, and for the eight side quests.
+6. How to beat the ordinary enemies that need more than blows, on the card in a fight.
+7. Where each boss waits, before the fight.
+8. The other floor, opened by a tap on a stair.
+9. What a step needs, and whether the player has it.
+10. Each part of the game's own screens explained, in the manual.
+11. Hints in steps, for Chat and a mark's card.
+12. Names on the Map for the people of a town.
+13. Pictures of the enemies, and the outline's lines over the picture.
+
 ## Limitations
 
 - **Not tracked:** what the leader's level takes in all (for a bar), until the game has loaded its own table since Mabel started: in the field no place holds it dependably, so it waits for an Overworld, a battle, a menu or a file's load. The EXP left is always there.

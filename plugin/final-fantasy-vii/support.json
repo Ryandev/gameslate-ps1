@@ -138,9 +138,8 @@
       "seen": "A test: “draws each enemy by the player with its name and bar, until it is beaten or the fight is over”."
     },
     "map.enemyTips": {
-      "state": "partial",
-      "note": "In a fight: what it is weak to, resists and carries. How to win is there for the great ones only.",
-      "seen": "A test: “says what an enemy leaves behind, has to steal and becomes, and of two alike only what both carry”."
+      "state": "no",
+      "note": "In a fight the card says what it is weak to, resists and carries. How to win is there for the great ones only."
     },
     "map.bosses": {
       "state": "yes",

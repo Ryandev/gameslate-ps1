@@ -110,8 +110,8 @@
       "seen": "A test: “has those still up in a fight round the player, by name, with their health and the card of their kind”."
     },
     "map.enemyTips": {
-      "state": "partial",
-      "note": "Its weaknesses; how to beat it isn't said."
+      "state": "no",
+      "note": "The card says its weaknesses. How to beat it is there for the story's fights only."
     },
     "map.bosses": {
       "state": "no"
