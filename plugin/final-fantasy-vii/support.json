@@ -96,7 +96,8 @@
       "state": "na"
     },
     "map.floorsBelow": {
-      "state": "na"
+      "state": "no",
+      "note": "Each screen is a place of its own: a floor above or below it is another place on the Map."
     },
     "map.wholeMap": {
       "state": "partial",
@@ -321,7 +322,6 @@
   "notInGameReasons": {
     "map.floors": "Each place is one painting, with no floors to choose",
     "map.floorNames": "Places have no floors to name",
-    "map.floorsBelow": "Places have no floors to show",
     "map.stairLinks": "Places have no floors to change",
     "missions.timeline": "Nothing in the game happens at a set time",
     "ref.moveButtons": "Every move is picked from a menu"

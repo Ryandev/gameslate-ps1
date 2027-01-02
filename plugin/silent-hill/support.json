@@ -72,7 +72,8 @@
       "seen": "Seen in the app on shared saves."
     },
     "map.floorsBelow": {
-      "state": "no"
+      "state": "no",
+      "note": "Each floor is a map of its own, and the floor below is not drawn on it."
     },
     "map.wholeMap": {
       "state": "no"

@@ -8,9 +8,9 @@
 
 **2 stars: 44%**
 
-Map 13 of 28, Items 4 of 8, Missions 0 of 7, Manual 5 of 14, Chat 2 of 3
+Map 13 of 29, Items 4 of 8, Missions 0 of 7, Manual 5 of 14, Chat 2 of 3
 
-Not in this game: Picture of the rooms (Its rooms are pictures from fixed cameras, with no floor to draw from above); Outline over the picture (Its rooms are pictures from fixed cameras, with no floor to draw from above); Other floors shown faintly (Each floor is a page of its own); Rivals and other players (Nobody races you); Level and experience (Neither Leon nor Claire has a level); Timeline or best results (Nothing in the game happens at a set time)
+Not in this game: Picture of the rooms (Its rooms are pictures from fixed cameras, with no floor to draw from above); Outline over the picture (Its rooms are pictures from fixed cameras, with no floor to draw from above); Rivals and other players (Nobody races you); Level and experience (Neither Leon nor Claire has a level); Timeline or best results (Nothing in the game happens at a set time)
 
 <!-- mabel:game-support:end -->
 

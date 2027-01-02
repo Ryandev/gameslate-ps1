@@ -72,7 +72,8 @@
       "note": "From the game’s own map. Only the Mansion’s 1F and 2F and the Laboratory’s B2 and B3 were compared with its screen."
     },
     "map.floorsBelow": {
-      "state": "na"
+      "state": "no",
+      "note": "Each floor is a page of its own, and the floor below is not drawn on it."
     },
     "map.wholeMap": {
       "state": "no"
@@ -270,7 +271,6 @@
     "items.level": "Nobody has a level",
     "missions.timeline": "Nothing in the game happens at a set time",
     "map.hybrid": "Its rooms are pictures from fixed cameras, with no floor to draw from above",
-    "map.floorsBelow": "Each floor is a page of its own",
     "map.render": "Its rooms are pictures from fixed cameras, with no floor to draw from above"
   }
 }

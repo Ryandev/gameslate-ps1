@@ -85,7 +85,8 @@
       "note": "The sides of a place are numbered, as the game has no name for them."
     },
     "map.floorsBelow": {
-      "state": "na"
+      "state": "no",
+      "note": "Each screen is a place of its own: a floor above or below it is another place on the Map."
     },
     "map.wholeMap": {
       "state": "no"
@@ -289,7 +290,6 @@
   "notInGameReasons": {
     "map.tilt3d": "Each place is one painting, seen from one side",
     "map.heightShading": "Each place is one painting, with its height painted in",
-    "map.floorsBelow": "Places have no floors to show",
     "map.stairLinks": "Places have no floors to change",
     "map.rivals": "Nobody races you",
     "map.enemies": "Nearly every enemy is met at random, and is not there to see before the fight",

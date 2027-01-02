@@ -4,13 +4,13 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Spyro the Dragon](README.md) | `SCUS-94228.c56eb4ee` (shared saves) | 3D mesh + 2D · single | pan/zoom, 2D rotate, 3D tilt | player (heading), enemies (dots) | exits, items, objectives, POIs, auto-hide, wayfind, notes | counters; missions (main+side+collectibles) | ref (7), chips, wayfind UI |
+| [Spyro the Dragon](README.md) | `SCUS-94228.c56eb4ee` (shared saves) | 3D mesh + 2D · single | pan/zoom, 2D rotate, 3D tilt | player (heading+room), enemies (dots) | exits, items, objectives, POIs, auto-hide, wayfind, notes | counters; missions (main+side+collectibles) | ref (7), chips, wayfind UI |
 
-**4 stars: 80%**
+**3.5 stars: 77%**
 
-Map 19 of 27, Items 2 of 2, Missions 5 of 7, Manual 11 of 14, Chat 2 of 3
+Map 19 of 30, Items 2 of 2, Missions 5 of 7, Manual 11 of 14, Chat 2 of 3
 
-Not in this game: Switch floors (A level is one place, with no floors to choose); Floor names as in the game (A level is one place, with no floors to choose); Other floors shown faintly (A level is one place, with no floors to choose); Rivals and other players (Nobody races you); Tap a stair to change floor (Levels have no floors to change); Items carried (Spyro has no bag: what he finds is only counted); Equipment (Spyro wears and wields nothing); Level and experience (Spyro has no level); The game's own pictures (Spyro has no bag: what he finds is only counted); Tap an item for what it does (Spyro has no bag: what he finds is only counted); Where to find each item (Spyro has no bag: what he finds is only counted); Show an item on the map (Spyro has no bag: what he finds is only counted); Optional bosses (Every boss belongs to a world)
+Not in this game: Rivals and other players (Nobody races you); Tap a stair to change floor (Levels have no floors to change); Items carried (Spyro has no bag: what he finds is only counted); Equipment (Spyro wears and wields nothing); Level and experience (Spyro has no level); The game's own pictures (Spyro has no bag: what he finds is only counted); Tap an item for what it does (Spyro has no bag: what he finds is only counted); Where to find each item (Spyro has no bag: what he finds is only counted); Show an item on the map (Spyro has no bag: what he finds is only counted); Optional bosses (Every boss belongs to a world)
 
 <!-- mabel:game-support:end -->
 

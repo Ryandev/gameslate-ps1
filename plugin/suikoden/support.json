@@ -68,7 +68,8 @@
       "note": "Rooms the game or the guides name have that name. The others are numbered."
     },
     "map.floorsBelow": {
-      "state": "na"
+      "state": "no",
+      "note": "Each screen is a floor of its own, and the one below is not drawn on it."
     },
     "map.wholeMap": {
       "state": "no"
@@ -262,7 +263,6 @@
   "notInGameReasons": {
     "map.tilt3d": "Each place is drawn flat, seen from one side",
     "map.heightShading": "Each place is drawn flat, with its height painted in",
-    "map.floorsBelow": "No screen lies under another",
     "map.rivals": "Nobody races you",
     "map.enemies": "Nearly every enemy is met at random, and is not there to see before the fight",
     "map.enemyPictures": "Nearly every enemy is met at random, and is not there to see before the fight",

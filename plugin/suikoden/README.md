@@ -6,11 +6,11 @@
 |---|---|---|---|---|---|---|---|
 | [Suikoden](README.md) | `SLUS-00292.6050fac7` (shared saves) | Textured 2D · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, notes | items (full)+gear; missions (main+side+collectibles) | ref (1), chips |
 
-**2 stars: 46%**
+**2 stars: 45%**
 
-Map 12 of 26, Items 4 of 9, Missions 2 of 6, Manual 3 of 14, Chat 1 of 3
+Map 12 of 27, Items 4 of 9, Missions 2 of 6, Manual 3 of 14, Chat 1 of 3
 
-Not in this game: 3D tilt (Each place is drawn flat, seen from one side); Height shading (Each place is drawn flat, with its height painted in); Other floors shown faintly (No screen lies under another); Enemies (Nearly every enemy is met at random, and is not there to see before the fight); Enemy pictures (Nearly every enemy is met at random, and is not there to see before the fight); Rivals and other players (Nobody races you); Optional bosses (Every big fight belongs to the story); Timeline or best results (Nothing in the game happens at a set time)
+Not in this game: 3D tilt (Each place is drawn flat, seen from one side); Height shading (Each place is drawn flat, with its height painted in); Enemies (Nearly every enemy is met at random, and is not there to see before the fight); Enemy pictures (Nearly every enemy is met at random, and is not there to see before the fight); Rivals and other players (Nobody races you); Optional bosses (Every big fight belongs to the story); Timeline or best results (Nothing in the game happens at a set time)
 
 <!-- mabel:game-support:end -->
 

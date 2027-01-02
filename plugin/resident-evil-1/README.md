@@ -6,11 +6,11 @@
 |---|---|---|---|---|---|---|---|
 | [Resident Evil: Director’s Cut](README.md) | `SLUS-00747.437c968a` (unit) | 2D surfaces · multi-floor | pan/zoom, 2D rotate | player (heading+room) | exits, items, auto-hide, notes | items (full)+gear+game icons; missions (main) | ref (8), chips |
 
-**2 stars: 40%**
+**1.5 stars: 39%**
 
-Map 11 of 28, Items 2 of 8, Missions 0 of 7, Manual 3 of 14, Chat 2 of 3
+Map 11 of 29, Items 2 of 8, Missions 0 of 7, Manual 3 of 14, Chat 2 of 3
 
-Not in this game: Picture of the rooms (Its rooms are pictures from fixed cameras, with no floor to draw from above); Outline over the picture (Its rooms are pictures from fixed cameras, with no floor to draw from above); Other floors shown faintly (Each floor is a page of its own); Rivals and other players (Nobody races you); Level and experience (Nobody has a level); Timeline or best results (Nothing in the game happens at a set time)
+Not in this game: Picture of the rooms (Its rooms are pictures from fixed cameras, with no floor to draw from above); Outline over the picture (Its rooms are pictures from fixed cameras, with no floor to draw from above); Rivals and other players (Nobody races you); Level and experience (Nobody has a level); Timeline or best results (Nothing in the game happens at a set time)
 
 <!-- mabel:game-support:end -->
 

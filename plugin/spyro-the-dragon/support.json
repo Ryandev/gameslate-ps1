@@ -66,13 +66,15 @@
       "seen": "Stone Hill and Tree Tops, drawn from the disc: the higher the ground, the lighter it is."
     },
     "map.floors": {
-      "state": "na"
+      "state": "partial",
+      "note": "No floors to choose: what lies over you opens while you are under it."
     },
     "map.floorNames": {
-      "state": "na"
+      "state": "no"
     },
     "map.floorsBelow": {
-      "state": "na"
+      "state": "no",
+      "note": "Ground that lies under other ground is drawn only while you are under it."
     },
     "map.wholeMap": {
       "state": "partial",
@@ -286,9 +288,6 @@
     "items.equipment": "Spyro wears and wields nothing",
     "items.level": "Spyro has no level",
     "missions.optionalBosses": "Every boss belongs to a world",
-    "map.floors": "A level is one place, with no floors to choose",
-    "map.floorNames": "A level is one place, with no floors to choose",
-    "map.floorsBelow": "A level is one place, with no floors to choose",
     "items.carried": "Spyro has no bag: what he finds is only counted",
     "items.gamePictures": "Spyro has no bag: what he finds is only counted",
     "items.details": "Spyro has no bag: what he finds is only counted",

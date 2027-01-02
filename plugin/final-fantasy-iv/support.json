@@ -71,7 +71,8 @@
       "note": "Most have the name the game shows as you come in. The rest are named after what they are."
     },
     "map.floorsBelow": {
-      "state": "na"
+      "state": "no",
+      "note": "Each floor is a map of its own, and the floor below is not drawn on it."
     },
     "map.wholeMap": {
       "state": "no"
@@ -272,7 +273,6 @@
   "notInGameReasons": {
     "map.tilt3d": "Each place is drawn flat, seen from one side",
     "map.heightShading": "Each place is drawn flat, with its height painted in",
-    "map.floorsBelow": "No screen lies under another",
     "map.rivals": "Nobody races you",
     "map.enemies": "Nearly every enemy is met at random, and is not there to see before the fight",
     "map.enemyPictures": "Nearly every enemy is met at random, and is not there to see before the fight",

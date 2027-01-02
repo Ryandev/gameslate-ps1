@@ -77,7 +77,8 @@
       "seen": "Compared with the game’s own screens on both discs."
     },
     "map.floorsBelow": {
-      "state": "na"
+      "state": "no",
+      "note": "Each floor is a page of its own, and the floor below is not drawn on it."
     },
     "map.wholeMap": {
       "state": "no"
@@ -275,7 +276,6 @@
     "items.level": "Neither Leon nor Claire has a level",
     "missions.timeline": "Nothing in the game happens at a set time",
     "map.hybrid": "Its rooms are pictures from fixed cameras, with no floor to draw from above",
-    "map.floorsBelow": "Each floor is a page of its own",
     "map.render": "Its rooms are pictures from fixed cameras, with no floor to draw from above"
   }
 }
