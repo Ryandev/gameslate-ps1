@@ -155,6 +155,8 @@ export interface MadeThing {
     readonly kept?: number;
     readonly worth?: number;
     readonly says?: MadeTalk;
+    /** In the first game: which of its shape's moves it stands in and how far into it, and how its armour shines. */
+    readonly pose?: readonly [moves: number, frame: number, shines?: number];
 }
 export interface MadeTalk {
     readonly name: string;
@@ -183,12 +185,16 @@ export function madeThings(start: Corner, things: readonly MadeThing[], as: Made
     /* what each is told by follows all of them */
     let told = head.length + 2 * WORD + 0x58 * things.length;
     const more: Uint8Array[] = [];
-    const records = things.map(({ type, at: [x, y, z], drops = 0xff, by = 0, kept = 0, worth = 0, says }) => {
+    const records = things.map(({ type, at: [x, y, z], drops = 0xff, by = 0, kept = 0, worth = 0, says, pose: [moves, frame, shines = 0] = [0, 0] }) => {
         const record = new Uint8Array(0x58);
         const view = new DataView(record.buffer);
         [told, 0, 0, x, y, z].forEach((n, k) => { view.setInt32(WORD * k, n, true); });
         view.setInt16(0x36, type, true);
         view.setUint8(0x3b, kept);
+        view.setUint8(0x3c, moves);
+        view.setUint8(0x3e, frame);
+        view.setUint8(0x4b, shines === 0 ? 0 : 0x80);
+        view.setUint8(0x4f, shines);
         if (as === 'second') view.setUint8(0x50, worth);
         else view.setUint8(0x53, drops);
         const own = says ? talk(says, told) : words(...(typeof by === 'number' ? [by] : by));
@@ -199,19 +205,82 @@ export function madeThings(start: Corner, things: readonly MadeThing[], as: Made
     return joined(head, words(told - head.length, things.length), ...records, ...more);
 }
 
+/** A face of a made-up shape: its corners by number, as it is packed, and the light on each by number. */
+export interface MadeSide {
+    readonly corners: readonly [number, number, number, number?];
+    readonly lights?: readonly [number, number, number, number?];
+    readonly flags?: number;
+    /** Where on its picture each corner is, and the picture's page and colours. */
+    readonly picture?: { readonly at: readonly (readonly [u: number, v: number])[]; readonly clut: number; readonly page: number; readonly isMixed?: boolean };
+}
+const sideOf = ({ corners: [a, b, c, d], lights: [la, lb, lc, ld = 0] = [0, 0, 0], flags = 0, picture }: MadeSide): number[] => {
+    const isQuad = d !== undefined;
+    const uv = (i: number): number => { const [u = 0, v = 0] = picture?.at[i] ?? []; return u | (v << 8); };
+    return [
+        (isQuad ? 0x80000000 : 0) | (a << 22) | (b << 13) | (c << 4) | flags | (picture ? 2 : 0),
+        (la << 19) | (lb << 10) | (lc << 1) | (picture?.isMixed ? 1 : 0),
+        ...(isQuad ? [(d << 2) | (ld << 11)] : []),
+        ...(picture ? [uv(0) | (picture.clut << 16), uv(1) | (picture.page << 16), uv(2) | (uv(3) << 16)] : []),
+    ];
+};
+export interface MadeShape {
+    /** Of each frame, whole corners (one below nought takes 1 from the number packed beside it), their heights in fours, and then steps from the last of them, in twos. The last whole one comes out 2 lower, for the bit that says a step comes next is in its height. */
+    readonly frames: readonly { readonly corners: readonly Corner[]; readonly steps?: readonly Corner[]; readonly faceWord?: readonly [at: number, word: number] }[];
+    readonly sides: readonly MadeSide[];
+    readonly lights?: readonly number[];
+    /** Every one of this many moves is this one. */
+    readonly moves?: number;
+}
+/** One shape with a single move, behind a first move that isn't there unless more are asked for. Corners are to its left, half down and forward, as the game packs them. */
+export function madeShape({ frames, sides, lights = [0x808080], moves }: MadeShape): Uint8Array {
+    const shared: Uint8Array[] = [];
+    let at = 0;
+    const put = (bytes: Uint8Array): number => {
+        const here = at;
+        shared.push(bytes);
+        at += bytes.length;
+        return here;
+    };
+    const faceWords = sides.flatMap(sideOf);
+    const faces = put(words(WORD * faceWords.length, ...faceWords));
+    const colours = put(words(...lights));
+    const rows = frames.flatMap(({ corners, steps = [], faceWord }) => {
+        const whole = corners.map(([x, y, z], i) => ((z & 0x7ff) << 21) | ((x & 0x7ff) << 11) | ((y / 2) & 0xffe) | (i === corners.length - 1 && steps.length > 0 ? 1 : 0));
+        const packed = Uint16Array.from([...steps.map(([x, y, z], i) => (((z / 2) & 31) << 11) | (((-x / 2) & 31) << 6) | (((-y / 2) & 31) << 1) | (i === steps.length - 1 ? 0 : 1)), ...(steps.length % 2 ? [0] : [])]);
+        const here = put(joined(words(...whole), new Uint8Array(packed.buffer)));
+        const own = faceWord ? put(words(0x80000000 | (1 << 24) | faceWord[0], faceWord[1])) / WORD : 0;
+        return [here, (corners.length << 24) | own];
+    });
+    const [count, head] = [moves ?? 2, 9 * WORD];
+    const move = 0x38 + count * WORD;
+    const corners = (frames[0]?.corners.length ?? 0) + (frames[0]?.steps?.length ?? 0);
+    const sharedAt = move + head + WORD * rows.length;
+    return joined(words(count, ...Array.from({ length: 12 }, () => 0), sharedAt, ...Array.from({ length: count }, (_, i) => (moves === undefined && i === 0 ? 0xffffffff : move))), words(frames.length, 0, corners, 0, 0, faces, colours, 0, 0, ...rows), ...shared);
+}
+
 const SECTOR = 2048;
 const sectors = (bytes: number): number => Math.ceil(bytes / SECTOR) * SECTOR;
 
 /** The big file with one level in one of its slots. */
-export function madeFile(slot: number, world: Uint8Array, things: Uint8Array): Uint8Array {
+export function madeFile(slot: number, world: Uint8Array, things: Uint8Array, shapes: ReadonlyMap<number, Uint8Array> = new Map()): Uint8Array {
     const pictureBytes = 0x80000;
     const [worldAt, thingsAt] = [SECTOR + pictureBytes, SECTOR + pictureBytes + sectors(world.length)];
-    const size = thingsAt + sectors(things.length);
+    const shapesAt = thingsAt + sectors(things.length);
+    const size = shapesAt + sectors([...shapes.values()].reduce((sum, { length }) => sum + length, 0));
     const file = new Uint8Array(SECTOR + size);
     const put = (at: number, ...list: number[]): void => file.set(words(...list), at);
     put(8 * slot, SECTOR, size);
-    put(SECTOR, SECTOR, pictureBytes, worldAt, world.length, 0, 0, thingsAt, things.length);
+    put(SECTOR, SECTOR, pictureBytes, worldAt, world.length, shapesAt, size - shapesAt, thingsAt, things.length);
     file.set(madePictures(), 2 * SECTOR);
+    let at = shapesAt;
+    /* the first is the player's own */
+    put(SECTOR + 0x50, shapesAt);
+    [...shapes].forEach(([kind, shape], i) => {
+        put(SECTOR + 0x54 + WORD * i, at);
+        file.set(Uint8Array.of(kind & 255, kind >> 8), SECTOR + 0x152 + 2 * i);
+        file.set(shape, SECTOR + at);
+        at += shape.length;
+    });
     file.set(world, SECTOR + worldAt);
     file.set(things, SECTOR + thingsAt);
     return file;

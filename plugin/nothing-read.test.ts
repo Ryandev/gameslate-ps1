@@ -58,6 +58,8 @@ import { SR_RAM, SR_TRACKER } from './soul-reaver/addresses.js';
 import { seedSrConsole } from './soul-reaver/console.fixtures.js';
 import { SPYRO1_DOING } from './spyro-the-dragon/addresses.js';
 import { seedSpyro1Console } from './spyro-the-dragon/console.fixtures.js';
+import { spyro1FoeFacts } from './spyro-the-dragon/foe-notes.js';
+import { MADE_HELD } from './spyro-the-dragon/foes.fixtures.js';
 import { VS_ADDR, VS_SLOT0, VS_US_BUILD } from './vagrant-story/addresses.js';
 import { seedWineCellarConsole } from './vagrant-story/source.fixtures.js';
 import { XG_RAM, XG_TITLE_FIELD_ID, XG_US_CD1_BUILD } from './xenogears/addresses.js';
@@ -204,6 +206,7 @@ const ENEMY_LISTS: Readonly<Record<string, () => Readonly<Record<string, ActorFa
         const areas = [1, 27, 40].map((number, i) => ({ area: 'Area', number, isForest: false, battles: [60 + i] }));
         return ff9FoeNotes({ foesOf: battle => [foe(battle)], fields, world: { areas, friendly: new Set() } }).actors;
     },
+    'spyro-the-dragon': () => spyro1FoeFacts(MADE_HELD),
 };
 
 /** A save with nothing done in it: whatever is asked of it is read, and is nought. */

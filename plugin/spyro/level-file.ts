@@ -11,7 +11,9 @@ export type SpyroRead = (offset: number, length: number) => Uint8Array;
 export const SPYRO_SECTOR = 2048;
 const [WORD, SLOT_BYTES] = [4, 8];
 /** The parts a level's slot is cut in, by their place in its first sector. */
-const PART = { pictures: 0, world: 1, things: 3 } as const;
+const PART = { pictures: 0, world: 1, shapes: 2, things: 3 } as const;
+/** In the same sector, where each shape begins in the slot, up to a zero, and then the kind of thing each one is of. The first is the player's own moves. */
+const SHAPES = { at: 0x50, kinds: 0x150, most: 64 } as const;
 
 export const spyroView = ({ buffer, byteOffset, byteLength }: Uint8Array): DataView => new DataView(buffer, byteOffset, byteLength);
 
@@ -20,6 +22,8 @@ export interface SpyroLevelFile {
     readonly pictures: () => Uint8Array;
     readonly world: () => Uint8Array;
     readonly things: () => Uint8Array;
+    /** The shape of each kind of thing that comes with the level, by the kind's number. */
+    readonly shapes: () => ReadonlyMap<number, Uint8Array>;
 }
 export const SPYRO_PICTURE_BYTES = 0x80000;
 
@@ -33,7 +37,19 @@ export function openSpyroSlot(read: SpyroRead, slot: number): SpyroLevelFile {
         guard(at >= SPYRO_SECTOR && length > 0 && at + length <= bytes, () => `part ${which} of slot ${slot} lies outside it`);
         return read(start + at, length);
     };
+    const shapes = (): ReadonlyMap<number, Uint8Array> => {
+        const [file, from] = [part(PART.shapes), parts.getUint32(PART.shapes * SLOT_BYTES, true)];
+        const found = new Map<number, Uint8Array>();
+        for (let i = 1; i < SHAPES.most; i++) {
+            const at = parts.getUint32(SHAPES.at + WORD * i, true);
+            if (at === 0) break;
+            guard(at >= from && at < from + file.length, () => `shape ${i} of slot ${slot} lies outside its part`);
+            found.set(parts.getInt16(SHAPES.kinds + 2 * i, true), file.subarray(at - from));
+        }
+        return found;
+    };
     return {
+        shapes,
         pictures: () => part(PART.pictures).subarray(0, SPYRO_PICTURE_BYTES),
         world: () => part(PART.world),
         things: () => part(PART.things),

@@ -3,7 +3,7 @@ import type { EnemyActor, GameState } from '@mabelguide/sdk';
 import type { GamePlugin } from '@mabelguide/sdk/plugin';
 import { SPYRO_HEIGHT_COUNTER, spyroWorld } from '../spyro/level-map.js';
 import { SPYRO1_BUILDS, SPYRO1_CIRCLE, SPYRO1_DOING, SPYRO1_GAME_ID, SPYRO1_KEY, SPYRO1_TAKEN_BYTES, SPYRO1_THING_RECORD, type Spyro1Build } from './addresses.js';
-import { SPYRO1_BOSS_HANDED_ON, SPYRO1_BOSS_KINDS, SPYRO1_BOSS_THINGS, SPYRO1_GATE_LEVELS, SPYRO1_MENUS_ID, SPYRO1_PLACES, SPYRO1_TAKEN, spyro1Count, spyro1FoundAll, spyro1Level, spyro1Most, spyro1Over, spyro1Visited, type Spyro1Level } from './places.js';
+import { SPYRO1_BOSS_HANDED_ON, SPYRO1_BOSS_KINDS, SPYRO1_BOSS_THINGS, SPYRO1_GATE_LEVELS, SPYRO1_MENUS_ID, SPYRO1_PLACES, SPYRO1_TAKEN, spyro1BossKey, spyro1Count, spyro1FoundAll, spyro1Level, spyro1Most, spyro1Over, spyro1Visited, type Spyro1Level } from './places.js';
 import { SPYRO1_FOES } from './notes/foes.js';
 import { readSpyro1Raw, type Spyro1Live, type Spyro1Raw } from './raw.js';
 
@@ -100,7 +100,7 @@ function enemiesOf(raw: Spyro1Raw, level: Spyro1Level): EnemyActor[] {
         const label = isBoss ? level.name : SPYRO1_FOES.get(thing.type)?.name;
         if (label === undefined) return [];
         const [x, y, z] = spyroWorld(thing);
-        return [{ id: `thing_${thing.index}`, label, x, y, z, headingDeg: spyro1Heading((thing.faces * SPYRO1_CIRCLE) / SPYRO1_THING_RECORD.circle), ...(isBoss ? { boss: true } : {}) }];
+        return [{ id: `thing_${thing.index}`, label, x, y, z, headingDeg: spyro1Heading((thing.faces * SPYRO1_CIRCLE) / SPYRO1_THING_RECORD.circle), ...(isBoss ? { boss: true, notes: spyro1BossKey(level) } : {}) }];
     });
 }
 

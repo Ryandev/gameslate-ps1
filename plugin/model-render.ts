@@ -57,7 +57,10 @@ export interface ModelCorner {
     readonly point: Vec3;
     readonly u: number;
     readonly v: number;
+    /** The light on this corner, red, green and blue, where the model has its own: `PLAIN` leaves the texture's colour as it is, and twice that doubles it. */
+    readonly light?: Vec3;
 }
+export const PLAIN = 128;
 export interface ModelFace {
     readonly corners: readonly [ModelCorner, ModelCorner, ModelCorner];
     /** The texture's colour (0xAABBGGRR, 0 clear) at a texel. */
@@ -146,10 +149,16 @@ function drawFace({ corners, texel }: ModelFace, { colours, depths, w, h, fit }:
             if (depth <= (depths[at] ?? NOTHING) + SAME_DEPTH) continue;
             const colour = texel(Math.floor(ka * a.u + kb * b.u + kc * c.u), Math.floor(ka * a.v + kb * b.v + kc * c.v));
             if (colour === 0) continue;
-            colours[at] = colour;
+            colours[at] = a.light && b.light && c.light ? lit(colour, [a.light, b.light, c.light], [ka, kb, kc]) : colour;
             depths[at] = depth;
         }
     }
+}
+
+/** A texel under the light between three corners, by how near each one is. */
+function lit(colour: number, [a, b, c]: readonly [Vec3, Vec3, Vec3], [ka, kb, kc]: Vec3): number {
+    const part = (i: 0 | 1 | 2): number => Math.min(255, Math.round((((colour >>> (8 * i)) & 0xff) * (ka * a[i] + kb * b[i] + kc * c[i])) / PLAIN));
+    return ((colour & 0xff000000) | (part(2) << 16) | (part(1) << 8) | part(0)) >>> 0;
 }
 
 /** One pixel from each block of samples, the clear ones thinning its alpha and not darkening it. */

@@ -30,8 +30,7 @@
     "people",
     "how_to_play",
     "on_screen",
-    "enemies",
-    "bosses"
+    "enemies"
   ],
   "links": [],
   "features": {
@@ -104,7 +103,8 @@
       "seen": "Compared with the game’s own screen in three runs: they stand where it has them, and one that was beaten left the Map at once."
     },
     "map.enemyPictures": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Counted on the disc by a test: all 64 kinds have a picture, and two pairs share a figure, as the game draws them. Every one looked at."
     },
     "map.enemyHealthBars": {
       "state": "no"
@@ -243,7 +243,8 @@
       "seen": "Seen in the app, on a phone and an iPad, on game states from the runs and on ones made for it."
     },
     "ref.enemyPictures": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Counted on the disc by a test: all 64 kinds have a picture, and two pairs share a figure, as the game draws them. Every one looked at."
     },
     "ref.enemyWeaknesses": {
       "state": "yes",

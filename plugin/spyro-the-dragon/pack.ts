@@ -3,7 +3,7 @@ import { SPYRO_HEIGHT_COUNTER } from '../spyro/level-map.js';
 import { SPYRO1_GAME_ID, SPYRO1_KEY } from './addresses.js';
 import { SPYRO1_FIGHTS } from './notes/fights.js';
 import { SPYRO1_LEVEL_NOTES } from './notes/levels.js';
-import { SPYRO1_FOES_FILE } from './foe-notes.js';
+import { SPYRO1_FOES_FILE, SPYRO1_FOES_REFERENCE } from './foe-notes.js';
 import { SPYRO1_GUIDE } from './guide.js';
 import { spyro1Timelines } from './left.js';
 import { SPYRO1_LISTS } from './lists.js';
@@ -94,7 +94,7 @@ const catalogue: Catalogue = {
         },
     ],
     flagSets: [SPYRO1_TAKEN],
-    actorNotes: { file: SPYRO1_FOES_FILE },
+    actorNotes: { file: SPYRO1_FOES_FILE, reference: SPYRO1_FOES_REFERENCE },
     pinCategories: [
         { id: PIN_CATEGORIES.bosses, label: 'Bosses', shownByDefault: true, icon: 'enemy', doneWord: 'Beaten' },
         { id: PIN_CATEGORIES.dragons, label: 'Dragons', shownByDefault: true, icon: 'npc', doneWord: 'Found' },

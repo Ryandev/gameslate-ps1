@@ -5,7 +5,7 @@
 export interface Spyro1LevelNote {
     /** What to look out for on the way, first of all what shuts the way to its portal: after the place, which every step opens with. */
     readonly way: string;
-    /** Who is in it, by what beats them. */
+    /** Who is in it, by what beats them: for the chat's questions. Reference has each enemy on a card of its own (`foes.ts`). */
     readonly flame?: string;
     readonly charge?: string;
     readonly either?: string;
@@ -47,7 +47,7 @@ export const SPYRO1_LEVEL_NOTES: Readonly<Record<string, Spyro1LevelNote>> = {
         either: 'The birds',
     },
     ice_cavern: {
-        way: 'The key lies on a small ledge below the main path, not far from the locked chest.',
+        way: 'The key lies on a small ledge below the main path, not far from the locked chest. A charge brings down the poles with gems on top, and the bats fall to a flame or a charge.',
         flame: 'The big ones by the way',
         charge: 'The big ones all in metal: push them off the edge. The poles with gems on top as well',
         either: 'The snowball throwers, and the bats',
@@ -105,7 +105,7 @@ export const SPYRO1_LEVEL_NOTES: Readonly<Record<string, Spyro1LevelNote>> = {
         charge: 'The ones with a shell, while the light is on',
         either: 'The small dogs, while the light is on',
     },
-    lofty_castle: { way: 'Flame the cages to let the fairies out. When three of a place are free they make a whirlwind, which is the way on. The key and the ramp are at the top of the second castle.', flame: 'The ones who shoot, and the balloons the big ones hold', either: 'The guards on foot' },
+    lofty_castle: { way: 'Flame the cages to let the fairies out. When three of a place are free they make a whirlwind, which is the way on. The key and the ramp are at the top of the second castle. The guards on foot fall to a flame or a charge.', flame: 'The ones who shoot, and the balloons the big ones hold', either: 'The guards on foot' },
     haunted_towers: {
         way: 'The heaps of metal get up as knights when a wizard calls them. A fairy’s kiss gives a flame that beats knights and metal doors, for a while: use it at once. The big room of doors has a hole to its last part.',
         either: 'The wizards, and the ones who throw rocks',
@@ -114,7 +114,7 @@ export const SPYRO1_LEVEL_NOTES: Readonly<Record<string, Spyro1LevelNote>> = {
     jacques: { way: 'Flame a fool and a piece of ground moves for a while. The key is in a cave above: two fools close together lift the way there.', flame: 'The ones without metal', charge: 'The ones in metal' },
     icy_flight: { way: 'It is on the high ground. Two big ones in metal fill a doorway: shrink them with the cannon and charge them. Up the steps, flame the two fools. Each lifts a piece of ground for a while: jump on from there, and glide.' },
     gnorc_gnexus: { way: '' },
-    gnorc_cove: { way: 'Only its whirlwind home opens the next gate, not leaving from the pause menu.', flame: 'The throwers, once their hands are empty', other: 'Charge a metal barrel into the big ones. A flame sets off the red barrels, and those open the metal chests' },
+    gnorc_cove: { way: 'Only its whirlwind home opens the next gate, not leaving from the pause menu. A flame sets off the red barrels, and those open the metal chests.', flame: 'The throwers, once their hands are empty', other: 'Charge a metal barrel into the big ones. A flame sets off the red barrels, and those open the metal chests' },
     twilight_harbor: { way: 'Here too only the whirlwind home opens the next gate. Run down the ramp to break the metal chest, then flame the second handle at the bridge. Run down again and the raised bridge throws you into the room above it.', flame: 'The big gunners', either: 'The small gunners. Jump over their shots, as a charge doesn’t stop them' },
     gnasty_gnorc: { way: 'Have some lives ready: a fall begins the fight again.', either: 'The two thieves with the keys' },
     gnastys_loot: { way: 'Here you can fly: jump, and press Cross again. You start low, and get higher with each thing you open. Catch the thieves with the keys, one after another, for the doors.' },

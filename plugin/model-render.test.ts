@@ -47,6 +47,19 @@ describe('CC-12: the model renderer', () => {
         expect(pixel(px, 32, 16, 16)).toEqual([255, 0, 0, 255]);
     });
 
+    it('SPYRO-15: a model’s own light darkens or brightens its colours, from corner to corner, no further than white', () => {
+        const lit = (light: Vec3, other = light): number[] => {
+            const [first, second] = square(5, 0xff406080);
+            const under = (f: ModelFace | undefined): ModelFace[] => (f ? [{ ...f, corners: [{ ...f.corners[0], light }, { ...f.corners[1], light: other }, { ...f.corners[2], light }] }] : []);
+            return pixel(renderFaces([...under(first), ...under(second)], { width: 16, height: 16, margin: 0 }), 16, 7, 2);
+        };
+        expect(lit([128, 128, 128])).toEqual([0x80, 0x60, 0x40, 255]);
+        expect(lit([64, 255, 0])).toEqual([0x40, 191, 0, 255]);
+        expect(lit([255, 255, 255])[0]).toBe(255);
+        const [dark = 0, between = 0] = [lit([0, 0, 0])[0], lit([0, 0, 0], [128, 128, 128])[0]];
+        expect([dark, between > 30 && between < 0x80]).toEqual([0, true]);
+    });
+
     it('CC-12: a face seen from behind isn’t drawn, nor a clear texel', () => {
         const [a, b, c] = [[0, 0, 1], [10, 0, 1], [0, 10, 1]] as const;
         const box = { width: 16, height: 16, margin: 0 };

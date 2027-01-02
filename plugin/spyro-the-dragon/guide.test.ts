@@ -343,27 +343,12 @@ describe('Spyro the Dragon’s guide', () => {
         expect(sparx?.rows?.map(r => r.detail.split(' ')[0])).toEqual(['Three', 'Two', 'One', 'The']);
     });
 
-    it('SPYRO1-28: the enemies can be picked by world and by what beats them', () => {
-        const enemies = catalogue.reference.find(r => r.id === 'enemies');
-        const [world, hit] = enemies?.filters ?? [];
-        expect([world?.startsOnHere, world?.choices.map(c => c.id)]).toEqual([true, SPYRO1_WORLDS.map(([home]) => home?.id)]);
-        expect(hit?.choices.map(c => c.id)).toEqual(['flame', 'charge', 'either', 'other']);
-        for (const entry of enemies?.entries ?? []) {
-            const home = SPYRO1_WORLDS.find(levels => levels.some(l => `enemies_${l.id}` === entry.id))?.[0]?.id;
-            expect([entry.id, entry.filters?.world, entry.filters?.hit?.length]).toEqual([entry.id, [home], entry.rows?.length]);
-        }
-        /* a world he hasn't been to isn't offered */
-        expect(world?.choices.filter(c => isTold(gameAt(7), c.revealWhen)).map(c => c.id)).toEqual(['artisans', 'peace_keepers']);
-    });
-
-    it('SPYRO1-24: has the hits that work in a level once he has been in it, and its boss behind a nudge', () => {
-        const [howTo, enemies, bosses] = ['how_to_play', 'enemies', 'bosses'].map(id => catalogue.reference.find(r => r.id === id));
-        expect(howTo?.entries.every(e => e.revealWhen === undefined)).toBe(true);
-        expect(enemies?.entries).toHaveLength(Object.values(SPYRO1_LEVEL_NOTES).filter(n => n.flame ?? n.charge ?? n.either ?? n.other).length);
-        const inHill = enemies?.entries.find(e => e.id === 'enemies_stone_hill');
-        expect([isTold(gameAt(1), inHill?.revealWhen), isTold(gameAt(2), inHill?.revealWhen)]).toEqual([false, true]);
+    it('SPYRO1-24: has the buttons, and says nothing of an enemy or a boss outside the one list of them', () => {
+        const howTo = catalogue.reference.find(r => r.id === 'how_to_play');
+        expect([howTo?.entries.length !== 0, howTo?.entries.every(e => e.revealWhen === undefined)]).toEqual([true, true]);
+        expect(catalogue.reference.map(r => r.id)).toEqual(['story_so_far', 'backstory', 'people', 'how_to_play', 'on_screen']);
+        expect(catalogue.actorNotes?.reference).toMatchObject({ id: 'enemies', title: 'Enemies' });
         expect(Object.keys(SPYRO1_FIGHTS)).toEqual(SPYRO1_PLACES.filter(p => p.kind === 'boss').map(p => p.id));
-        for (const boss of bosses?.entries ?? []) expect([boss.id, boss.summary !== undefined, (boss.notes ?? []).length > 1]).toEqual([boss.id, true, true]);
         expect(Object.keys(SPYRO1_LEVEL_NOTES).filter(id => !SPYRO1_PLACES.some(p => p.id === id))).toEqual([]);
     });
 });

@@ -7,6 +7,7 @@ import { spyroThings } from '../spyro/things.js';
 import { spyroPortals } from '../spyro/world.js';
 import { openPsxDisc, type PsxDisc } from '../psx-iso.js';
 import { SPYRO1_BUILDS, type Spyro1Build } from './addresses.js';
+import { spyro1FigureParts, spyro1Figures } from './figures.js';
 import { SPYRO1_FOES_ASSET, spyro1FoeCards } from './foe-notes.js';
 import { spyro1Lists, SPYRO1_LISTS_ASSET, type Spyro1Held } from './lists.js';
 import { SPYRO1_INKS } from './look.js';
@@ -21,11 +22,14 @@ const SHADE_METRES = 10;
 /** A level has two slots of the file, its program and then the rest, from the tenth on. */
 const [FIRST_SLOT, SLOTS_A_LEVEL] = [10, 2];
 
+const FIGURE_WORLDS = Array.from({ length: spyro1Figures.parts }, (_, world) => world);
+
 /** The label is shown while a part is built, so it names no level: that would tell what is still to come. */
 export const spyro1Parts = (): AssetDescriptor[] => [
     ...SPYRO1_PLACES.map(({ id }, i) => ({ id, label: `Maps, ${i + 1} of ${SPYRO1_PLACES.length}`, locations: [id] })),
     { id: SPYRO1_FOES_ASSET, label: 'How to beat the enemies' },
     { id: SPYRO1_LISTS_ASSET, label: 'What there is to find' },
+    ...FIGURE_WORLDS.map(world => ({ id: spyro1Figures.id(world), label: `Pictures of the enemies, ${world + 1} of ${FIGURE_WORLDS.length}` })),
 ];
 
 export function spyro1File(disc: Pick<PsxDisc, 'findFile' | 'readRange'>): SpyroRead {
@@ -85,7 +89,9 @@ export function spyro1ExtractorFor(builds: readonly Spyro1Build[] = SPYRO1_BUILD
         buildAsset: (id, inputs) => {
             const read = open(inputs);
             guardNotNull(read, 'no Spyro the Dragon disc in the chosen files');
-            if (id === SPYRO1_FOES_ASSET) return spyro1FoeCards();
+            if (id === SPYRO1_FOES_ASSET) return spyro1FoeCards(heldIn(read));
+            const world = FIGURE_WORLDS.find(at => spyro1Figures.id(at) === id);
+            if (world !== undefined) return spyro1FigureParts(world, heldIn(read), level => spyro1LevelFile(read, level));
             return id === SPYRO1_LISTS_ASSET ? spyro1Lists(heldIn(read)) : buildSpyro1Level(id, read);
         },
     };

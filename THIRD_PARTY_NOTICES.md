@@ -17,9 +17,11 @@ faces, pictures, ground, portals and things are laid out, in:
 - `plugin/spyro/formats.ts`
 - `plugin/spyro/level-file.ts`
 - `plugin/spyro/pictures.ts`
+- `plugin/spyro/shapes.ts`
 - `plugin/spyro/things.ts`
 - `plugin/spyro/world.ts`
 - `plugin/spyro-the-dragon/addresses.ts`
+- `plugin/spyro-the-dragon/figures.ts`
 - `plugin/spyro-the-dragon/notes/foes.ts`
 - `plugin/spyro-the-dragon/pins.ts`
 - `plugin/spyro-the-dragon/source.ts`

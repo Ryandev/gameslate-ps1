@@ -1,4 +1,4 @@
-import { CollectibleEntrySchema, decodeHeights, strokesAtEveryHeight, type AssetOutput, type MapLandmark } from '@mabelguide/sdk';
+import { CollectibleEntrySchema, decodeHeights, findPinPicture, strokesAtEveryHeight, type AssetOutput, type MapLandmark } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { decodeItype, opName } from '../mips.js';
@@ -11,11 +11,14 @@ import { spyroFaces, spyroGround } from '../spyro/world.js';
 import { SPYRO1_BUILDS, SPYRO1_EGG_LEVELS, SPYRO1_RAM, SPYRO1_THING_RECORD } from './addresses.js';
 import { buildSpyro1Level, spyro1ExtractorFor, spyro1File, spyro1LevelFile } from './assets.js';
 import { openedSpyro1Disc, SPYRO1_DISC } from './discs.fixtures.js';
+import { SPYRO1_DRAWN, spyro1FigureParts } from './figures.js';
+import { spyro1FoeFacts } from './foe-notes.js';
 import { SPYRO1_GUIDE } from './guide.js';
 import { spyro1Lists } from './lists.js';
 import { SPYRO1_SCREEN } from './notes/story.js';
 import { SPYRO1_FOES } from './notes/foes.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
+import { spyro1Pack } from './pack.js';
 import { SPYRO1_GEMS, SPYRO1_THING, spyro1Pins, spyro1Stands } from './pins.js';
 import { SPYRO1_BOSS_BEGINS, SPYRO1_BOSS_KINDS, SPYRO1_BOSS_THINGS, SPYRO1_HOLDS, SPYRO1_PLACES, spyro1Place } from './places.js';
 
@@ -257,6 +260,38 @@ suite('Spyro the Dragon: the disc', () => {
             const strongest = colour.reduce((all, c) => all + Math.max(c & 255, (c >> 8) & 255, (c >> 16) & 255), 0) / colour.length;
             expect([level.id, strongest > 70]).toEqual([level.id, true]);
         }
+    });
+
+    it('SPYRO1-38: every enemy and boss has a picture of its own, from its shape on the disc, and only two pairs are drawn alike', { timeout: 120_000 }, () => {
+        const read = spyro1File(opened());
+        const held = SPYRO1_PLACES.map(level => [level, spyroThings(spyro1LevelFile(read, level).things(), SPYRO_FIRST).things] as const);
+        const pictures = new Map([0, 1, 2, 3, 4, 5].flatMap(world => spyro1FigureParts(world, held, level => spyro1LevelFile(read, level))).flatMap(out => (out.kind === 'image' ? [[out.id, out.pixels] as const] : [])));
+        expect([...pictures.keys()].sort()).toEqual(Object.values(spyro1FoeFacts(held)).map(({ picture }) => picture).sort());
+        expect(pictures.size).toBe(SPYRO1_DRAWN.length);
+        /* more than a few lines in its square of 128 */
+        const thin = [...pictures].filter(([, pixels]) => pixels.filter((dot, i) => i % 4 === 3 && dot > 200).length < 1000);
+        expect(thin.map(([id]) => id)).toEqual([]);
+        /* the game has one figure for each of these pairs; the second differs in a few dots, so a tenth of a figure is the line: the next nearest differ in a third */
+        const size = (dots: Uint8Array): number => dots.filter((dot, i) => i % 4 === 3 && dot > 0).length;
+        const other = (a: Uint8Array, b: Uint8Array): number => a.filter((_, i) => i % 4 === 0 && [0, 1, 2, 3].some(n => Math.abs((a[i + n] ?? 0) - (b[i + n] ?? 0)) > 8)).length;
+        const alike = [...pictures].flatMap(([id, dots]) => [...pictures].filter(([next, its]) => next > id && its.length === dots.length && other(dots, its) < size(dots) / 10).map(([next]) => [id, next]));
+        expect(alike.sort()).toEqual([['big_gnorc_in_a_dress', 'big_gnorc_in_red'], ['big_gnorc_on_his_hands', 'big_gnorc_who_kicks']]);
+        /* every level that can be picked has somebody in it, and every other has nobody */
+        const offered = spyro1Pack.catalogue.actorNotes?.reference?.filters?.[0]?.choices.map(({ id }) => id);
+        const peopled = new Set(Object.values(spyro1FoeFacts(held)).flatMap(({ filters }) => filters?.level ?? []));
+        expect(offered).toEqual(SPYRO1_PLACES.map(({ id }) => id).filter(id => peopled.has(id)));
+    });
+
+    it('SPYRO1-37: no pin but a boss’s own has the picture of an enemy, and his has his', { timeout: 120_000 }, () => {
+        const read = spyro1File(opened());
+        const held = SPYRO1_PLACES.map(level => [level, spyroThings(spyro1LevelFile(read, level).things(), SPYRO_FIRST).things] as const);
+        const actorNotes = spyro1FoeFacts(held);
+        const built = { actorNotes, actors: new Set(Object.keys(actorNotes)) };
+        const shown = SPYRO1_PLACES.flatMap(({ id }) => landmarksOf(buildSpyro1Level(id, read)).flatMap(pin => {
+            const picture = findPinPicture(pin, built, { pinRules: [], locationId: id });
+            return picture ? [[id, pin.category, picture.id]] : [];
+        }));
+        expect(shown).toEqual(SPYRO1_PLACES.filter(({ kind }) => kind === 'boss').map(({ id }) => [id, PIN_CATEGORIES.bosses, `boss_${id}`]));
     });
 
     it('SPYRO1-15: lists a part for each level from the disc itself', () => {

@@ -4,11 +4,11 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Spyro the Dragon](README.md) | `SCUS-94228.c56eb4ee` (shared saves) | 3D mesh + 2D · single | pan/zoom, 2D rotate, 3D tilt | player (heading+room), enemies (dots) | exits, items, objectives, POIs, auto-hide, wayfind, notes | counters; missions (main+side+collectibles) | ref (7), chips, wayfind UI |
+| [Spyro the Dragon](README.md) | `SCUS-94228.c56eb4ee` (shared saves) | 3D mesh + 2D · single | pan/zoom, 2D rotate, 3D tilt | player (heading+room), enemies (dots) | exits, items, objectives, POIs, auto-hide, wayfind, notes | counters; missions (main+side+collectibles) | ref (6), chips, wayfind UI |
 
-**3.5 stars: 77%**
+**4 stars: 80%**
 
-Map 19 of 30, Items 2 of 2, Missions 5 of 7, Manual 11 of 14, Chat 2 of 3
+Map 20 of 30, Items 2 of 2, Missions 5 of 7, Manual 12 of 14, Chat 2 of 3
 
 Not in this game: Rivals and other players (Nobody races you); Tap a stair to change floor (Levels have no floors to change); Items carried (Spyro has no bag: what he finds is only counted); Equipment (Spyro wears and wields nothing); Level and experience (Spyro has no level); The game's own pictures (Spyro has no bag: what he finds is only counted); Tap an item for what it does (Spyro has no bag: what he finds is only counted); Where to find each item (Spyro has no bag: what he finds is only counted); Show an item on the map (Spyro has no bag: what he finds is only counted); Optional bosses (Every boss belongs to a world)
 
@@ -28,7 +28,7 @@ Two copies of the disc are pinned. They differ in 19 bytes, the repair codes of 
 - the one Redump lists: sha1 `cf3ce6bedeb89dfbc40990336180f3b9b0f40d9f`, by `mabel drive sha1` on our image once that sector's codes were worked out anew
   from its data (2026-12-31, by a tool of our own).
 
-The whole build, 37 parts, took 17 s in the app's sandbox on the gaming PC (2026-12-31) and is 32 MB.
+The whole build, 37 parts then, took 17 s in the app's sandbox on the gaming PC (2026-12-31) and is 32 MB. With the six parts of pictures it is 43 parts and 33 MB (2027-01-02).
 
 ### Where it's from
 
@@ -63,7 +63,11 @@ Each address is found again on the player's own disc, in the routine of the prog
 | Who is about | A list of records, with where each stands, what it does and from how far it is drawn. One drawn from nowhere isn't there to be seen yet: 26 enemies of Wizard Peak and Metalhead begin so |
 
 A level is one part of the disc's big file, all 35 alike: the picture memory, the world in pieces (a rough shape for the distance and a fine
-one), the ground as triangles, the portals, and a record of 88 bytes for each thing that stands in it. The sky is a dome round the level and isn't drawn.
+one), the ground as triangles, the portals, the shape of each kind of thing in it, and a record of 88 bytes for each thing that stands in it. The sky is a dome round the level and isn't drawn.
+
+The enemies' pictures are drawn from those shapes as the maps are built: 64 kinds and the 6 bosses, each in the frame its first level starts it in, with the level's own pictures and
+light, and the shine on armour laid on as the game does. Seven that start asleep, lying down or out of sight are drawn in another of their own moves. Two pairs are
+one figure each on the disc: the big gnorc in a dress and the one in red, and the one on his hands and the one who kicks. So 64 kinds are 62 figures. Left out are the whirl of wind round two of them, and flat signs that turn to who looks.
 
 ## Map
 
@@ -73,7 +77,7 @@ the game would let him stand on, in its own straight edges.
 
 What lies over ground he can walk on opens while he is under it: a cave, a tunnel, the rooms of a castle.
 
-The enemies are where they are now, from the game's own list, and tapping one, or a boss, says how to beat it. The game gives them no names, so those are ours. The Map can be shaded by height.
+The enemies are where they are now, from the game's own list, each marked by its own picture, and tapping one, or a boss, says how to beat it. The game gives them no names, so those are ours. The Map can be shaded by height.
 
 Pins are gems with their worth, chests, rocks and plants with what is in them, enemies with treasure, the bosses, dragons, egg thieves, extra lives, the key,
 portals, ways back, whirlwinds, balloonists with what they ask, and a flight level's targets. All but the last five are ticked by the game's own marks.
@@ -92,7 +96,8 @@ A level holds Next only until the balloonist's price is met. Short of it with th
 
 Side Quests has one quest for each level: everything in it, or all four kinds of a flight, with the way to its portal. Beside them is what is left where he stands, and what the balloonist still wants.
 
-Reference has how it all began, the story so far, who is who, How to Play, what the screen shows, who is in a level by what beats them (once he has been there, sorted by world and by hit), and the bosses, each behind a nudge. Which hit works on whom, how many
+Reference has how it all began, the story so far, who is who, How to Play, what the screen shows, and one list of
+the enemies and bosses by picture, with how to beat each, to be picked by level (it opens on his own), by what beats them, and by who is a boss. It is built with the maps. An enemy is in that list once he has been in a level it is in; the game keeps no note of who was met, so none is ticked. Which hit works on whom, how many
 a boss takes and where he takes them are from the game's code; what they look like, and the ways through the levels, are in our own words from open-spyro, the disc's
 own list of what stands where, and darkspyro.net's walkthrough, read for facts.
 

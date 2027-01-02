@@ -49,6 +49,11 @@ export const spyro1Visited = ({ id }: Spyro1Level): string => `visited_${id}`;
 export const spyro1Over = ({ id }: Spyro1Level): string => `over_${id}`;
 /** Each boss by the game's number for his kind (`actor_type.h`); the first world's is a kind of the dogs' keeper that only his level has. */
 export const SPYRO1_BOSS_KINDS: ReadonlyMap<string, number> = new Map([['toasty', 314], ['doctor_shemp', 371], ['blowhard', 495], ['metalhead', 48], ['jacques', 150], ['gnasty_gnorc', 161]]);
+/**
+ * What a boss's card and picture are filed under. His name alone is his level's too, so it stands on the portal to it: filed by that, his picture would be
+ * on the portal before he was ever met.
+ */
+export const spyro1BossKey = ({ id }: Spyro1Level): string => `boss_${id}`;
 /** The thing of a boss's level whose treasure is his: it is marked as taken once he is beaten. */
 export const SPYRO1_BOSS_THINGS: ReadonlyMap<string, number> = new Map([['toasty', 51], ['doctor_shemp', 2], ['blowhard', 11], ['metalhead', 34], ['jacques', 42], ['gnasty_gnorc', 0]]);
 /**

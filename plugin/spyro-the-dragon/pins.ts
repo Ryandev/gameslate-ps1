@@ -6,7 +6,7 @@ import type { SpyroPortal } from '../spyro/world.js';
 import { SPYRO1_KEY, SPYRO1_TAKEN_BYTES } from './addresses.js';
 import { SPYRO1_FOES } from './notes/foes.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
-import { SPYRO1_BOSS_BEGINS, SPYRO1_BOSS_THINGS, spyro1Count, spyro1Home, spyro1Level, SPYRO1_TAKEN, type Spyro1Level, spyro1WorldAsks } from './places.js';
+import { SPYRO1_BOSS_BEGINS, SPYRO1_BOSS_THINGS, spyro1BossKey, spyro1Count, spyro1Home, spyro1Level, SPYRO1_TAKEN, type Spyro1Level, spyro1WorldAsks } from './places.js';
 
 /*
  * What is in a level, as pins. Where each is and what it holds is read from the player's disc; written here is only what the game's
@@ -60,7 +60,7 @@ function treasurePin(level: Spyro1Level, by: SpyroThing, held: readonly SpyroThi
     const worth = held.reduce((all, { type, drops }) => all + (SPYRO1_GEMS.get(type) ?? SPYRO1_GEMS.get(drops) ?? 0), 0);
     const base = { world: spyroWorld(by), kind: 'poi', collectedBy: allOf(held.map(({ index }) => takenBit(level, index))) } as const;
     const boss = SPYRO1_BOSS_THINGS.get(level.id);
-    if (held.some(({ index }) => index === boss)) return { ...base, label: level.name, category: PIN_CATEGORIES.bosses, context: `He has ${worth} treasure. He moves on as he is hit, so he may not be where he starts.` };
+    if (held.some(({ index }) => index === boss)) return { ...base, kind: 'enemy', notes: spyro1BossKey(level), label: level.name, category: PIN_CATEGORIES.bosses, context: `He has ${worth} treasure. He moves on as he is hit, so he may not be where he starts.` };
     if (SPYRO1_GEMS.has(by.type)) return { ...base, label: `Gem worth ${worth}`, category: PIN_CATEGORIES.treasure };
     if (by.type === T.held) return { ...base, label: `Gem worth ${worth}`, category: PIN_CATEGORIES.treasure, context: 'It isn’t lying there from the start: something in this level has to give it up first.' };
     if (by.type === T.lockedChest) return { ...base, label: `Locked chest with ${worth} treasure`, category: PIN_CATEGORIES.chests, context: 'It opens with the key that is in this level.' };

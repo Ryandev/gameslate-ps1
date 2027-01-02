@@ -1,13 +1,12 @@
 import type { Catalogue, Condition, ReferenceEntry, ReferenceSection, Walkthrough } from '@mabelguide/sdk';
-import { SPYRO1_FIGHTS } from './notes/fights.js';
 import { SPYRO1_HOW_TO } from './notes/how-to.js';
-import { SPYRO1_LEVEL_NOTES, type Spyro1LevelNote } from './notes/levels.js';
+import { SPYRO1_LEVEL_NOTES } from './notes/levels.js';
 import { SPYRO1_BEFORE, SPYRO1_SCREEN, SPYRO1_SO_FAR, SPYRO1_WHO, type Spyro1Told } from './notes/story.js';
 import { SPYRO1_HOLDS, SPYRO1_LAST_GATE, SPYRO1_MENUS_ID, SPYRO1_PLACES, SPYRO1_WORLDS, spyro1FoundAll, spyro1Home, spyro1Over, spyro1Place, spyro1Visited, spyro1WorldAsks, type Spyro1Level } from './places.js';
 
 /*
  * The guide's words (`notes/`) as the app's pages: Missions goes from world to world in the game's order, and Reference has the
- * moves, who is in a level, and the bosses. What is left in a level he has been in is counted live (`left.ts`).
+ * moves; the enemies and bosses are a list of their own (`foe-notes.ts`). What is left in a level he has been in is counted live (`left.ts`).
  */
 const been = (level: Spyro1Level): Condition => ({ flag: spyro1Visited(level) });
 const over = (level: Spyro1Level): Condition => ({ flag: spyro1Over(level) });
@@ -22,7 +21,7 @@ const TO_DO = {
 };
 const ENDS = {
     level: 'Free the dragons you meet, and take the whirlwind home at its end.',
-    boss: 'How he is beaten is in Reference, under Bosses.',
+    boss: 'How he is beaten is in Reference, under Enemies.',
     flight: 'Clear one of the four kinds of target before the time runs out. The rest can wait.',
     home: '',
 };
@@ -170,41 +169,4 @@ const howTo: ReferenceSection = {
     entries: SPYRO1_HOW_TO.map(({ id, title, lines, rows }) => ({ id: `how_${id}`, title, ...(lines ? { notes: [...lines] } : {}), ...(rows ? { rows: rows.map(row => ({ ...row })) } : {}) })),
 };
 
-const HITS: readonly (readonly [keyof Spyro1LevelNote, string])[] = [['flame', 'Flame'], ['charge', 'Charge'], ['either', 'Flame or charge'], ['other', 'Otherwise']];
-
-/** Who is in a level, once he has been there. A title that was the level's bare name would hold that name back in Missions too. */
-const enemies: ReferenceSection = {
-    id: 'enemies',
-    title: 'Enemies by level',
-    intro: 'What works on whom, in the levels you have been in.',
-    badge: '',
-    defaultOpen: false,
-    filters: [
-        {
-            id: 'world',
-            label: 'World',
-            startsOnHere: true,
-            choices: SPYRO1_WORLDS.flatMap(([home, ...levels]) => (home ? [{ id: home.id, label: home.name, locationIds: [home.id, ...levels.map(l => l.id)], revealWhen: been(home) }] : [])),
-        },
-        { id: 'hit', label: 'What beats them', choices: HITS.map(([id, label]) => ({ id, label })) },
-    ],
-    entries: SPYRO1_PLACES.flatMap((level): ReferenceEntry[] => {
-        const note = SPYRO1_LEVEL_NOTES[level.id];
-        const rows = HITS.flatMap(([hit, label]) => (note?.[hit] === undefined ? [] : [{ label, detail: note[hit] }]));
-        const filters = { world: SPYRO1_WORLDS.flatMap(([home, ...levels]) => (home && [home, ...levels].includes(level) ? [home.id] : [])), hit: HITS.filter(([hit]) => note?.[hit] !== undefined).map(([hit]) => hit) };
-        return rows.length === 0 ? [] : [{ id: `enemies_${level.id}`, title: `Enemies: ${level.name}`, revealWhen: been(level), filters, rows }];
-    }),
-};
-
-const bosses: ReferenceSection = {
-    id: 'bosses',
-    title: 'Bosses',
-    badge: '',
-    defaultOpen: false,
-    entries: SPYRO1_PLACES.flatMap((level): ReferenceEntry[] => {
-        const fight = SPYRO1_FIGHTS[level.id];
-        return fight ? [{ id: `boss_${level.id}`, title: `Fight: ${level.name}`, summary: fight.nudge, revealWhen: been(level), done: over(level), notes: [...fight.how] }] : [];
-    }),
-};
-
-export const SPYRO1_GUIDE: Pick<Catalogue, 'walkthrough' | 'reference'> = { walkthrough, reference: [soFar, before, people, howTo, onScreen, enemies, bosses] };
+export const SPYRO1_GUIDE: Pick<Catalogue, 'walkthrough' | 'reference'> = { walkthrough, reference: [soFar, before, people, howTo, onScreen] };

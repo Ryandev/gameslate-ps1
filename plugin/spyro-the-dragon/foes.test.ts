@@ -1,4 +1,4 @@
-import { ActorNotesFileSchema, actorLabelToSlug, evaluate, STATE_LIMITS } from '@mabelguide/sdk';
+import { actorFilterEntryProblems, actorNamed, ActorNotesFileSchema, actorLabelToSlug, findPinPicture, STATE_LIMITS } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { caveatAbout, caveatsIn, readReadme } from '../readme-sections.js';
 import { SPYRO1_DOING, SPYRO1_RAM, SPYRO1_THING_RECORD } from './addresses.js';
@@ -6,9 +6,11 @@ import { LIVE, seedSpyro1Console, seedSpyro1Things } from './console.fixtures.js
 import { spyro1FoeCards, spyro1FoeFacts, SPYRO1_FOES_FILE } from './foe-notes.js';
 import { SPYRO1_FOES } from './notes/foes.js';
 import { spyro1Pack } from './pack.js';
-import { SPYRO1_BOSS_KINDS, spyro1Place } from './places.js';
+import { heldIn, MADE_HELD } from './foes.fixtures.js';
+import { SPYRO1_BOSS_KINDS, SPYRO1_PLACES, spyro1BossKey, spyro1Place } from './places.js';
 import { readSpyro1Raw } from './raw.js';
 import { spyro1State } from './source.js';
+import { SPYRO1_DRAWN } from './figures.js';
 
 const stateOf = (psx: ReturnType<typeof seedSpyro1Console>) => {
     const raw = readSpyro1Raw(psx.memory);
@@ -32,7 +34,7 @@ describe('Spyro the Dragon: the enemies', () => {
             seedSpyro1Things(psx, [{ ...LIVE[0], type }]);
             expect(stateOf(psx)?.enemies).toEqual([]);
             psx.write(SPYRO1_RAM.level, 4, level?.number ?? 0);
-            expect(stateOf(psx)?.enemies).toMatchObject([{ label: level?.name, boss: true }]);
+            expect(stateOf(psx)?.enemies).toMatchObject([{ label: level?.name, boss: true, notes: `boss_${id}` }]);
         }
     });
 
@@ -83,7 +85,7 @@ describe('Spyro the Dragon: the enemies', () => {
     });
 
     it('SPYRO1-30: every named kind’s card says how to beat it, under the name on its pin', () => {
-        const [card] = spyro1FoeCards();
+        const [card] = spyro1FoeCards(MADE_HELD);
         if (card?.kind !== 'notes') throw new Error('no notes');
         const { actors } = ActorNotesFileSchema.parse(JSON.parse(card.json));
         expect(spyro1Pack.catalogue.actorNotes?.file).toBe(SPYRO1_FOES_FILE);
@@ -94,13 +96,65 @@ describe('Spyro the Dragon: the enemies', () => {
     });
 
     it('SPYRO1-29: every boss’s card says how to beat him, and he is named once his level has been entered', () => {
-        const facts = spyro1FoeFacts();
+        const facts = spyro1FoeFacts(MADE_HELD);
         const state = stateOf(seedSpyro1Console());
         if (!state) throw new Error('no state');
         for (const id of SPYRO1_BOSS_KINDS.keys()) {
-            const card = facts[actorLabelToSlug(spyro1Place(id)?.name ?? '')];
-            expect(card?.tip?.length).toBeGreaterThan(60);
-            expect(card?.seenWhen && evaluate(card.seenWhen, state)).toBe('unmet');
+            const card = facts[`boss_${id}`];
+            if (!card) throw new Error(id);
+            expect([card.name, (card.tip?.length ?? 0) > 60]).toEqual([spyro1Place(id)?.name, true]);
+            expect([state, { ...state, flags: { ...state.flags, [`visited_${id}`]: true } }].map(at => actorNamed(card, at))).toEqual(['unmet', 'met']);
+        }
+    });
+
+    it('SPYRO1-36: one is named, with its picture, once he has been in a level it is in, and nobody is before a game is going', () => {
+        /* the shepherd is two kinds of thing by one name, the small hound is only ever where the big one is */
+        const facts = spyro1FoeFacts(heldIn([['stone_hill', [113]], ['toasty', [349]], ['dark_passage', [50]], ['tree_tops', [121]]]));
+        const state = stateOf(seedSpyro1Console());
+        const title = stateOf(seedSpyro1Console(SPYRO1_DOING.title));
+        if (!state || !title) throw new Error('no state');
+        const at = (flags: Record<string, boolean>) => ['shepherd', 'small_dark_hound', 'ram'].map(key => actorNamed(facts[key] ?? {}, { ...state, flags }));
+        const nowhere = Object.fromEntries(SPYRO1_PLACES.map(({ id }) => [`visited_${id}`, false]));
+        expect([undefined, 'stone_hill', 'toasty', 'dark_passage'].map(been => at({ ...nowhere, ...(been ? { [`visited_${been}`]: true } : {}) }))).toEqual([
+            ['unmet', 'unmet', 'unmet'], ['met', 'unmet', 'unmet'], ['met', 'unmet', 'unmet'], ['unmet', 'met', 'unmet'],
+        ]);
+        expect(Object.values(facts).filter(card => actorNamed(card, title) === 'met')).toEqual([]);
+        /* nothing in the game tells who was met, so nobody is ticked; nor does a card name a level, which may be one still to come */
+        expect(Object.values(facts).filter(card => card.seenWhen !== undefined || card.where !== undefined)).toEqual([]);
+    });
+
+    it('SPYRO1-36: the list has every one of them, and the bosses can be picked', () => {
+        const facts = spyro1FoeFacts(MADE_HELD);
+        expect(actorFilterEntryProblems(spyro1Pack.catalogue.actorNotes?.reference?.filters, { actors: facts })).toEqual([]);
+        expect(Object.keys(facts)).toHaveLength(new Set([...SPYRO1_FOES.values()].map(({ name }) => name)).size + SPYRO1_BOSS_KINDS.size);
+        expect(Object.entries(facts).filter(([, { filters }]) => filters?.kind?.includes('boss')).map(([key]) => key)).toEqual([...SPYRO1_BOSS_KINDS.keys()].map(id => `boss_${id}`));
+    });
+
+    it('SPYRO1-28: they can be picked by level, which opens on his own, and by what beats them', () => {
+        const [level, , hit] = spyro1Pack.catalogue.actorNotes?.reference?.filters ?? [];
+        expect([level?.startsOnHere, level?.choices.filter(({ id, locationId, label }) => id !== locationId || label !== spyro1Place(id)?.name)]).toEqual([true, []]);
+        /* a level he hasn't been to isn't offered by name */
+        expect(level?.choices.filter(({ id, revealWhen }) => JSON.stringify(revealWhen) !== JSON.stringify({ flag: `visited_${id}` }))).toEqual([]);
+        expect(hit?.choices.map(({ id }) => id)).toEqual(['flame', 'charge', 'either', 'other']);
+        const facts = spyro1FoeFacts(heldIn([['stone_hill', [113]], ['toasty', [349, 314]], ['tree_tops', [101]]]));
+        expect(['shepherd', 'boss_toasty', 'big_gnorc_on_his_hands', 'metal_spider'].map(key => facts[key]?.filters)).toEqual([
+            { level: ['stone_hill', 'toasty'], hit: ['either'] }, { level: ['toasty'], hit: ['flame'], kind: ['boss'] }, { level: ['tree_tops'], hit: ['flame'] }, { level: [], hit: ['other'] },
+        ]);
+        /* what a card is filed under is what its words say */
+        const says = { flame: /[Ff]lame/, charge: /[Cc]harge/, either: /[Ff]lame.* charge/, other: /./ };
+        expect([...SPYRO1_FOES.values()].filter(({ hit: by, tip }) => !says[by].test(tip)).map(({ name }) => name)).toEqual([]);
+    });
+
+    it('SPYRO1-37: the mark of an enemy on the Map is its own picture, and a portal never shows who waits behind it', () => {
+        const built = { actorNotes: spyro1FoeFacts(MADE_HELD), actors: new Set(Object.values(spyro1FoeFacts(MADE_HELD)).flatMap(({ picture }) => picture ?? [])) };
+        const pictureOf = (pin: { label: string; kind: 'enemy' | 'exit'; notes?: string }) => findPinPicture({ id: 'a', ...pin }, built, { pinRules: [], locationId: 'artisans' })?.id;
+        const live = (stateOf(seedSpyro1Console())?.enemies ?? []).map(({ label }) => pictureOf({ label, kind: 'enemy' }));
+        expect(live).toEqual(['ram', 'shepherd']);
+        expect(SPYRO1_DRAWN).toHaveLength(built.actors.size);
+        for (const id of SPYRO1_BOSS_KINDS.keys()) {
+            const level = spyro1Place(id);
+            if (!level) throw new Error(id);
+            expect([pictureOf({ label: level.name, kind: 'enemy', notes: spyro1BossKey(level) }), pictureOf({ label: level.name, kind: 'exit' })]).toEqual([`boss_${id}`, undefined]);
         }
     });
 });

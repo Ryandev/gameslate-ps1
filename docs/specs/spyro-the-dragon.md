@@ -24,6 +24,9 @@ What the engine's games share (`plugin/spyro/`):
 - **SPYRO-12** A piece's heights count as its game has them: in the second, by two steps, or by a quarter of one in the pieces that say so.
 - **SPYRO-13** A see-through picture that the game adds to what is behind it hides as little as it is dark; one it lays half and half hides half. In the first game all are half and half.
 - **SPYRO-14** With a reach given, the ground's heights are handed over with the outline, by the piece they are in, and the app shades the ground by them. Without one the outline is as it was.
+- **SPYRO-15** In the first game each kind of thing has its shape read from the level's file: the frame and the faces the game would draw, with their pictures and light. What the
+  game hides isn't drawn, nor is a flat sign that turns to who looks; of a face that is added to what is behind it only the bright dots are.
+- **SPYRO-16** Armour shines as the game has it: by the picture of light of that level, laid round or from above as the thing says.
 
 Spyro the Dragon's own (`plugin/spyro-the-dragon/`):
 
@@ -60,8 +63,8 @@ Round two (asked by the lead, 2026-12-31): Missions, Reference and what is left.
 - **SPYRO1-23** Side Quests has a quest for every level: all of its treasure, dragons and eggs, or all four kinds of a flight's targets, each part ticked by the game's
   own count against its own number of what there is. It says where the level's portal is and shows it on the Map, and is told once the level is. Where he stands,
   it says what is left there and what the balloonist still wants.
-- **SPYRO1-24** Reference has the buttons, Sparx's colours, what a gem is worth, chests, and what a flight asks. Who is in a level, by what beats them,
-  is there once he has been in it, and so is how its boss is beaten, behind a nudge.
+- **SPYRO1-24** Reference has the buttons, Sparx's colours, what a gem is worth, chests, and what a flight asks. Enemies and bosses are in one list
+  (SPYRO1-36), and in no other section.
 
 Round three (asked by the lead, 2026-12-31): towards four stars.
 
@@ -71,7 +74,7 @@ Round three (asked by the lead, 2026-12-31): towards four stars.
 - **SPYRO1-26** Reference has how it all began, the story so far and who is who. A world's part of the story and a boss come once he has been there; only the one
   who started it all, whom the opening names, is there from the first.
 - **SPYRO1-27** Reference says what each count on the screen is, of this level or of the whole game as the game draws it, and what Sparx's colours mean.
-- **SPYRO1-28** Who is in a level can be sorted by world and by what beats them. A world is a choice once he has been in it.
+- **SPYRO1-28** The enemies can be picked by level, which opens on his own, and by what beats them. A level is a choice once he has been in it.
 - **SPYRO1-29** Each boss has a pin with his name in his own level, and its card says how he is beaten. Before that level is entered he is named nowhere.
 - **SPYRO1-30** Every kind of enemy that carries treasure has a name, in our own words since the game gives none, and its card on the Map says how to beat it. Two kinds that only run from him with it have none. The pin of what it carries is named for the treasure, not for the enemy.
 - **SPYRO1-31** The enemies are on the Map where they are now and face the way they do, from the game's own list of what is about. One that is beaten or gone isn't, nor one the game doesn't draw yet.
@@ -83,3 +86,11 @@ Round three (asked by the lead, 2026-12-31): towards four stars.
   he has been there.
 - **SPYRO1-35** The chat has questions of the game's own, each where it fits: how to beat a boss still unbeaten in his level, what the balloonist wants in a home he hasn't flown on from, what beats
   the enemies of the level, and what is left there. What is sent with one holds what answers it.
+
+Round four (asked by the lead for the maintainer, 2027-01-02): the enemies' own pictures.
+
+- **SPYRO1-36** Reference has a list of the enemies and bosses, each with its picture and how it is beaten, to be picked by level, by what beats them and by who is a boss. One is named, and its picture
+  shown, once he has been in a level it is in. The game keeps no note of who was met, so nobody is ticked, and no card names a level, which may be one still to come.
+- **SPYRO1-37** An enemy's mark on the Map is its own picture, and so is a boss's, on his pin and as he moves. A portal that bears a boss's name has neither his picture nor his card.
+- **SPYRO1-38** The pictures are drawn on the player's PC from the shapes on the disc, each from the first level the enemy is in, standing as the level starts it. One that starts asleep, lying
+  or out of sight is drawn in another of its own moves. Kinds of one name share one picture.
