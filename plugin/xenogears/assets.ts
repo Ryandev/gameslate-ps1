@@ -42,7 +42,8 @@ import {
     type XgItemNameTables,
 } from './walkmesh.js';
 
-const XG_SERIAL_RE = /^S[LC][UP][SM]-(?:00664|00669|00661|00662|02362|02363)\./i;
+/* only to say that a disc is Xenogears in another release: what is built comes from XG_US_BUILDS alone */
+const XG_SERIAL_RE = /^SLUS-(?:00664|00669)\./i;
 const CHAPTERS_ASSET_ID = 'chapters';
 const ICONS_ASSET_ID = 'icons';
 
@@ -58,8 +59,7 @@ function loadXgDiscs(files: readonly InputFile[]): LoadedXgDisc[] {
     for (const file of files) {
         if (isCoreInput(file.name)) continue;
         const disc = openPsxDisc(file);
-        if (!disc) continue;
-        if (!XG_US_BUILDS.has(disc.buildId) && !XG_SERIAL_RE.test(disc.buildId)) continue;
+        if (!disc || !XG_US_BUILDS.has(disc.buildId)) continue;
         const fsView = openXgDiscFs(disc);
         loaded.push({
             file,
