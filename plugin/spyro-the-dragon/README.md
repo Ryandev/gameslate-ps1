@@ -97,7 +97,7 @@ A level holds Next only until the balloonist's price is met. Short of it with th
 Side Quests has one quest for each level: everything in it, or all four kinds of a flight, with the way to its portal. Beside them is what is left where he stands, and what the balloonist still wants.
 
 Reference has how it all began, the story so far, who is who, How to Play, what the screen shows, and one list of
-the enemies and bosses by picture, with how to beat each, to be picked by level (it opens on his own), by what beats them, and by who is a boss. It is built with the maps. An enemy is in that list once he has been in a level it is in; the game keeps no note of who was met, so none is ticked. Which hit works on whom, how many
+the enemies and bosses by picture, with where each is and how to beat it. It opens on the world he is in, and can be picked by world and by who is a boss. It is built with the maps. An enemy is in that list once he has been in a level it is in; the game keeps no note of who was met, so none is ticked. Which hit works on whom, how many
 a boss takes and where he takes them are from the game's code; what they look like, and the ways through the levels, are in our own words from open-spyro, the disc's
 own list of what stands where, and darkspyro.net's walkthrough, read for facts.
 

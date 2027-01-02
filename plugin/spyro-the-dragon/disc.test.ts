@@ -276,10 +276,11 @@ suite('Spyro the Dragon: the disc', () => {
         const other = (a: Uint8Array, b: Uint8Array): number => a.filter((_, i) => i % 4 === 0 && [0, 1, 2, 3].some(n => Math.abs((a[i + n] ?? 0) - (b[i + n] ?? 0)) > 8)).length;
         const alike = [...pictures].flatMap(([id, dots]) => [...pictures].filter(([next, its]) => next > id && its.length === dots.length && other(dots, its) < size(dots) / 10).map(([next]) => [id, next]));
         expect(alike.sort()).toEqual([['big_gnorc_in_a_dress', 'big_gnorc_in_red'], ['big_gnorc_on_his_hands', 'big_gnorc_who_kicks']]);
-        /* every level that can be picked has somebody in it, and every other has nobody */
-        const offered = spyro1Pack.catalogue.actorNotes?.reference?.filters?.[0]?.choices.map(({ id }) => id);
-        const peopled = new Set(Object.values(spyro1FoeFacts(held)).flatMap(({ filters }) => filters?.level ?? []));
-        expect(offered).toEqual(SPYRO1_PLACES.map(({ id }) => id).filter(id => peopled.has(id)));
+        /* every world that can be picked has somebody in it, and every card says where he is */
+        const facts = Object.values(spyro1FoeFacts(held));
+        for (const { id: by, choices } of spyro1Pack.catalogue.actorNotes?.reference?.filters ?? [])
+            expect(choices.filter(({ id }) => !facts.some(({ filters }) => filters?.[by]?.includes(id)))).toEqual([]);
+        expect(facts.filter(({ where }) => where?.length !== 1)).toEqual([]);
     });
 
     it('SPYRO1-37: no pin but a boss’s own has the picture of an enemy, and his has his', { timeout: 120_000 }, () => {

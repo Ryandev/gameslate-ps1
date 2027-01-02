@@ -4,7 +4,7 @@ import { openSpyroSlot } from '../spyro/level-file.js';
 import { buildSpyro1Level, spyro1ExtractorFor, spyro1Parts } from './assets.js';
 import { spyro1FigureParts } from './figures.js';
 import { spyro1FoeFacts } from './foe-notes.js';
-import { heldIn } from './foes.fixtures.js';
+import { heldIn, MADE_HELD } from './foes.fixtures.js';
 import { SPYRO1_FOES } from './notes/foes.js';
 import { SPYRO1_BOSS_KINDS, SPYRO1_PLACES } from './places.js';
 
@@ -52,7 +52,7 @@ describe('Spyro the Dragon: building the maps', () => {
         const worlds = [0, 1, 2, 3, 4, 5].map(world => spyro1FigureParts(world, held, open));
         expect(opened).toEqual(['stone_hill', 'toasty', 'cliff_town', 'doctor_shemp', 'blowhard', 'metalhead', 'jacques', 'gnasty_gnorc']);
         const ids = worlds.flat().map(({ id }) => id);
-        expect([...ids].sort()).toEqual(Object.values(spyro1FoeFacts(held)).map(({ picture }) => picture).sort());
+        expect([...ids].sort()).toEqual(Object.values(spyro1FoeFacts(MADE_HELD)).map(({ picture }) => picture).sort());
         expect(worlds[0]?.at(-1)).toMatchObject({ kind: 'image', id: 'boss_toasty', purpose: 'actor', encoding: { format: 'webp', lossless: true }, width: 128, height: 128 });
         expect(() => spyro1FigureParts(0, held, openWith(121).open)).toThrow('no shape of kind 121');
         expect(() => spyro1FigureParts(0, heldIn([]), open)).toThrow('is in any level');

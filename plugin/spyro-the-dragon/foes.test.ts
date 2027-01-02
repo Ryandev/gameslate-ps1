@@ -1,4 +1,4 @@
-import { actorFilterEntryProblems, actorNamed, ActorNotesFileSchema, actorLabelToSlug, findPinPicture, STATE_LIMITS } from '@mabelguide/sdk';
+import { actorFilterEntryProblems, actorNamed, ActorNotesFileSchema, actorLabelToSlug, choicePlaces, evaluate, findPinPicture, STATE_LIMITS } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { caveatAbout, caveatsIn, readReadme } from '../readme-sections.js';
 import { SPYRO1_DOING, SPYRO1_RAM, SPYRO1_THING_RECORD } from './addresses.js';
@@ -119,8 +119,8 @@ describe('Spyro the Dragon: the enemies', () => {
             ['unmet', 'unmet', 'unmet'], ['met', 'unmet', 'unmet'], ['met', 'unmet', 'unmet'], ['unmet', 'met', 'unmet'],
         ]);
         expect(Object.values(facts).filter(card => actorNamed(card, title) === 'met')).toEqual([]);
-        /* nothing in the game tells who was met, so nobody is ticked; nor does a card name a level, which may be one still to come */
-        expect(Object.values(facts).filter(card => card.seenWhen !== undefined || card.where !== undefined)).toEqual([]);
+        /* nothing in the game tells who was met, so nobody is ticked */
+        expect(Object.values(facts).filter(card => card.seenWhen !== undefined)).toEqual([]);
     });
 
     it('SPYRO1-36: the list has every one of them, and the bosses can be picked', () => {
@@ -130,19 +130,36 @@ describe('Spyro the Dragon: the enemies', () => {
         expect(Object.entries(facts).filter(([, { filters }]) => filters?.kind?.includes('boss')).map(([key]) => key)).toEqual([...SPYRO1_BOSS_KINDS.keys()].map(id => `boss_${id}`));
     });
 
-    it('SPYRO1-28: they can be picked by level, which opens on his own, and by what beats them', () => {
-        const [level, , hit] = spyro1Pack.catalogue.actorNotes?.reference?.filters ?? [];
-        expect([level?.startsOnHere, level?.choices.filter(({ id, locationId, label }) => id !== locationId || label !== spyro1Place(id)?.name)]).toEqual([true, []]);
-        /* a level he hasn't been to isn't offered by name */
-        expect(level?.choices.filter(({ id, revealWhen }) => JSON.stringify(revealWhen) !== JSON.stringify({ flag: `visited_${id}` }))).toEqual([]);
-        expect(hit?.choices.map(({ id }) => id)).toEqual(['flame', 'charge', 'either', 'other']);
-        const facts = spyro1FoeFacts(heldIn([['stone_hill', [113]], ['toasty', [349, 314]], ['tree_tops', [101]]]));
-        expect(['shepherd', 'boss_toasty', 'big_gnorc_on_his_hands', 'metal_spider'].map(key => facts[key]?.filters)).toEqual([
-            { level: ['stone_hill', 'toasty'], hit: ['either'] }, { level: ['toasty'], hit: ['flame'], kind: ['boss'] }, { level: ['tree_tops'], hit: ['flame'] }, { level: [], hit: ['other'] },
+    it('SPYRO1-28: they can be picked by world and by who is a boss, and the list opens on his own world', () => {
+        const filters = spyro1Pack.catalogue.actorNotes?.reference?.filters ?? [];
+        const state = stateOf(seedSpyro1Console());
+        if (!state) throw new Error('no state');
+        const offeredAt = (locationId: string, flag: (id: string) => boolean) => {
+            const at = { ...state, locationId, flags: Object.fromEntries(SPYRO1_PLACES.map(({ id }) => [`visited_${id}`, flag(id)])) };
+            const offered = filters.map(({ choices }) => choices.filter(({ revealWhen }) => revealWhen === undefined || evaluate(revealWhen, at) === 'met'));
+            const opensOn = filters.flatMap(({ startsOnHere }, i) => (startsOnHere ? (offered[i] ?? []).filter(choice => choicePlaces(choice).includes(locationId)) : []))[0];
+            return { labels: offered.flat().map(({ label }) => label), opensOn: opensOn?.label };
+        };
+        const worlds = ['Artisans', 'Peace Keepers', 'Magic Crafters', 'Beast Makers', 'Dream Weavers', 'Gnorc Gnexus'];
+        for (const { id, world } of SPYRO1_PLACES) expect(offeredAt(id, () => true), id).toEqual({ labels: [...worlds, 'Bosses'], opensOn: world });
+        /* at the Everything level the app offers them all, whatever their condition */
+        expect(filters.flatMap(({ choices }) => choices.map(({ label }) => label))).toEqual([...worlds, 'Bosses']);
+        /* a world he hasn't been to isn't offered by name */
+        expect(offeredAt('stone_hill', id => ['artisans', 'stone_hill'].includes(id)).labels).toEqual(['Artisans', 'Bosses']);
+    });
+
+    it('SPYRO1-28: one is in the world of its levels', () => {
+        const facts = spyro1FoeFacts(heldIn([['artisans', [113]], ['stone_hill', [113]], ['toasty', [349, 314]], ['tree_tops', [101]]]));
+        expect(['shepherd', 'boss_toasty', 'big_gnorc_on_his_hands'].map(key => facts[key]?.filters)).toEqual([
+            { world: ['artisans'] }, { world: ['artisans'], kind: ['boss'] }, { world: ['beast_makers'] },
         ]);
-        /* what a card is filed under is what its words say */
-        const says = { flame: /[Ff]lame/, charge: /[Cc]harge/, either: /[Ff]lame.* charge/, other: /./ };
-        expect([...SPYRO1_FOES.values()].filter(({ hit: by, tip }) => !says[by].test(tip)).map(({ name }) => name)).toEqual([]);
+    });
+
+    it('SPYRO1-36: a card says where one is, and of several levels names only those he must have been to', () => {
+        const whereIn = (levels: readonly string[]) => spyro1FoeFacts(heldIn(levels.map(level => [level, [113]] as const))).shepherd?.where;
+        expect([['stone_hill'], ['artisans', 'stone_hill'], ['stone_hill', 'dark_hollow'], []].map(whereIn)).toEqual([['Stone Hill'], ['Artisans, and more of its levels'], ['More than one level of Artisans'], undefined]);
+        expect(() => whereIn(['stone_hill', 'tree_tops'])).toThrow('two worlds');
+        expect(spyro1FoeFacts(MADE_HELD).boss_toasty?.where).toEqual(['Toasty']);
     });
 
     it('SPYRO1-37: the mark of an enemy on the Map is its own picture, and a portal never shows who waits behind it', () => {

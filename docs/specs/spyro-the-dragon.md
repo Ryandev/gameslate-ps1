@@ -74,7 +74,8 @@ Round three (asked by the lead, 2026-12-31): towards four stars.
 - **SPYRO1-26** Reference has how it all began, the story so far and who is who. A world's part of the story and a boss come once he has been there; only the one
   who started it all, whom the opening names, is there from the first.
 - **SPYRO1-27** Reference says what each count on the screen is, of this level or of the whole game as the game draws it, and what Sparx's colours mean.
-- **SPYRO1-28** The enemies can be picked by level, which opens on his own, and by what beats them. A level is a choice once he has been in it.
+- **SPYRO1-28** The enemies can be picked by world, once he has been there, and by who is a boss: eight choices at the
+  most, All among them. The list opens on the world he is in.
 - **SPYRO1-29** Each boss has a pin with his name in his own level, and its card says how he is beaten. Before that level is entered he is named nowhere.
 - **SPYRO1-30** Every kind of enemy that carries treasure has a name, in our own words since the game gives none, and its card on the Map says how to beat it. Two kinds that only run from him with it have none. The pin of what it carries is named for the treasure, not for the enemy.
 - **SPYRO1-31** The enemies are on the Map where they are now and face the way they do, from the game's own list of what is about. One that is beaten or gone isn't, nor one the game doesn't draw yet.
@@ -89,8 +90,9 @@ Round three (asked by the lead, 2026-12-31): towards four stars.
 
 Round four (asked by the lead for the maintainer, 2027-01-02): the enemies' own pictures.
 
-- **SPYRO1-36** Reference has a list of the enemies and bosses, each with its picture and how it is beaten, to be picked by level, by what beats them and by who is a boss. One is named, and its picture
-  shown, once he has been in a level it is in. The game keeps no note of who was met, so nobody is ticked, and no card names a level, which may be one still to come.
+- **SPYRO1-36** Reference has a list of the enemies and bosses, each with its picture, where it is and how it is beaten. One is named, and its picture
+  shown, once he has been in a level it is in. The game keeps no note of who was met, so nobody is ticked. A card names the level of one that is in no other; of one in several it
+  names their world, and says there is more than one, for some may be still to come.
 - **SPYRO1-37** An enemy's mark on the Map is its own picture, and so is a boss's, on his pin and as he moves. A portal that bears a boss's name has neither his picture nor his card.
 - **SPYRO1-38** The pictures are drawn on the player's PC from the shapes on the disc, each from the first level the enemy is in, standing as the level starts it. One that starts asleep, lying
   or out of sight is drawn in another of its own moves. Kinds of one name share one picture.
