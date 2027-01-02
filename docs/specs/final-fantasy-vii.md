@@ -147,4 +147,5 @@ The enemies' own pictures (asked by the lead for the maintainer, 2027-01-02):
   with several shapes has that of its first fight on the disc. One whose shape has nothing to draw has its plain mark and no picture. A picture shows nobody sooner than the name does.
 - **FF7-49** The pin of a great fight has the picture of who is fought, and of a fight with several, of one of them. A pin that says only "Boss" has none, at any spoiler level. Nobody of the same
   name who may be there to talk to has it.
-- **FF7-50** Above the list of enemies are seven choices at the most: all, bosses, and five parts of the world, each offered once one of its places is come to. Which place it is stays on the card.
+- **FF7-50** Above the list of enemies are seven choices at the most: all, bosses, and five parts of the world, each offered once one of its places is come to. Which place it is stays on the card. No choice has
+  a place's name on it before that place may be named, for the app shows its words as they are.

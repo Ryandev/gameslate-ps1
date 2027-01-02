@@ -6,6 +6,7 @@ import { FF7_ENEMY_NAMES, ff7EnemyKey } from './enemy-names.js';
 import { FF7_ENEMY_FILTERS, FF7_ENEMY_PLACES, ff7EnemyMet } from './enemy-places.js';
 import { ff7EnemyTip } from './enemy-tips.js';
 import { stateAt } from './guide.fixtures.js';
+import { FF7_ITEM_PLACES } from './item-places.js';
 import { FF7_MARKS_SET } from './places.js';
 
 /** Made-up kinds are met in no place of the game's. */
@@ -70,7 +71,7 @@ describe('Final Fantasy VII: the cards of its enemies', () => {
 
     it('FF7-50: has few choices above it, each offered once a place in it is come to, and every kind is in one', () => {
         const [kinds, areas] = FF7_ENEMY_FILTERS;
-        expect([kinds, areas].flatMap(filter => filter?.choices.map(({ label }) => label))).toEqual(['Bosses', 'Midgar', 'Kalm to Junon', 'Costa del Sol to Rocket Town', 'The islands and the sea', 'The north']);
+        expect([kinds, areas].flatMap(filter => filter?.choices.map(({ label }) => label))).toEqual(['Bosses', 'Midgar', 'The east', 'The west', 'The islands and the sea', 'The north']);
         const offeredAt = (story: number) => areas?.choices.filter(({ revealWhen }) => revealWhen !== undefined && evaluate(revealWhen, stateAt(story), {}) === 'met').map(({ id }) => id);
         expect([1, 334, 335, 422, 566, 652].map(offeredAt)).toEqual([['midgar'], ['midgar'], ['midgar', 'east'], ['midgar', 'east', 'west'], ['midgar', 'east', 'west', 'islands'], ['midgar', 'east', 'west', 'islands', 'north']]);
         const nowhere = FF7_ENEMY_PLACES.flatMap(({ foes, bosses }) => [...Object.values(foes).flat(), ...Object.keys(bosses)]).filter(named => {
@@ -80,6 +81,17 @@ describe('Final Fantasy VII: the cards of its enemies', () => {
         expect(nowhere).toEqual([]);
         /* met in two parts of the world, and in two places of one */
         expect([ff7EnemyMet('Malboro', 44)?.filters.area, ff7EnemyMet('MP', 2)?.filters.area]).toEqual([['north'], ['midgar']]);
+    });
+
+    it('FF7-50: has no place’s name on a choice before that place may be named', () => {
+        /* The app shows a choice's label as it is. Midgar is where the game opens: the place of that name here is its return. */
+        const places = FF7_ITEM_PLACES.filter(({ name }) => name !== 'Midgar');
+        const areas = FF7_ENEMY_FILTERS.flatMap(({ choices }) => choices);
+        expect(places.map(({ name }) => name)).toEqual(expect.arrayContaining(['Kalm', 'Junon', 'Costa del Sol', 'Rocket Town']));
+        const tooSoon = areas.flatMap(({ label, revealWhen }) =>
+            places.filter(({ name, from }) => label.includes(name) && (revealWhen === undefined || evaluate(revealWhen, stateAt(from - 1), {}) === 'met')).map(({ name }) => `${label}: ${name}`),
+        );
+        expect(tooSoon).toEqual([]);
     });
 
     it('FF7-42: ticks nobody the save keeps no win of, and says of no great one that it is to come', () => {

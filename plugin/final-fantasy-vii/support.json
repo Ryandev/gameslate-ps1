@@ -136,6 +136,25 @@
       "note": "317 of 318 enemies. The one named Eye has no shape on the disc to draw.",
       "seen": "A test on the game’s disc: “317 of the 318 cards have a picture with something in it, and the Eye has no shape to draw”."
     },
+    "map.bossPictures": {
+      "state": "partial",
+      "note": "Seven pins say only “Boss” and have no picture. In the fight itself each boss has its own.",
+      "seen": "A test on the game’s disc: “317 of the 318 cards have a picture with something in it, and the Eye has no shape to draw”.",
+      "count": {
+        "have": 24,
+        "of": 31,
+        "from": "The great fights in the scripts on the disc, and Midgar Zolom",
+        "missing": [
+          "The boss on the cargo ship",
+          "The boss in Corel Prison",
+          "The last boss of Disc 1",
+          "The boss of the Whirlwind Maze",
+          "The boss at the great cannon",
+          "The last fight but one",
+          "The last fight"
+        ]
+      }
+    },
     "map.enemyHealthBars": {
       "state": "yes",
       "seen": "A test: “draws each enemy by the player with its name and bar, until it is beaten or the fight is over”."
@@ -290,6 +309,19 @@
       "state": "yes",
       "note": "317 of 318 enemies. The one named Eye has no shape on the disc to draw.",
       "seen": "A test on the game’s disc: “317 of the 318 cards have a picture with something in it, and the Eye has no shape to draw”."
+    },
+    "ref.bossPictures": {
+      "state": "yes",
+      "note": "The one named Eye has no shape on the disc to draw.",
+      "seen": "A test on the game’s disc: “317 of the 318 cards have a picture with something in it, and the Eye has no shape to draw”.",
+      "count": {
+        "have": 63,
+        "of": 64,
+        "from": "The bosses in the fights on the disc, each part with a name counted",
+        "missing": [
+          "Eye"
+        ]
+      }
     },
     "ref.enemyWeaknesses": {
       "state": "yes",

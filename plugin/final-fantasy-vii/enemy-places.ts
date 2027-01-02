@@ -232,8 +232,8 @@ const NAMED_IN: Readonly<Record<string, number>> = { 'Jenova·SYNTHESIS': 768 };
 /** The choices above the list take several parts of the world together, so that there are few: a card still says which part. */
 const REGIONS: readonly { readonly id: string; readonly label: string; readonly places: readonly string[] }[] = [
     { id: 'midgar', label: 'Midgar', places: ['reactors', 'slums', 'shinra', 'midgar_again'] },
-    { id: 'east', label: 'Kalm to Junon', places: ['midgar_plain', 'grasslands', 'junon', 'junon_again', 'reactor_deep'] },
-    { id: 'west', label: 'Costa del Sol to Rocket Town', places: ['corel', 'gold_saucer', 'gongaga', 'cosmo', 'nibel', 'coal_train', 'rocket'] },
+    { id: 'east', label: 'The east', places: ['midgar_plain', 'grasslands', 'junon', 'junon_again', 'reactor_deep'] },
+    { id: 'west', label: 'The west', places: ['corel', 'gold_saucer', 'gongaga', 'cosmo', 'nibel', 'coal_train', 'rocket'] },
     { id: 'islands', label: 'The islands and the sea', places: ['wutai', 'temple', 'islands', 'seabed'] },
     { id: 'north', label: 'The north', places: ['forest', 'north', 'crater_rim', 'northern_cave'] },
 ];

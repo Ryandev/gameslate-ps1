@@ -106,6 +106,15 @@
       "state": "yes",
       "seen": "Counted on the disc by a test: all 65 kinds and the 6 bosses have a picture. The game has one figure for two or three of them five times, so 65 kinds are 59 figures. Every one looked at."
     },
+    "map.bossPictures": {
+      "state": "yes",
+      "seen": "Counted on the disc by a test: all six have their own picture. Every one looked at.",
+      "count": {
+        "have": 6,
+        "of": 6,
+        "from": "One boss in each of the six worlds"
+      }
+    },
     "map.enemyHealthBars": {
       "state": "no"
     },
@@ -245,6 +254,15 @@
     "ref.enemyPictures": {
       "state": "yes",
       "seen": "Counted on the disc by a test: all 65 kinds and the 6 bosses have a picture. The game has one figure for two or three of them five times, so 65 kinds are 59 figures. Every one looked at."
+    },
+    "ref.bossPictures": {
+      "state": "yes",
+      "seen": "Counted on the disc by a test: all six have their own picture. Every one looked at.",
+      "count": {
+        "have": 6,
+        "of": 6,
+        "from": "One boss in each of the six worlds"
+      }
     },
     "ref.enemyWeaknesses": {
       "state": "yes",
