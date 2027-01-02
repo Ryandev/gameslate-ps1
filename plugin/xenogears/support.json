@@ -1,0 +1,335 @@
+{
+  "gameId": "xenogears",
+  "title": "Xenogears",
+  "builds": [
+    {
+      "id": "SLUS-00664.25adc86e",
+      "label": "US Disc 1 (SLUS_006.64)",
+      "verification": "attract_only"
+    },
+    {
+      "id": "SLUS-00669.f566b6af",
+      "label": "US Disc 2 (SLUS_006.69)",
+      "verification": "attract_only"
+    }
+  ],
+  "map": {
+    "status": "done",
+    "assetSource": "local_rom",
+    "geometry": "vector_surfaces",
+    "layers": "per_room",
+    "actors": {
+      "enemies": "none",
+      "npcs": "dots",
+      "rivalsOrPlayers": "none"
+    }
+  },
+  "vitals": [
+    "hp",
+    "ep",
+    "level",
+    "expToNext",
+    "atk",
+    "def",
+    "agi",
+    "eth",
+    "ethDef",
+    "gearHp",
+    "gearFuel",
+    "gold",
+    "disc",
+    "chapter",
+    "storyProgress",
+    "heroesRecruited",
+    "gearsUnlocked",
+    "keyItemsHeld",
+    "rareEquipHeld",
+    "deathblowsLearned",
+    "playtimeMs"
+  ],
+  "icons": "rom",
+  "reference": [
+    "deathblow_system",
+    "gear_tuning",
+    "anima_omnigears",
+    "missables_checklist",
+    "backstory",
+    "story_so_far",
+    "people",
+    "how_to_play"
+  ],
+  "links": [],
+  "features": {
+    "map.follow": {
+      "state": "yes",
+      "seen": "The app’s own, the same in every game: this game has no test of it."
+    },
+    "map.notes": {
+      "state": "yes",
+      "seen": "The app’s own, the same in every game: this game has no test of it."
+    },
+    "map.render": {
+      "state": "yes",
+      "note": "Four in five. The README says which have only the outline, and why.",
+      "seen": "Counted in the built maps: 584 of the 730 drawings have a picture."
+    },
+    "map.outline": {
+      "state": "yes",
+      "seen": "Counted in the built maps: 724 of the 730 drawings."
+    },
+    "map.hybrid": {
+      "state": "yes",
+      "note": "Wherever there is a picture: four in five.",
+      "seen": "In the app, Lahan, on a moment of a real game: the lines lie over the picture, one round each step in the ground."
+    },
+    "map.tilt3d": {
+      "state": "no"
+    },
+    "map.rotate": {
+      "state": "yes",
+      "seen": "In the app: its options have the switch for turning, and the ground is drawn from straight above."
+    },
+    "map.heightShading": {
+      "state": "yes",
+      "seen": "A test: “a field hands over its floors y up, a line round the ledge, and pins as high”."
+    },
+    "map.floors": {
+      "state": "yes",
+      "seen": "In the app, Lahan, on a moment of a real game: the Map is on the player’s room, and a tap on “Area 1” in the row of rooms changes to it."
+    },
+    "map.floorNames": {
+      "state": "no",
+      "note": "Most are a number, such as “Area 3”: the disc has no names for its rooms. Shops and Memory Cubes say what they are."
+    },
+    "map.floorsBelow": {
+      "state": "no",
+      "note": "Each room is a drawing of its own. Where floors lie one over the other, the highest is drawn."
+    },
+    "map.wholeMap": {
+      "state": "no",
+      "note": "Every room has a drawing of its own. Only the World Map is one whole."
+    },
+    "map.everyArea": {
+      "state": "yes",
+      "seen": "A test: “partitions all 730 Field IDs (0..729) with zero overlaps and 490 reserved for Title”."
+    },
+    "map.playerPosition": {
+      "state": "yes",
+      "seen": "A test: “decodes 3D Field entities, pilot & Gear stats, Omnigear inheritance, Key Items, rare parts, and Contract 5 views”."
+    },
+    "map.playerHeading": {
+      "state": "yes",
+      "seen": "A test: “converts Field and World Map 4096-step rotations into North-up clockwise degrees”."
+    },
+    "map.fogOfWar": {
+      "state": "no"
+    },
+    "map.secretAreasHidden": {
+      "state": "no",
+      "note": "Every room can be picked from the start. Only some places of the World Map wait for the story."
+    },
+    "map.enemies": {
+      "state": "na"
+    },
+    "map.enemyPictures": {
+      "state": "na"
+    },
+    "map.enemyHealthBars": {
+      "state": "no"
+    },
+    "map.enemyTips": {
+      "state": "no"
+    },
+    "map.bosses": {
+      "state": "no"
+    },
+    "map.bossTips": {
+      "state": "no"
+    },
+    "map.people": {
+      "state": "partial",
+      "note": "By name where the game gives one over what they say. Most have none, and read “Someone to talk to”.",
+      "seen": "A test: “an NPC goes by the name over what they say, by what they do, or not at all, never by a number”."
+    },
+    "map.rivals": {
+      "state": "no",
+      "note": "The Battling arena isn’t read, so the other Gear isn’t shown."
+    },
+    "map.items": {
+      "state": "yes",
+      "seen": "Counted in the built maps: 425 chests and gifts, each where it is."
+    },
+    "map.exits": {
+      "state": "partial",
+      "note": "Three in ten say where they lead. The others say only “Doorway”, for the disc names no room.",
+      "seen": "A test: “a room goes by what the disc says it is, and no door or room by the number the game has for it”."
+    },
+    "map.stairLinks": {
+      "state": "no",
+      "note": "A door to another room of the same place opens its card. The room is picked from the row above the Map."
+    },
+    "map.pointsOfInterest": {
+      "state": "yes",
+      "seen": "Counted in the built maps: 78 Memory Cubes, and the doors of the shops and Gear shops say so."
+    },
+    "map.clearsFound": {
+      "state": "yes",
+      "note": "Nine in ten. The game keeps no mark of the rest.",
+      "seen": "A test: “each chest's bit in the save ticks its own pin, whatever the field's own copy holds”."
+    },
+    "map.nextMarked": {
+      "state": "partial",
+      "note": "For 21 of the 44 steps, at the way in on the World Map.",
+      "seen": "Counted in the built maps: 21 of the 44 steps have a mark there."
+    },
+    "map.routes": {
+      "state": "partial",
+      "note": "The app’s own straight line to the pin, not a way they can walk",
+      "seen": "In the app, Lahan, on a moment of a real game: a gift’s mark tapped and Mark route pressed, and the line goes from the player’s mark to it."
+    },
+    "items.carried": {
+      "state": "partial",
+      "note": "Heroes, Gears, 28 key items and 16 rare parts. What the shops sell isn’t listed.",
+      "seen": "A test: “decodes 3D Field entities, pilot & Gear stats, Omnigear inheritance, Key Items, rare parts, and Contract 5 views”."
+    },
+    "items.equipment": {
+      "state": "no",
+      "note": "Nothing says who wears what, nor which parts a Gear has."
+    },
+    "items.counts": {
+      "state": "yes",
+      "seen": "A test: “decodes 3D Field entities, pilot & Gear stats, Omnigear inheritance, Key Items, rare parts, and Contract 5 views”."
+    },
+    "items.vitals": {
+      "state": "partial",
+      "note": "HP and EP of who leads, and their Gear’s HP and fuel. The other two aren’t shown, and a fight isn’t followed.",
+      "seen": "A test: “decodes 3D Field entities, pilot & Gear stats, Omnigear inheritance, Key Items, rare parts, and Contract 5 views”."
+    },
+    "items.level": {
+      "state": "yes",
+      "note": "Of who leads.",
+      "seen": "In the app, Lahan, on a moment of a real game: Items says Level 1, and 16 to the next."
+    },
+    "items.gamePictures": {
+      "state": "partial",
+      "note": "The nine heroes and the 15 Gears. Key items and parts have no picture.",
+      "seen": "A test: “no Gear shows its pilot's portrait: each has a picture of its own”."
+    },
+    "items.details": {
+      "state": "yes",
+      "seen": "Counted in the pack: all 68 heroes, Gears, key items and parts have a page that says what they do."
+    },
+    "items.whereToFind": {
+      "state": "yes",
+      "seen": "A test: “exactly the rows no source places have no Where, in their rows and details alike”."
+    },
+    "items.showOnMap": {
+      "state": "no",
+      "note": "The card says where in words. Nothing on it opens the Map."
+    },
+    "missions.main": {
+      "state": "partial",
+      "note": "The game’s 68 chapters stand in for a list of missions: the walkthrough ticks them as you go.",
+      "seen": "A test: “names the chapter’s own place at every scenario value of the story”."
+    },
+    "missions.walkthrough": {
+      "state": "yes",
+      "seen": "A test: “names the chapter’s own place at every scenario value of the story”."
+    },
+    "missions.side": {
+      "state": "partial",
+      "note": "Four, each ticked by the game’s own mark. How many the game has wasn’t counted.",
+      "seen": "A test: “no side quest ticks by what the bag holds”."
+    },
+    "missions.optionalBosses": {
+      "state": "no"
+    },
+    "missions.requirements": {
+      "state": "no",
+      "note": "A step says it in its text, with no sign of whether you have it."
+    },
+    "missions.collectibles": {
+      "state": "yes",
+      "note": "Five lists: heroes, Gears, key items, rare parts and Deathblows.",
+      "seen": "A test: “Deathblows Learned opens every Deathblow, from the file the extractor writes”."
+    },
+    "missions.showOnMap": {
+      "state": "partial",
+      "note": "For 21 of the 44 steps, while each is the next one. The side quests say their place in words.",
+      "seen": "Counted in the pack: 21 steps name their mark on the World Map."
+    },
+    "missions.timeline": {
+      "state": "na"
+    },
+    "ref.controls": {
+      "state": "yes",
+      "note": "On foot. Two of a fight’s buttons are left out: the README says why.",
+      "seen": "A test: “gives exactly these buttons”."
+    },
+    "ref.controllerPicture": {
+      "state": "yes",
+      "seen": "In the app: How to Play draws the PlayStation’s pad with the buttons named on it."
+    },
+    "ref.onScreen": {
+      "state": "no"
+    },
+    "ref.howToPlay": {
+      "state": "yes",
+      "seen": "A test: “shows all of How to Play and the Backstory from the start”."
+    },
+    "ref.moves": {
+      "state": "no",
+      "note": "All 76 Deathblows are listed by fighter and ticked as they are learned. What each does isn’t said."
+    },
+    "ref.moveButtons": {
+      "state": "no",
+      "note": "The list doesn’t say which blows make a Deathblow."
+    },
+    "ref.enemies": {
+      "state": "no"
+    },
+    "ref.enemyPictures": {
+      "state": "no"
+    },
+    "ref.enemyWeaknesses": {
+      "state": "no"
+    },
+    "ref.enemyFilters": {
+      "state": "no"
+    },
+    "ref.storySoFar": {
+      "state": "yes",
+      "seen": "A test: “tells the parts in the chapters’ order”."
+    },
+    "ref.backstory": {
+      "state": "yes",
+      "seen": "A test: “the Backstory says only these lines, all of them shown from the start”."
+    },
+    "ref.people": {
+      "state": "partial",
+      "note": "13 people. Those who come on Disc 2 have no page yet.",
+      "seen": "A test: “names the cast in the order the story meets them”."
+    },
+    "ref.fillsInAsYouPlay": {
+      "state": "yes",
+      "seen": "A test: “with the shipped evidence groups every part is open late in the game, and none at the start”."
+    },
+    "chat.knowsYourGame": {
+      "state": "yes",
+      "seen": "A test: “decodes 3D Field entities, pilot & Gear stats, Omnigear inheritance, Key Items, rare parts, and Contract 5 views”."
+    },
+    "chat.suggestions": {
+      "state": "yes",
+      "seen": "Counted in the pack: three questions of this game’s own."
+    },
+    "chat.hints": {
+      "state": "no"
+    }
+  },
+  "pictures": [],
+  "notInGameReasons": {
+    "map.enemies": "Nearly every enemy is met at random, and is not there to see before the fight",
+    "map.enemyPictures": "Nearly every enemy is met at random, and is not there to see before the fight",
+    "missions.timeline": "Nothing in the game happens at a set time"
+  }
+}

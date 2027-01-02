@@ -6,11 +6,11 @@
 |---|---|---|---|---|---|---|---|
 | [Chrono Trigger](README.md) | `SLUS-01363.12d8bb23` (attract) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | exits, items, objectives, POIs, auto-hide, wayfind, notes | items (partial)+game icons; missions (main+side+collectibles) | ref (8), chips, wayfind UI |
 
-**2.5 stars: 59%**
+**3 stars: 61%**
 
-Map 14 of 32, Items 4 of 9, Missions 3 of 8, Manual 9 of 13, Chat 2 of 3
+Map 14 of 30, Items 4 of 9, Missions 3 of 8, Manual 9 of 13, Chat 2 of 3
 
-Not in this game: Buttons for each move (Every move is picked from a menu)
+Not in this game: 3D tilt (Each place is drawn flat, seen from one side); Height shading (Each place is drawn flat, with its height painted in); Buttons for each move (Every move is picked from a menu)
 
 <!-- mabel:game-support:end -->
 

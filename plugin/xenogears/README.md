@@ -1,59 +1,18 @@
----
-gameId: xenogears
-title: Xenogears
-builds:
-  - id: SLUS-00664.25adc86e
-    label: US Disc 1 (SLUS_006.64)
-    verification: attract_only
-  - id: SLUS-00669.f566b6af
-    label: US Disc 2 (SLUS_006.69)
-    verification: attract_only
-map:
-  status: done
-  assetSource: local_rom
-  geometry: vector_surfaces
-  layers: per_room
-  controls:
-    panZoom: true
-    rotate2d: true
-    tilt3d: false
-  player:
-    position: true
-    heading: true
-    roomOrFloor: true
-  actors:
-    enemies: none
-    npcs: dots
-    rivalsOrPlayers: none
-  pins:
-    exits: true
-    collectiblesOrItems: true
-    objectives: false
-    pointsOfInterest: true
-    autoHideCollected: true
-    customNotes: true
-    wayfinding: true
-panels:
-  vitals: [hp, ep, level, expToNext, atk, def, agi, eth, ethDef, gearHp, gearFuel, gold, disc, chapter, storyProgress, heroesRecruited, gearsUnlocked, keyItemsHeld, rareEquipHeld, deathblowsLearned, playtimeMs]
-  inventory:
-    items: partial
-    equipment: true
-    counters: true
-    icons: rom
-  missions:
-    main: true
-    side: true
-    collectibles: true
-  reference: [deathblow_system, gear_tuning, anima_omnigears, missables_checklist, backstory, story_so_far, people, how_to_play]
-  timelines: false
-  ai:
-    stateFacts: true
-    chips: true
-    curatedHints: false
-    wayfindNudges: true
----
-
 # Xenogears
+
+<!-- mabel:game-support:start -->
+
+| Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
+|---|---|---|---|---|---|---|---|
+| [Xenogears](README.md) | `SLUS-00664.25adc86e` (attract), `SLUS-00669.f566b6af` (attract) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), NPCs (dots) | exits, items, objectives, POIs, auto-hide, wayfind, notes | items (partial)+game icons; missions (main+side+collectibles) | ref (8), chips, wayfind UI |
+
+**2.5 stars: 53%**
+
+Map 14 of 30, Items 4 of 9, Missions 2 of 7, Manual 6 of 14, Chat 2 of 3
+
+Not in this game: Enemies (Nearly every enemy is met at random, and is not there to see before the fight); Enemy pictures (Nearly every enemy is met at random, and is not there to see before the fight); Timeline or best results (Nothing in the game happens at a set time)
+
+<!-- mabel:game-support:end -->
 
 ## Builds & Asset Extraction
 
@@ -87,6 +46,24 @@ panels:
 - **Heroes, Gears, Key Items & Parts**: All **9 Playable Heroes** (`0x8006F364`), **15 Playable Gears & Omnigears** (`Weltall`, `Weltall-2`, `Vierge`, `Heimdal`, `Brigandier`, `Renmazuo`, `Stier`, `Giant Chu-Chu`, `Seibzehn`, `Crescens`, `El-Andvari`, `El-Fenrir`, `El-Renmazuo`, `El-Stier`, `Xenogears` gated by `partyFrameMask` `0x8006F366`), **28 Key Items** (`0x4C..0x6C`, less the five the game never gives, XG-24), and **16 Signature Accessories & Gear Parts** (`Speed Shoes`, `EtherDoubler`, `Jr. Dolls`, `Mermaid Ring`, `Combo Star`, `MomentoChain`, `Frame HP90`, `DeathBlower 1–3`, `GNRS50`, `X Charger`).
 - **Walkthrough, Missions & Reference**: 6-act `walkthrough` covering Disc 1 & Disc 2, all 68 Main Story chapters + 4 Side Quests, 5 Collectible checklists (heroes, Gears, key items, signature gear, and every Deathblow by fighter, built from the disc, XG-06; each row named for the thing alone, with its Where, Needs and Reward on their own lines, the same as its item details), and 4 Reference sections (*Deathblow Hidden Proficiency & AP Banking*, *Gear Fuel & EtherDoubler Scaling*, *Gear Upgrades & Hyper Mode*, *Permanent Missables*; what is late in the story waits until it's there, XG-28), styled in a Zohar amethyst-violet & dark Solaris cockpit `psxTheme`.
 - **The manual (Ref, XG-01 to XG-05)**: after the pack's own sections, Ref reads like the game's manual (`manual.ts`, text in `manual-text.ts`): Backstory (who you play, the war on Ignas, Lahan), shown from the start; The Story So Far, both discs in seventeen parts, each opening at the first chapter after everything it tells (the scenario value the Missions read, grouped into the disc's 68 chapters); Characters, Fei and Citan from the start, then each person once the chapter after their first scene is reached; How to Play, the PlayStation's buttons, fighting on foot and in Gears (AP, Deathblows and Combos, fuel, Attack Level, Charge and the Booster), Ether, Chi and Arcane, getting around and saving. Who Fei, Elly, Grahf and Wiseman were before, what Citan does for Solaris and what Id is are told only by the story's own Disc 2 parts (XG-05). The text is ours, from the US manual, BradyGames' guide, a Chinese guide and the English and Japanese Wikipedia, two agreeing for every fact.
+
+## What is missing, most useful first
+
+What would help a player most, in that order. Nothing here is begun.
+
+1. Names for the rooms, in place of “Area 3”, and doors that say where they lead.
+2. Every item carried: medicine, weapons, armour and Gear parts, with how many.
+3. HP and EP of all three in the party and of their Gears, followed through a fight.
+4. Who wears what, and what each Gear is fitted with.
+5. The blows that make each Deathblow, and what it does.
+6. The enemies by kind, with what hurts each, and how to beat each boss.
+7. A mark on the Map for the other 23 steps of the walkthrough, and for the side quests.
+8. The side quests left out, counted against a full list.
+9. What a step needs, and whether the player has it.
+10. The people of Disc 2, in Characters.
+11. Another room opened by a tap on its door.
+12. Each part of the game’s own screens explained, in the manual.
+13. Hints in steps, for Chat and a mark’s card.
 
 ## Limitations
 

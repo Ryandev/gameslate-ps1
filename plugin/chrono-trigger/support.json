@@ -76,7 +76,7 @@
       "note": "The outline is flat areas inside one frame, with no lines to lay over the picture."
     },
     "map.tilt3d": {
-      "state": "no"
+      "state": "na"
     },
     "map.rotate": {
       "state": "partial",
@@ -84,7 +84,7 @@
       "seen": "In the app, Truce Canyon: its options have the switch for turning. The picture is the game’s own, seen from one side."
     },
     "map.heightShading": {
-      "state": "no"
+      "state": "na"
     },
     "map.floors": {
       "state": "yes",
@@ -330,6 +330,8 @@
   },
   "pictures": [],
   "notInGameReasons": {
-    "ref.moveButtons": "Every move is picked from a menu"
+    "ref.moveButtons": "Every move is picked from a menu",
+    "map.tilt3d": "Each place is drawn flat, seen from one side",
+    "map.heightShading": "Each place is drawn flat, with its height painted in"
   }
 }
