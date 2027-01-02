@@ -79,9 +79,8 @@
       "state": "na"
     },
     "map.rotate": {
-      "state": "partial",
-      "note": "Two fingers turn it. The ground is painted from one side, as the game draws it.",
-      "seen": "In the app, Truce Canyon: its options have the switch for turning. The picture is the game’s own, seen from one side."
+      "state": "no",
+      "note": "Two fingers turn it, but the ground is painted from one side, as the game draws it."
     },
     "map.heightShading": {
       "state": "na"

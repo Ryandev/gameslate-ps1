@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import { parseSupportFile } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import plugin from './live.js';
-import { OLD_RECORDS } from './old-records.fixtures.js';
 
 /*
  * The app draws a straight line from the player to any pin of the place they are in, whatever the game. So where a
@@ -23,9 +22,9 @@ const games = plugin.packs
     });
 
 describe('the straight line to a pin', () => {
-    it('HONEST-06: reads every game but those whose record is the old block in their README', () => {
+    it('HONEST-06: reads every game of the plugin', () => {
         const unread = plugin.packs.map(pack => pack.id).filter(id => !games.some(game => game.id === id));
-        expect(unread.sort()).toEqual(OLD_RECORDS);
+        expect(unread).toEqual([]);
     });
 
     it('HONEST-06: no game that shows its player on the Map says it has no line', () => {

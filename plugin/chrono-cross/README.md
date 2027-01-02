@@ -1,59 +1,18 @@
----
-gameId: chrono-cross
-title: Chrono Cross
-builds:
-  - id: SLUS-01041.3d7086f2
-    label: US Disc 1 (SLUS_010.41)
-    verification: attract_only
-  - id: SLUS-01080.3d7086f2
-    label: US Disc 2 (SLUS_010.80)
-    verification: attract_only
-map:
-  status: partial
-  assetSource: local_rom
-  geometry: vector_surfaces
-  layers: per_room
-  controls:
-    panZoom: true
-    rotate2d: false
-    tilt3d: false
-  player:
-    position: true
-    heading: true
-    roomOrFloor: true
-  actors:
-    enemies: none
-    npcs: dots
-    rivalsOrPlayers: none
-  pins:
-    exits: true
-    collectiblesOrItems: true
-    objectives: false
-    pointsOfInterest: true
-    autoHideCollected: true
-    customNotes: true
-    wayfinding: false
-panels:
-  vitals: [hp, str, res, mag, mres, dex, agl, stars, gold, playtimeMs]
-  inventory:
-    items: partial
-    equipment: true
-    counters: true
-    icons: rom
-  missions:
-    main: true
-    side: true
-    collectibles: false
-  reference: [places, backstory, story_so_far, people, bosses, how_to_play]
-  timelines: false
-  ai:
-    stateFacts: true
-    chips: true
-    curatedHints: false
-    wayfindNudges: false
----
-
 # Chrono Cross
+
+<!-- mabel:game-support:start -->
+
+| Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
+|---|---|---|---|---|---|---|---|
+| [Chrono Cross](README.md) | `SLUS-01041.3d7086f2` (attract), `SLUS-01080.3d7086f2` (attract) | 2D surfaces · per-room | pan/zoom | player (heading+room), NPCs (dots) | exits, items, objectives, auto-hide, wayfind, notes | items (partial)+game icons; missions (main+side) | ref (6), chips, wayfind UI |
+
+**2 stars: 46%**
+
+Map 12 of 30, Items 2 of 9, Missions 2 of 7, Manual 6 of 13, Chat 2 of 3
+
+Not in this game: 3D tilt (Each place is one painting, seen from one side); Rivals and other players (Nobody races you); Timeline or best results (Nothing in the game happens at a set time); Buttons for each move (Every move is picked from a menu)
+
+<!-- mabel:game-support:end -->
 
 ## Builds & Asset Extraction
 
@@ -80,6 +39,25 @@ panels:
 - **Walkthrough (CC-24 to CC-28)**: every chapter has its steps, and Next says what to do now, where and how. A step ends on the story's own count, on a key item the story hands over, on a bit a script sets as the thing is done, on who has joined, or on reaching the place it sends the player to; the chapter's end ends whatever is left. Where the story branches (who helps Kid into Viper Manor, Kid turned down, the cure fetched or left, Karsh or Zoah), the words cover each way.
 - **Side quest (CC-29)**: making the Chrono Cross, from the end of chapter 25.
 - **Reference & AI**: El Nido locations directory, then Ref read like the game's manual (`manual.ts`, `manual-text.ts`): the Backstory, The Story So Far told only as far as the save's chapter (or all of it on a New Game+ save), the Characters once met, the Bosses once the save is past their fight, and How to Play (the PlayStation's buttons, the Element grid, Stamina and the Field Effect); status strip, live state facts, and contextual prompt chips.
+
+## What is missing, most useful first
+
+What would help a player most, in that order. Nothing here is begun.
+
+1. Where every doorway leads, and a tap on one to open the room behind it.
+2. Names for the rooms in place of “Area 1”.
+3. The side quests and who can join, with how and until when.
+4. Pages for the enemies, and what hurts each boss.
+5. The Elements each fighter carries, and what each does.
+6. What the whole party wears, in Items.
+7. Where to find each item, and what it’s for.
+8. A list of the chests and the people still to find.
+9. A mark on the Map for the other 19 steps.
+10. Shops and places to save, marked on the Map.
+11. Whether you hold what a step asks for.
+12. What the next Star Level takes.
+13. What Square does, and how to run, among the buttons.
+14. Each part of the game’s own screens explained, in the manual.
 
 ## Limitations
 

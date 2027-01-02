@@ -1,0 +1,317 @@
+{
+  "gameId": "chrono-cross",
+  "title": "Chrono Cross",
+  "builds": [
+    {
+      "id": "SLUS-01041.3d7086f2",
+      "label": "US Disc 1 (SLUS_010.41)",
+      "verification": "attract_only"
+    },
+    {
+      "id": "SLUS-01080.3d7086f2",
+      "label": "US Disc 2 (SLUS_010.80)",
+      "verification": "attract_only"
+    }
+  ],
+  "map": {
+    "status": "partial",
+    "assetSource": "local_rom",
+    "geometry": "vector_surfaces",
+    "layers": "per_room",
+    "actors": {
+      "enemies": "none",
+      "npcs": "dots",
+      "rivalsOrPlayers": "none"
+    }
+  },
+  "vitals": [
+    "hp",
+    "str",
+    "res",
+    "mag",
+    "mres",
+    "dex",
+    "agl",
+    "stars",
+    "gold",
+    "playtimeMs"
+  ],
+  "icons": "rom",
+  "reference": [
+    "places",
+    "backstory",
+    "story_so_far",
+    "people",
+    "bosses",
+    "how_to_play"
+  ],
+  "links": [],
+  "features": {
+    "map.follow": {
+      "state": "yes",
+      "seen": "The app’s own, the same in every game: this game has no test of it."
+    },
+    "map.notes": {
+      "state": "yes",
+      "seen": "The app’s own, the same in every game: this game has no test of it."
+    },
+    "map.render": {
+      "state": "yes",
+      "note": "446 of the 447 rooms. One has no painting on the discs.",
+      "seen": "A test on the game’s disc: “every room of both discs has its picture, painted where the player walks”."
+    },
+    "map.outline": {
+      "state": "yes",
+      "seen": "Counted in the built maps: all 447 rooms."
+    },
+    "map.hybrid": {
+      "state": "yes",
+      "seen": "In the app, Fort Dragonia in the prologue, on a moment of a real game: the lines lie over the painting and meet the edges of its floor."
+    },
+    "map.tilt3d": {
+      "state": "na"
+    },
+    "map.rotate": {
+      "state": "no",
+      "note": "Each room is painted from one side, as the game draws it."
+    },
+    "map.heightShading": {
+      "state": "yes",
+      "seen": "In the app, Fort Dragonia in the prologue, on a moment of a real game: in the outline, the higher ground is lighter. All 447 rooms have their heights."
+    },
+    "map.floors": {
+      "state": "yes",
+      "seen": "In the app, Fort Dragonia in the prologue, on a moment of a real game: the Map is on the player’s room, and the other rooms are above it to pick."
+    },
+    "map.floorNames": {
+      "state": "no",
+      "note": "Nearly all are called “Area 1”, “Area 2” and so on."
+    },
+    "map.floorsBelow": {
+      "state": "no",
+      "note": "Each room is a painting of its own, upstairs or downstairs, picked from the row above the Map."
+    },
+    "map.wholeMap": {
+      "state": "no",
+      "note": "Every room has a painting of its own."
+    },
+    "map.everyArea": {
+      "state": "yes",
+      "seen": "A test on the game’s disc: “every room of both discs has its picture, painted where the player walks”."
+    },
+    "map.playerPosition": {
+      "state": "yes",
+      "seen": "A test: “decodes active Field exploration, party vitals, stacked consumables, NPCs, and pack views”."
+    },
+    "map.playerHeading": {
+      "state": "yes",
+      "seen": "A test: “projects North (+Z) up and rotates the map arrow along live (+cos theta, -sin theta) motion”."
+    },
+    "map.fogOfWar": {
+      "state": "no"
+    },
+    "map.secretAreasHidden": {
+      "state": "no",
+      "note": "A few places have no name until you reach them, but their rooms are there to pick from the start."
+    },
+    "map.enemies": {
+      "state": "no",
+      "note": "Fights are on a stage of their own. The Map has no mark for who is in one."
+    },
+    "map.enemyPictures": {
+      "state": "no"
+    },
+    "map.enemyHealthBars": {
+      "state": "no",
+      "note": "The game itself hides how much health an enemy has."
+    },
+    "map.enemyTips": {
+      "state": "no"
+    },
+    "map.bosses": {
+      "state": "no",
+      "note": "Fights are on a stage of their own. The Map has no mark for who is in one."
+    },
+    "map.bossTips": {
+      "state": "no"
+    },
+    "map.people": {
+      "state": "partial",
+      "note": "The party’s others have their names. Everyone else who answers you reads “Resident”.",
+      "seen": "A test: “marks who answers the player, and never a statue, a curtain, a chest or a monster drawn beside them”."
+    },
+    "map.rivals": {
+      "state": "na"
+    },
+    "map.items": {
+      "state": "yes",
+      "seen": "Counted in the built maps: 423 chests, and 152 things and gifts, each where it is."
+    },
+    "map.exits": {
+      "state": "partial",
+      "note": "Each way out is marked, but only 170 of the 1,104 say where they lead. The rest say “Doorway”.",
+      "seen": "A test: “a door names another place only where a door there leads back, so no scene that carries the player off is named”."
+    },
+    "map.stairLinks": {
+      "state": "no",
+      "note": "The other room is picked from the row above the Map."
+    },
+    "map.pointsOfInterest": {
+      "state": "no",
+      "note": "Shops and the places to save have no mark."
+    },
+    "map.clearsFound": {
+      "state": "yes",
+      "seen": "A test: “each chest's bit in the save ticks its own pin, whatever the field's own copy holds”."
+    },
+    "map.nextMarked": {
+      "state": "partial",
+      "note": "The place to go is marked for 57 of the 76 steps.",
+      "seen": "A test: “a world's map marks the way in to the place Next names, and only in that world”."
+    },
+    "map.routes": {
+      "state": "partial",
+      "note": "The app’s own straight line to the pin, not a way they can walk",
+      "seen": "In the app, Fort Dragonia in the prologue, on a moment of a real game: a mark tapped and Mark route pressed, and the line goes from the player’s mark to it."
+    },
+    "items.carried": {
+      "state": "partial",
+      "note": "Key items, things to use up, the smith’s materials and who has joined. Elements for fights aren’t listed.",
+      "seen": "A test: “decodes active Field exploration, party vitals, stacked consumables, NPCs, and pack views”."
+    },
+    "items.equipment": {
+      "state": "no",
+      "note": "Chat is told what the party’s leader wears. Items doesn’t show it."
+    },
+    "items.counts": {
+      "state": "yes",
+      "seen": "A test: “counts the Consumable Elements on open grid slots, of members in the party only”."
+    },
+    "items.vitals": {
+      "state": "yes",
+      "seen": "A test: “decodes active Field exploration, party vitals, stacked consumables, NPCs, and pack views”."
+    },
+    "items.level": {
+      "state": "partial",
+      "note": "The Star Level, without what the next one takes.",
+      "seen": "In the app, Fort Dragonia in the prologue, on a moment of a real game: Items shows 20 for the Star Level."
+    },
+    "items.gamePictures": {
+      "state": "partial",
+      "note": "The key items and everyone who can join. Things to use up and materials have only a short name.",
+      "seen": "Counted in the pack: 101 of the 134 have a picture."
+    },
+    "items.details": {
+      "state": "no"
+    },
+    "items.whereToFind": {
+      "state": "no"
+    },
+    "items.showOnMap": {
+      "state": "no"
+    },
+    "missions.main": {
+      "state": "yes",
+      "seen": "A test: “the 27 chapters, in order and by the title Missions gives them”."
+    },
+    "missions.walkthrough": {
+      "state": "yes",
+      "note": "76 steps. The last fight’s stays open once it is won.",
+      "seen": "A test: “each step says a thing to do in a few words, then one to four short sentences”."
+    },
+    "missions.side": {
+      "state": "partial",
+      "note": "Only one is listed: making the Chrono Cross.",
+      "seen": "In the app, Fort Dragonia in the prologue, on a moment of a real game: Side Quests has it, with where to go and what to do."
+    },
+    "missions.optionalBosses": {
+      "state": "no"
+    },
+    "missions.requirements": {
+      "state": "no",
+      "note": "A step says it in its text, with no sign of whether you have it."
+    },
+    "missions.collectibles": {
+      "state": "no",
+      "note": "Chests and who has joined are counted. No list says which are left."
+    },
+    "missions.showOnMap": {
+      "state": "partial",
+      "note": "For 57 of the 76 steps.",
+      "seen": "Counted in the pack: those steps name a place that has a mark on the built maps."
+    },
+    "missions.timeline": {
+      "state": "na"
+    },
+    "ref.controls": {
+      "state": "partial",
+      "note": "What Square does and how to run aren’t there yet.",
+      "seen": "A test: “gives exactly the agreed rows, no more”."
+    },
+    "ref.controllerPicture": {
+      "state": "yes",
+      "seen": "Counted in the pack: all 10 rows of the buttons are on the drawing of the PlayStation’s pad."
+    },
+    "ref.onScreen": {
+      "state": "no"
+    },
+    "ref.howToPlay": {
+      "state": "yes",
+      "seen": "Counted in the pack: seven pages beside the buttons, such as the Element grid and Stamina."
+    },
+    "ref.moves": {
+      "state": "no"
+    },
+    "ref.moveButtons": {
+      "state": "na"
+    },
+    "ref.enemies": {
+      "state": "no",
+      "note": "The 17 bosses have a page. Ordinary enemies have none."
+    },
+    "ref.enemyPictures": {
+      "state": "no"
+    },
+    "ref.enemyWeaknesses": {
+      "state": "no",
+      "note": "A boss’s page says where and when you fight it, not what hurts it."
+    },
+    "ref.enemyFilters": {
+      "state": "no"
+    },
+    "ref.storySoFar": {
+      "state": "yes",
+      "seen": "A test: “at every step of a playthrough, nothing shown tells a turn the save hasn’t reached”."
+    },
+    "ref.backstory": {
+      "state": "yes",
+      "seen": "A test: “keeps the pack’s own places, then the manual’s sections in a manual’s order”."
+    },
+    "ref.people": {
+      "state": "yes",
+      "seen": "A test: “lists every person in the manual’s order: the four from the start, then as met”."
+    },
+    "ref.fillsInAsYouPlay": {
+      "state": "yes",
+      "seen": "A test: “once shown at a step of the playthrough, an entry stays shown at every later step”."
+    },
+    "chat.knowsYourGame": {
+      "state": "yes",
+      "seen": "A test: “decodes active Field exploration, party vitals, stacked consumables, NPCs, and pack views”."
+    },
+    "chat.suggestions": {
+      "state": "yes",
+      "seen": "Counted in the pack: three questions of this game’s own."
+    },
+    "chat.hints": {
+      "state": "no"
+    }
+  },
+  "pictures": [],
+  "notInGameReasons": {
+    "map.tilt3d": "Each place is one painting, seen from one side",
+    "map.rivals": "Nobody races you",
+    "missions.timeline": "Nothing in the game happens at a set time",
+    "ref.moveButtons": "Every move is picked from a menu"
+  }
+}
