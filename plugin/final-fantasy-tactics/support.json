@@ -1,0 +1,336 @@
+{
+  "gameId": "final-fantasy-tactics",
+  "title": "Final Fantasy Tactics",
+  "builds": [
+    {
+      "id": "SCUS-94221.62bf6c0a",
+      "label": "US Disc (SCUS_942.21)",
+      "verification": "attract_only"
+    }
+  ],
+  "map": {
+    "status": "done",
+    "assetSource": "local_rom",
+    "geometry": "vector_surfaces",
+    "layers": "per_room",
+    "actors": {
+      "enemies": "dots",
+      "npcs": "dots",
+      "rivalsOrPlayers": "none"
+    }
+  },
+  "vitals": [
+    "hp",
+    "mp",
+    "ct",
+    "chapter",
+    "storyProgress",
+    "ramzaLevel",
+    "ramzaExp",
+    "expToNext",
+    "expStep",
+    "ramzaBrave",
+    "ramzaFaith",
+    "pa",
+    "ma",
+    "speed",
+    "partySize",
+    "guestsInCompany",
+    "highestLevel",
+    "unlockedJobs",
+    "alliesDeployed",
+    "enemiesRemaining",
+    "zodiacStones",
+    "scripturesAndNovels",
+    "rareTreasures",
+    "unexploredLands",
+    "gil",
+    "injured",
+    "casualties",
+    "playtimeMs"
+  ],
+  "icons": "rom",
+  "reference": [
+    "job_unlock_tree",
+    "zodiac_compatibility",
+    "brave_faith_move_find",
+    "ivalice_gazetteer",
+    "backstory",
+    "story_so_far",
+    "people",
+    "how_to_play"
+  ],
+  "links": [],
+  "features": {
+    "map.follow": {
+      "state": "yes",
+      "seen": "The app’s own, the same in every game: this game has no test of it."
+    },
+    "map.notes": {
+      "state": "yes",
+      "seen": "The app’s own, the same in every game: this game has no test of it."
+    },
+    "map.render": {
+      "state": "yes",
+      "note": "The ten floors of the Deep Dungeon have only the outline: the game keeps them dark.",
+      "seen": "A test on the game’s disc: “every battlefield is read as it starts, those whose first mesh is another layout included”."
+    },
+    "map.outline": {
+      "state": "yes",
+      "seen": "A test on the game’s disc: “extracts all 32 ROM icons, Ivalice World Map (43 nodes & 48 roads), and every tactical battlefield from retail FFT_ROM”."
+    },
+    "map.hybrid": {
+      "state": "yes",
+      "seen": "In the app, Orbonne Monastery, on a moment of a real game: the lines lie over the picture, one at each drop in the ground."
+    },
+    "map.tilt3d": {
+      "state": "no"
+    },
+    "map.rotate": {
+      "state": "yes",
+      "seen": "In the app: its options have the switch for turning, and the ground is drawn from straight above."
+    },
+    "map.heightShading": {
+      "state": "yes",
+      "seen": "A test on the game’s disc: “the slopes the game draws are the ones the outline has, on every map”."
+    },
+    "map.floors": {
+      "state": "yes",
+      "seen": "In the app, Orbonne Monastery, on a moment of a real game: the Map is on the battlefield being fought, and another floor of the monastery can be picked from the list."
+    },
+    "map.floorNames": {
+      "state": "yes",
+      "seen": "Counted in the maps: each floor and each battlefield has the name the disc gives it."
+    },
+    "map.floorsBelow": {
+      "state": "no",
+      "note": "Each floor is a battlefield of its own, picked from a list. Where one tile lies over another, the upper one is drawn."
+    },
+    "map.wholeMap": {
+      "state": "partial",
+      "note": "A battlefield is always one drawing. A castle or a town where you fight in several spots has one for each.",
+      "seen": "A test on the game’s disc: “extracts all 32 ROM icons, Ivalice World Map (43 nodes & 48 roads), and every tactical battlefield from retail FFT_ROM”."
+    },
+    "map.everyArea": {
+      "state": "yes",
+      "seen": "A test on the game’s disc: “extracts all 32 ROM icons, Ivalice World Map (43 nodes & 48 roads), and every tactical battlefield from retail FFT_ROM”."
+    },
+    "map.playerPosition": {
+      "state": "yes",
+      "seen": "A test: “the marker is the unit of the player’s whose turn it is, else Ramza, never an enemy or a guest”."
+    },
+    "map.playerHeading": {
+      "state": "yes",
+      "seen": "A test on the game’s disc: “the arrow keeps to the roads, faces the way it walks, rests on the places facing down, and only then is anything paused”."
+    },
+    "map.fogOfWar": {
+      "state": "no"
+    },
+    "map.secretAreasHidden": {
+      "state": "no",
+      "note": "A place of the World Map has no name until you have reached it, but it is drawn."
+    },
+    "map.enemies": {
+      "state": "yes",
+      "seen": "A test: “a fallen enemy goes from the map, and what it leaves takes its tile”."
+    },
+    "map.enemyPictures": {
+      "state": "no"
+    },
+    "map.enemyHealthBars": {
+      "state": "partial",
+      "note": "Its health stands in numbers beside its name. There is no bar.",
+      "seen": "In the app, Orbonne Monastery, on a moment of a real game: a Knight’s mark says 133/133."
+    },
+    "map.enemyTips": {
+      "state": "no"
+    },
+    "map.bosses": {
+      "state": "no",
+      "note": "In its battle a boss has the same mark as any other enemy."
+    },
+    "map.bossTips": {
+      "state": "no"
+    },
+    "map.people": {
+      "state": "partial",
+      "note": "Your own units and the guests who fight beside you, by name. Nobody else.",
+      "seen": "A test: “decodes tactical combat state, Ramza/Guest/Enemy grid coordinates, no leader fallback, Zodiac Stones, and pack views”."
+    },
+    "map.rivals": {
+      "state": "na"
+    },
+    "map.items": {
+      "state": "yes",
+      "seen": "A test on the game’s disc: “on the disc, every hidden item is on its battlefield”."
+    },
+    "map.exits": {
+      "state": "no",
+      "note": "You leave a battlefield by winning. The World Map names each place, but a tap on one doesn’t open it."
+    },
+    "map.stairLinks": {
+      "state": "no",
+      "note": "Each floor is a battlefield of its own, and no stair joins it to the next."
+    },
+    "map.pointsOfInterest": {
+      "state": "partial",
+      "note": "Towns, castles and story sites on the World Map. Which shops a town has isn’t said.",
+      "seen": "A test: “every place stays on the World Map whatever Next is, and none is marked without one”."
+    },
+    "map.clearsFound": {
+      "state": "yes",
+      "seen": "A test: “the save's own bit ticks a pin: a byte for two battlefields, the even one first”."
+    },
+    "map.nextMarked": {
+      "state": "yes",
+      "seen": "A test: “at story value %s, one pin has the mark: the place Next names”."
+    },
+    "map.routes": {
+      "state": "partial",
+      "note": "The app’s own straight line to the pin, not a way they can walk",
+      "seen": "In the app, Orbonne Monastery, on a moment of a real game: an enemy’s mark tapped and Mark route pressed, and the line goes from the player’s mark to it."
+    },
+    "items.carried": {
+      "state": "partial",
+      "note": "The stones, the books and 14 famous arms. What the shops sell isn’t listed.",
+      "seen": "A test: “an arm in the stock counts as owned from the shipped source”."
+    },
+    "items.equipment": {
+      "state": "no",
+      "note": "An arm someone wears counts as owned, but nothing says who wears it."
+    },
+    "items.counts": {
+      "state": "yes",
+      "seen": "A test: “decodes tactical combat state, Ramza/Guest/Enemy grid coordinates, no leader fallback, Zodiac Stones, and pack views”."
+    },
+    "items.vitals": {
+      "state": "yes",
+      "note": "HP, MP and CT of who has the turn, as the game’s own screen shows them.",
+      "seen": "A test: “decodes tactical combat state, Ramza/Guest/Enemy grid coordinates, no leader fallback, Zodiac Stones, and pack views”."
+    },
+    "items.level": {
+      "state": "yes",
+      "note": "Ramza’s own.",
+      "seen": "A test: “counts Ramza’s EXP down to the next level, his unit’s in a battle, and 0 at level 99”."
+    },
+    "items.gamePictures": {
+      "state": "yes",
+      "seen": "A test on the game’s disc: “extracts all 32 ROM icons, Ivalice World Map (43 nodes & 48 roads), and every tactical battlefield from retail FFT_ROM”."
+    },
+    "items.details": {
+      "state": "yes",
+      "seen": "Counted in the pack: all 32 things have a page that says what they do."
+    },
+    "items.whereToFind": {
+      "state": "yes",
+      "seen": "Counted in the pack: all 32 things say where they are found."
+    },
+    "items.showOnMap": {
+      "state": "partial",
+      "note": "14 of the 32. The others say where in words.",
+      "seen": "Counted in the pack: 14 of the 32 name their mark on the World Map."
+    },
+    "missions.main": {
+      "state": "yes",
+      "seen": "A test: “the table above has every mission”."
+    },
+    "missions.walkthrough": {
+      "state": "yes",
+      "seen": "A test: “Next starts at Gariland, ends below Orbonne, and is empty once the game is won”."
+    },
+    "missions.side": {
+      "state": "yes",
+      "seen": "A test: “a side quest is titled by its goal, its place in location and what it gives in detail”."
+    },
+    "missions.optionalBosses": {
+      "state": "partial",
+      "note": "Each is part of a side quest that ticks. Only one of them is named.",
+      "seen": "A test: “the colliery ticks by Aquarius, the temple by Cancer, and neither by Libra”."
+    },
+    "missions.requirements": {
+      "state": "no",
+      "note": "A step says it in its text, with no sign of whether you have it."
+    },
+    "missions.collectibles": {
+      "state": "yes",
+      "seen": "A test: “each count opens its own list, as long as its maximum”."
+    },
+    "missions.showOnMap": {
+      "state": "partial",
+      "note": "Every step of the walkthrough, while it is the next one. The side quests say their place in words.",
+      "seen": "In the app, Orbonne Monastery, on a moment of a real game: Show on map pressed under Next, and the World Map opens."
+    },
+    "missions.timeline": {
+      "state": "na"
+    },
+    "ref.controls": {
+      "state": "partial",
+      "note": "Three buttons: Circle, Cross and Start. Turning the view, zooming and the menu aren’t there yet.",
+      "seen": "A test: “gives exactly these buttons”."
+    },
+    "ref.controllerPicture": {
+      "state": "yes",
+      "seen": "In the app: How to Play draws the PlayStation’s pad with the three buttons named on it."
+    },
+    "ref.onScreen": {
+      "state": "no"
+    },
+    "ref.howToPlay": {
+      "state": "yes",
+      "seen": "A test: “covers the grid, turns and CT, jobs, slots, Brave and Faith, signs, a fallen unit, the World Map and saving”."
+    },
+    "ref.moves": {
+      "state": "no",
+      "note": "All 20 jobs are listed with what opens them. What their abilities do isn’t."
+    },
+    "ref.moveButtons": {
+      "state": "na"
+    },
+    "ref.enemies": {
+      "state": "no"
+    },
+    "ref.enemyPictures": {
+      "state": "no"
+    },
+    "ref.enemyWeaknesses": {
+      "state": "no"
+    },
+    "ref.enemyFilters": {
+      "state": "no"
+    },
+    "ref.storySoFar": {
+      "state": "yes",
+      "seen": "A test: “tells the parts in the story’s order”."
+    },
+    "ref.backstory": {
+      "state": "yes",
+      "seen": "A test: “the Backstory says only these lines, all of them shown from the start”."
+    },
+    "ref.people": {
+      "state": "yes",
+      "note": "22 people. Three who come in the last chapter have no page yet.",
+      "seen": "A test: “names the cast in the order the story meets them”."
+    },
+    "ref.fillsInAsYouPlay": {
+      "state": "yes",
+      "seen": "A test: “the shipped groups read the value, so the parts open by themselves; unread, each waits: a \"?\" at level 2, nothing at level 1”."
+    },
+    "chat.knowsYourGame": {
+      "state": "yes",
+      "seen": "A test: “decodes tactical combat state, Ramza/Guest/Enemy grid coordinates, no leader fallback, Zodiac Stones, and pack views”."
+    },
+    "chat.suggestions": {
+      "state": "yes",
+      "seen": "Counted in the pack: three questions of this game’s own."
+    },
+    "chat.hints": {
+      "state": "no"
+    }
+  },
+  "pictures": [],
+  "notInGameReasons": {
+    "ref.moveButtons": "Every move is picked from a menu",
+    "map.rivals": "The game has no races and no rivals",
+    "missions.timeline": "The game has no timetable"
+  }
+}

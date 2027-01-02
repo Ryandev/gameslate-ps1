@@ -1,56 +1,18 @@
----
-gameId: final-fantasy-tactics
-title: Final Fantasy Tactics
-builds:
-  - id: SCUS-94221.62bf6c0a
-    label: US Disc (SCUS_942.21)
-    verification: attract_only
-map:
-  status: done
-  assetSource: local_rom
-  geometry: vector_surfaces
-  layers: per_room
-  controls:
-    panZoom: true
-    rotate2d: true
-    tilt3d: false
-  player:
-    position: true
-    heading: true
-    roomOrFloor: true
-  actors:
-    enemies: dots
-    npcs: dots
-    rivalsOrPlayers: none
-  pins:
-    exits: true
-    collectiblesOrItems: true
-    objectives: true
-    pointsOfInterest: true
-    autoHideCollected: true
-    customNotes: true
-    wayfinding: true
-panels:
-  vitals: [hp, mp, ct, chapter, storyProgress, ramzaLevel, ramzaExp, expToNext, expStep, ramzaBrave, ramzaFaith, pa, ma, speed, partySize, guestsInCompany, highestLevel, unlockedJobs, alliesDeployed, enemiesRemaining, zodiacStones, scripturesAndNovels, rareTreasures, unexploredLands, gil, injured, casualties, playtimeMs]
-  inventory:
-    items: partial
-    equipment: true
-    counters: true
-    icons: rom
-  missions:
-    main: true
-    side: true
-    collectibles: true
-  reference: [job_unlock_tree, zodiac_compatibility, brave_faith_move_find, ivalice_gazetteer, backstory, story_so_far, people, how_to_play]
-  timelines: false
-  ai:
-    stateFacts: true
-    chips: true
-    curatedHints: false
-    wayfindNudges: true
----
-
 # Final Fantasy Tactics
+
+<!-- mabel:game-support:start -->
+
+| Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
+|---|---|---|---|---|---|---|---|
+| [Final Fantasy Tactics](README.md) | `SCUS-94221.62bf6c0a` (attract) | 2D surfaces · per-room | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (dots) | items, objectives, POIs, auto-hide, wayfind, notes | items (partial)+game icons; missions (main+side+collectibles) | ref (8), chips, wayfind UI |
+
+**3 stars: 63%**
+
+Map 16 of 31, Items 6 of 9, Missions 4 of 7, Manual 6 of 13, Chat 2 of 3
+
+Not in this game: Rivals and other players (The game has no races and no rivals); Timeline or best results (The game has no timetable); Buttons for each move (Every move is picked from a menu)
+
+<!-- mabel:game-support:end -->
 
 ## Builds & Asset Extraction
 
@@ -88,6 +50,24 @@ What ships with a known gap, in a line each. [Limitations](#limitations) has the
 - **The Brave Story’s lists**: shared saves show Germonik Scriptures and seven Zodiac Stones as the game lists them. Bar treasures, Sound Novels and Unexplored Lands were seen only with their bits set by hand; Cancer, Leo, Virgo, Aquarius, Capricorn and Serpentarius have been on no screen, and rest on the disc's own events.
 - **Legendary Arms**: Excalibur and Save the Queen are seen worn and in the shop's Sell list, and thirteen of the fourteen read from a changed save. Nagrarock has been in no save.
 - **Guests with You** (untested): it reads two in Chapter 1 and none later, as the story has it, but no screen of the game gives a count to hold it to.
+
+## What is missing, most useful first
+
+What would help a player most, in that order. Nothing here is begun.
+
+1. Every item carried: potions, weapons and armour, with how many.
+2. What each job’s abilities do, and the JP each costs.
+3. Who wears what, and the HP and level of everyone in the company.
+4. The rest of the buttons: the menu, turning the view, zooming and help.
+5. The monsters and foes by kind, with what hurts each, on a page and on the card in a battle.
+6. How to beat each boss, and a mark of its own for it in its battle.
+7. Which shops, tavern and offices a town has.
+8. A place on the Map for the 18 things and the six side quests that say theirs in words only.
+9. What a step needs, and whether the player has it.
+10. A World Map place opened by a tap.
+11. Each part of the game’s own screens explained, in the manual.
+12. Hints in steps, for Chat and a mark’s card.
+13. Pictures of the enemies, and a bar for their health.
 
 ## Limitations
 
